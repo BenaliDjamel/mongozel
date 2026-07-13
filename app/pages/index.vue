@@ -25,6 +25,8 @@ function connectTo(conn: SavedConnection) {
       color: "success",
       icon: "i-lucide-plug-zap",
     });
+
+    navigateTo(`/connections/${conn.id}`);
   }, 900);
 }
 
