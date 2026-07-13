@@ -6,28 +6,15 @@ useHead({
 });
 
 const { sortedConnections, save, touch, remove } = useConnections();
-const toast = useToast();
 
 const uri = ref("");
 const uriError = ref<string | undefined>(undefined);
-const connectingId = ref<string | null>(null);
 
+// The details page does the actual connecting and reports errors there.
 function connectTo(conn: SavedConnection) {
-  if (connectingId.value) return;
-  connectingId.value = conn.id;
-  // Simulated connection — this is a prototype without a real driver behind it.
-  setTimeout(() => {
-    touch(conn.id);
-    connectingId.value = null;
-    toast.add({
-      title: `Connected to ${conn.name}`,
-      description: conn.host,
-      color: "success",
-      icon: "i-lucide-plug-zap",
-    });
+  touch(conn.id);
 
-    navigateTo(`/connections/${conn.id}`);
-  }, 900);
+  navigateTo(`/connections/${conn.id}`);
 }
 
 function connectNew() {
@@ -65,8 +52,8 @@ function connectNew() {
       <ClientOnly>
         <div v-if="sortedConnections.length"
           class="mt-4 divide-y divide-default rounded-lg border border-default bg-elevated/40">
-          <ConnectionRow v-for="conn in sortedConnections" :key="conn.id" :connection="conn"
-            :connecting="connectingId === conn.id" @connect="connectTo(conn)" @remove="remove(conn.id)" />
+          <ConnectionRow v-for="conn in sortedConnections" :key="conn.id" :connection="conn" @connect="connectTo(conn)"
+            @remove="remove(conn.id)" />
         </div>
 
         <ConnectionsEmptyState v-else class="mt-4" />

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { SampleDatabase } from "~/utils/sample-data";
+import type { DatabaseInfo } from "#shared/types/database";
 
 const props = defineProps<{
-  databases: SampleDatabase[];
+  databases: DatabaseInfo[];
   selectedDb?: string;
   selectedCollection?: string;
 }>();
@@ -70,7 +70,7 @@ function toggle(name: string) {
         </button>
 
         <template v-if="isOpen(db.name)">
-          <button v-for="col in db.collections" :key="col.name" type="button" :class="[
+          <button v-for="col in db.collections" :key="col.name" type="button" :title="col.name" :class="[
             'flex w-full items-center justify-between gap-2 rounded-md py-1.5 pr-2 pl-7 text-sm',
             db.name === selectedDb && col.name === selectedCollection
               ? 'bg-elevated font-medium text-highlighted'

@@ -1,0 +1,103 @@
+export interface ResizablePanelOptions {
+  /** localStorage key the chosen width persists under. */
+  storageKey: string;
+  /** Width bounds and starting point, in px. */
+  min: number;
+  max: number;
+  defaultWidth: number;
+  /** How far arrow keys move the handle, in px. */
+  keyboardStep?: number;
+}
+
+/**
+ * Drag-to-resize state for a panel whose handle sits on its right edge.
+ * Returns a `style` binding for the panel and `separatorProps` to v-bind onto
+ * the handle element (accessibility attributes + pointer/keyboard handlers);
+ * the handle's look, aria-label and title stay with the caller.
+ */
+export function useResizablePanel(options: ResizablePanelOptions) {
+  const { storageKey, min, max, defaultWidth, keyboardStep = 16 } = options;
+
+  const clamp = (w: number) => Math.min(max, Math.max(min, w));
+
+  const width = ref(defaultWidth);
+
+  if (import.meta.client) {
+    try {
+      const stored = Number(localStorage.getItem(storageKey));
+      if (stored) width.value = clamp(stored);
+    } catch {
+      // Storage unavailable — keep the default.
+    }
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(storageKey, String(width.value));
+    } catch {
+      // Storage unavailable — width lasts for the session only.
+    }
+  }
+
+  function startResize(e: PointerEvent) {
+    const handle = e.currentTarget as HTMLElement;
+    const startX = e.clientX;
+    const startWidth = width.value;
+
+    // Capture keeps the drag alive when the cursor outruns the handle.
+    handle.setPointerCapture(e.pointerId);
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+
+    const move = (ev: PointerEvent) => {
+      width.value = clamp(startWidth + ev.clientX - startX);
+    };
+    const stop = () => {
+      handle.removeEventListener("pointermove", move);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      persist();
+    };
+
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", stop, { once: true });
+    handle.addEventListener("pointercancel", stop, { once: true });
+  }
+
+  function nudge(delta: number) {
+    width.value = clamp(width.value + delta);
+    persist();
+  }
+
+  function reset() {
+    width.value = defaultWidth;
+    persist();
+  }
+
+  const style = computed(() => ({ width: `${width.value}px` }));
+
+  const separatorProps = computed(() => ({
+    role: "separator" as const,
+    "aria-orientation": "vertical" as const,
+    "aria-valuenow": width.value,
+    "aria-valuemin": min,
+    "aria-valuemax": max,
+    tabindex: 0,
+    onPointerdown: (e: PointerEvent) => {
+      e.preventDefault();
+      startResize(e);
+    },
+    onDblclick: reset,
+    onKeydown: (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        nudge(-keyboardStep);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        nudge(keyboardStep);
+      }
+    },
+  }));
+
+  return { width, style, separatorProps, nudge, reset };
+}

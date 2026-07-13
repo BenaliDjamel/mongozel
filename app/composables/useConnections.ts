@@ -3,6 +3,8 @@ export interface SavedConnection {
   id: string;
   name: string;
   host: string;
+  /** Full connection string, sent to the server to connect. May contain credentials. */
+  uri: string;
   lastUsedAt: number;
 }
 
@@ -13,14 +15,11 @@ export type SaveResult =
 const STORAGE_KEY = "mongozel:recent-connections";
 const STATE_KEY = "recent-connections";
 
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
-
 /**
- * Derive a display name and host from a connection string. Accepts full
- * mongodb:// and mongodb+srv:// URIs as well as bare hosts such as
- * "localhost", "127.0.0.1:27017" or "host1:27017,host2:27017".
+ * Derive a display name, host and normalized URI from a connection string.
+ * Accepts full mongodb:// and mongodb+srv:// URIs as well as bare hosts such
+ * as "localhost", "127.0.0.1:27017" or "host1:27017,host2:27017" (bare hosts
+ * are normalized to a mongodb:// URI so the server can connect with them).
  * For multi-host replica-set lists the full comma-separated host list is kept
  * as `host` and `name` derives from the first host.
  * @throws {Error} when the scheme is not mongodb or no host is present.
@@ -30,7 +29,7 @@ const DAY_MS = 24 * HOUR_MS;
  * because the comma breaks port parsing). This only extracts a display
  * name/host — it is not a full connection-string parser.
  */
-function parseUri(raw: string): Pick<SavedConnection, "name" | "host"> {
+function parseUri(raw: string): Pick<SavedConnection, "name" | "host" | "uri"> {
   const uri = raw.trim();
   const scheme = /^mongodb(?:\+srv)?:\/\//i.exec(uri);
   if (!scheme && /^\S+:\/\//.test(uri)) {
@@ -59,7 +58,7 @@ function parseUri(raw: string): Pick<SavedConnection, "name" | "host"> {
     throw new Error("Connection string host must not contain whitespace.");
   }
 
-  return { name: deriveName(host), host };
+  return { name: deriveName(host), host, uri: scheme ? uri : `mongodb://${uri}` };
 }
 
 /** Human-friendly display name from the host part of a mongodb URI. */
@@ -82,34 +81,24 @@ function isSavedConnection(value: unknown): value is SavedConnection {
     typeof c.id === "string" &&
     typeof c.name === "string" &&
     typeof c.host === "string" &&
+    typeof c.uri === "string" &&
     typeof c.lastUsedAt === "number" &&
     Number.isFinite(c.lastUsedAt)
   );
 }
 
-function seed(): SavedConnection[] {
-  const now = Date.now();
+/** Records saved before `uri` existed get one derived from their host. */
+function migrate(value: unknown): unknown {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    !("uri" in value) &&
+    typeof (value as { host: unknown }).host === "string"
+  ) {
+    return { ...value, uri: `mongodb://${(value as { host: string }).host}` };
+  }
 
-  return [
-    {
-      id: "seed-prod",
-      name: "acme-core-prod",
-      host: "cluster0.prod.acme.internal:27017",
-      lastUsedAt: now - 2 * MINUTE_MS,
-    },
-    {
-      id: "seed-staging",
-      name: "acme-core-staging",
-      host: "cluster1.stg.acme.internal:27017",
-      lastUsedAt: now - HOUR_MS,
-    },
-    {
-      id: "seed-local",
-      name: "localhost",
-      host: "127.0.0.1:27017",
-      lastUsedAt: now - 3 * DAY_MS,
-    },
-  ];
+  return value;
 }
 
 /**
@@ -142,17 +131,12 @@ export function useConnections() {
     try {
       raw = localStorage.getItem(STORAGE_KEY);
     } catch {
-      connections.value = seed();
-
+      // Storage unavailable — start with an empty in-memory list.
       return;
     }
 
-    if (raw === null) {
-      connections.value = seed();
-      persist();
-
-      return;
-    }
+    // Nothing stored yet — the list starts empty.
+    if (raw === null) return;
 
     let valid: SavedConnection[] = [];
     let dirty = true; // assume corrupt until proven otherwise
@@ -160,8 +144,14 @@ export function useConnections() {
     try {
       const parsed: unknown = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        valid = parsed.filter(isSavedConnection);
-        dirty = valid.length !== parsed.length;
+        const migrated = parsed.map(migrate);
+        valid = migrated
+          .filter(isSavedConnection)
+          // Fake seed connections persisted by earlier versions.
+          .filter((c) => !c.id.startsWith("seed-"));
+        dirty =
+          valid.length !== parsed.length ||
+          migrated.some((c, i) => c !== parsed[i]);
       }
     } catch {
       // dirty stays true; fall through to an empty list
@@ -185,7 +175,7 @@ export function useConnections() {
 
   /** Save a connection from a URI: creates it, or bumps the existing one with the same host. */
   function save(uri: string): SaveResult {
-    let parsed: Pick<SavedConnection, "name" | "host">;
+    let parsed: Pick<SavedConnection, "name" | "host" | "uri">;
     try {
       parsed = parseUri(uri);
     } catch (e) {
@@ -197,6 +187,8 @@ export function useConnections() {
     );
 
     if (existing) {
+      // Same host, but credentials or options may have changed.
+      existing.uri = parsed.uri;
       bump(existing);
 
       return { ok: true, connection: existing };

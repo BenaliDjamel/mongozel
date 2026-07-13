@@ -8,11 +8,24 @@ const route = useRoute();
 const router = useRouter();
 const { connections } = useConnections();
 
-const databases = SAMPLE_DATABASES;
-
 const connection = computed(() =>
   connections.value.find((c) => c.id === route.params.id),
 );
+
+// Cluster contents of the opened connection. Client-only: the URI lives in
+// localStorage, so the server render can't know it.
+const {
+  data: databases,
+  status: databasesStatus,
+  error: databasesError,
+} = await useFetch("/api/databases", {
+  key: `databases:${route.params.id}`,
+  method: "POST",
+  body: computed(() => ({ uri: connection.value?.uri })),
+  server: false,
+  immediate: !!connection.value,
+  default: () => [],
+});
 
 // Connections live in localStorage, so an unknown id (stale link, cleared
 // storage) can only be detected on the client after the store self-loads.
@@ -30,7 +43,7 @@ const selectedDb = computed(() => (route.query.db as string) || undefined);
 const selectedCollection = computed(() => (route.query.col as string) || undefined);
 
 const selected = computed(() => {
-  const db = databases.find((d) => d.name === selectedDb.value);
+  const db = databases.value.find((d) => d.name === selectedDb.value);
   const collection = db?.collections.find((c) => c.name === selectedCollection.value);
 
   return db && collection ? { db, collection } : undefined;
@@ -63,6 +76,14 @@ function isActive(tab: CollectionTab): boolean {
 function openTab(db: string, col: string) {
   router.replace({ query: { db, col } });
 }
+
+const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
+  useResizablePanel({
+    storageKey: "mongozel:sidebar-width",
+    min: 200,
+    max: 600,
+    defaultWidth: 288, // matches the previous fixed w-72
+  });
 
 function closeTab(tab: CollectionTab) {
   const i = tabs.value.findIndex((t) => t.db === tab.db && t.col === tab.col);
@@ -100,10 +121,20 @@ function closeTab(tab: CollectionTab) {
       </header>
 
       <div class="flex min-h-0 flex-1">
-        <aside class="w-72 shrink-0 overflow-y-auto border-r border-default p-3">
-          <CollectionsSidebar :databases="databases" :selected-db="selectedDb" :selected-collection="selectedCollection"
-            @select="openTab" />
+        <aside :style="sidebarStyle" class="shrink-0 overflow-y-auto border-r border-default p-3">
+          <UAlert v-if="databasesError" color="error" variant="subtle" icon="i-lucide-plug-zap"
+            title="Could not reach the cluster"
+            :description="databasesError.data?.message || databasesError.statusMessage || databasesError.message" />
+          <div v-else-if="databasesStatus === 'pending'" class="space-y-2" aria-label="Loading collections">
+            <USkeleton v-for="i in 8" :key="i" class="h-7 w-full rounded-md" />
+          </div>
+          <CollectionsSidebar v-else :databases="databases" :selected-db="selectedDb"
+            :selected-collection="selectedCollection" @select="openTab" />
         </aside>
+
+        <div v-bind="sidebarSeparatorProps" aria-label="Resize sidebar"
+          title="Drag to resize — double-click to reset"
+          class="relative z-10 -ml-1 w-1 shrink-0 cursor-col-resize transition-colors hover:bg-primary/50 focus-visible:bg-primary/50 focus-visible:outline-none" />
 
         <div class="flex min-w-0 flex-1 flex-col">
           <div v-if="tabs.length" role="tablist"
