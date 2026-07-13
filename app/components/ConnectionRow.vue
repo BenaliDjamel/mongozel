@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SavedConnection } from "~/composables/useConnections";
 
-defineProps<{
+const props = defineProps<{
   connection: SavedConnection;
   connecting?: boolean;
 }>();
@@ -10,11 +10,33 @@ defineEmits<{
   connect: [];
   remove: [];
 }>();
+
+// Full class strings so the Tailwind compiler sees them.
+const DOT_COLORS = [
+  "bg-sky-400 ring-sky-400/20",
+  "bg-emerald-400 ring-emerald-400/20",
+  "bg-amber-400 ring-amber-400/20",
+  "bg-rose-400 ring-rose-400/20",
+  "bg-violet-400 ring-violet-400/20",
+  "bg-cyan-400 ring-cyan-400/20",
+  "bg-lime-400 ring-lime-400/20",
+  "bg-orange-400 ring-orange-400/20",
+] as const;
+
+/** Stable per-connection color: same host always hashes to the same palette entry. */
+const dotColor = computed(() => {
+  let hash = 0;
+  for (const ch of props.connection.host) {
+    hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  }
+  
+  return DOT_COLORS[hash % DOT_COLORS.length];
+});
 </script>
 
 <template>
   <div class="group flex items-center gap-4 px-5 py-4">
-    <span class="size-2.5 shrink-0 rounded-full bg-sky-400 ring-4 ring-sky-400/20" />
+    <span :class="['size-2.5 shrink-0 rounded-full ring-4', dotColor]" />
 
     <div class="min-w-0 flex-1">
       <p class="truncate font-semibold text-highlighted">{{ connection.name }}</p>
