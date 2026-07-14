@@ -6,8 +6,8 @@ interface QueryAutocompleteOptions {
   query: Ref<string>;
   /** Field paths of the collection, suggested in key positions. */
   fieldPaths: () => string[];
-  /** The native input, needed for the cursor position. */
-  input: () => HTMLInputElement | undefined;
+  /** The native input or textarea, needed for the cursor position. */
+  input: () => HTMLInputElement | HTMLTextAreaElement | undefined;
   limit?: number;
 }
 

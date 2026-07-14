@@ -1,4 +1,4 @@
-import { isFilterValid } from "mongodb-query-parser";
+import { isFilterValid, parseFilter, toJSString } from "mongodb-query-parser";
 
 /**
  * The query as the parser accepts it: trimmed, and wrapped in braces when the
@@ -23,4 +23,17 @@ function parsesToFilterObject(query: string): boolean {
   const parsed = isFilterValid(query);
 
   return parsed !== false && typeof parsed === "object" && parsed !== null;
+}
+
+/**
+ * The query reformatted with shell-style indentation, as Compass displays
+ * queries (one field per line, BSON constructors kept). Returns undefined
+ * when the query is invalid; empty input stays empty.
+ */
+export function prettifyQueryFilter(rawQuery: string): string | undefined {
+  const normalized = normalizeQueryFilter(rawQuery);
+
+  if (!normalized) return normalized;
+
+  return toJSString(parseFilter(normalized), 2);
 }

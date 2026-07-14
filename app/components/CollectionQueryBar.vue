@@ -35,7 +35,7 @@ const {
 } = useQueryAutocomplete({
   query,
   fieldPaths: () => props.fieldPaths,
-  input: () => queryInput.value?.inputRef ?? undefined,
+  input: () => queryInput.value?.textareaRef ?? undefined,
 });
 
 // The input is rewritten to the normalized query, so what runs is what shows.
@@ -46,18 +46,74 @@ function submit() {
   query.value = normalized;
   emit("find");
 }
+
+async function insertNewline() {
+  const textarea = queryInput.value?.textareaRef;
+  if (!textarea) return;
+
+  const start = textarea.selectionStart ?? query.value.length;
+  const end = textarea.selectionEnd ?? start;
+
+  query.value = `${query.value.slice(0, start)}\n${query.value.slice(end)}`;
+  closeSuggestions();
+
+  await nextTick();
+  textarea.setSelectionRange(start + 1, start + 1);
+}
+
+async function prettify() {
+  const pretty = prettifyQueryFilter(query.value);
+  if (!pretty) return;
+
+  query.value = pretty;
+
+  // Hand the focus back (the button click took it), cursor at the end.
+  await nextTick();
+  const textarea = queryInput.value?.textareaRef;
+  if (!textarea) return;
+
+  textarea.focus();
+  textarea.setSelectionRange(pretty.length, pretty.length);
+}
+
+/**
+ * Enter runs Find; Cmd/Ctrl+Enter breaks the line for long queries;
+ * Option/Alt+Shift+F formats, as in code editors.
+ */
+function handleQueryKeydown(event: KeyboardEvent) {
+  // event.code, not event.key: on macOS Option+Shift+F types a special character.
+  if (event.altKey && event.shiftKey && event.code === "KeyF") {
+    event.preventDefault();
+    prettify();
+
+    return;
+  }
+
+  handleKeydown(event); // autocomplete may consume Enter to accept a suggestion
+
+  if (event.defaultPrevented || event.key !== "Enter") return;
+
+  event.preventDefault();
+
+  if (event.metaKey || event.ctrlKey) insertNewline();
+  else submit();
+}
 </script>
 
 <template>
-  <form role="search" aria-label="Filter documents" class="flex items-center gap-2" @submit.prevent="submit">
+  <form role="search" aria-label="Filter documents" class="flex items-start gap-2" @submit.prevent="submit">
     <div class="relative flex-1">
-      <UInput ref="queryInput" v-model="query" placeholder='{ field: "value" }' aria-label="Query filter"
-        :color="isValid ? 'primary' : 'error'" :aria-invalid="!isValid" icon="i-lucide-braces"
-        role="combobox" aria-autocomplete="list" :aria-controls="listboxId"
+      <QueryEditor ref="queryInput" v-model="query" :invalid="!isValid" placeholder='{ field: "value" }'
+        aria-label="Query filter" title="Enter runs Find — Cmd/Ctrl+Enter adds a line"
+        :aria-invalid="!isValid" role="combobox" aria-autocomplete="list" :aria-controls="listboxId"
         :aria-expanded="suggestions.length > 0"
         :aria-activedescendant="suggestions.length ? optionId(highlightedIndex) : undefined"
-        :ui="{ base: 'font-mono' }" class="w-full" @input="refreshSuggestions" @click="refreshSuggestions"
-        @keydown="handleKeydown" @blur="closeSuggestions" />
+        @input="refreshSuggestions" @click="refreshSuggestions" @keydown="handleQueryKeydown"
+        @blur="closeSuggestions" />
+
+      <UButton type="button" icon="i-lucide-wand-sparkles" size="xs" color="neutral" variant="ghost"
+        aria-label="Format query" title="Format query (Option+Shift+F)"
+        :disabled="!isValid || !query.trim()" class="absolute right-1.5 bottom-1.5" @click="prettify" />
 
       <ul v-if="suggestions.length" :id="listboxId" role="listbox" aria-label="Query suggestions"
         class="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-y-auto rounded-md border border-default bg-default py-1 shadow-lg">

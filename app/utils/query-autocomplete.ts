@@ -18,6 +18,8 @@ export interface QuerySuggestion {
 
 const TOKEN_CHARACTERS = /[\w.$]/;
 
+const WHITESPACE = /\s/;
+
 const PLAIN_IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 
 /** Constructors the query parser understands, as Compass suggests them. */
@@ -71,7 +73,8 @@ export function queryTokenAt(
 
   if (quoted) before -= 1;
 
-  while (before >= 0 && query[before] === " ") before -= 1;
+  // Multi-line queries put the structural character on the previous line.
+  while (before >= 0 && WHITESPACE.test(query[before]!)) before -= 1;
 
   const structuralCharacter = before >= 0 ? query[before] : undefined;
 

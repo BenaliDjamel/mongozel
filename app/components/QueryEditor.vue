@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import type { QueryTokenType } from "~/utils/query-highlight";
+
+// A syntax-highlighted query field, since a textarea cannot color its own
+// text: the real textarea types with transparent text (caret and selection
+// stay visible) over an aligned layer that paints the same text in color.
+const model = defineModel<string>({ required: true });
+
+defineProps<{
+  invalid?: boolean;
+  placeholder?: string;
+}>();
+
+// Attrs (aria-*, title, event handlers) belong on the textarea, not the wrapper.
+defineOptions({ inheritAttrs: false });
+
+const TOKEN_COLORS: Record<QueryTokenType, string> = {
+  key: "text-highlighted",
+  operator: "text-fuchsia-400",
+  string: "text-emerald-400",
+  number: "text-sky-400",
+  constructor: "text-red-400",
+  keyword: "text-fuchsia-400",
+  punctuation: "text-dimmed",
+  plain: "text-toned",
+};
+
+/** Both layers must render text identically, or colors drift off the caret. */
+const SHARED_TEXT_CLASSES =
+  "px-3 py-2 pr-10 font-mono text-sm leading-5 break-words whitespace-pre-wrap";
+
+const MAX_HEIGHT_PX = 176; // ~8 lines
+
+const textarea = useTemplateRef<HTMLTextAreaElement>("textarea");
+const highlightLayer = useTemplateRef<HTMLElement>("highlightLayer");
+
+const tokens = computed(() => tokenizeQuery(model.value));
+
+function resizeToContent() {
+  const element = textarea.value;
+  if (!element) return;
+
+  element.style.height = "auto";
+  element.style.height = `${Math.min(element.scrollHeight, MAX_HEIGHT_PX)}px`;
+}
+
+function syncScroll() {
+  if (!textarea.value || !highlightLayer.value) return;
+
+  highlightLayer.value.scrollTop = textarea.value.scrollTop;
+  highlightLayer.value.scrollLeft = textarea.value.scrollLeft;
+}
+
+onMounted(resizeToContent);
+
+watch(model, async () => {
+  await nextTick();
+  resizeToContent();
+  syncScroll();
+});
+
+defineExpose({ textareaRef: textarea });
+</script>
+
+<template>
+  <div :class="[
+    'relative w-full rounded-md bg-default ring ring-inset transition-colors',
+    invalid
+      ? 'ring-error focus-within:ring-2'
+      : 'ring-accented focus-within:ring-2 focus-within:ring-primary',
+  ]">
+    <div ref="highlightLayer" aria-hidden="true"
+      :class="['pointer-events-none absolute inset-0 overflow-hidden', SHARED_TEXT_CLASSES]">
+      <span v-for="(token, index) in tokens" :key="index" :class="TOKEN_COLORS[token.type]">{{ token.text }}</span>
+      <!-- A trailing newline collapses in a div but not in a textarea. -->
+      <span v-if="model.endsWith('\n')">&#8203;</span>
+    </div>
+
+    <textarea ref="textarea" v-model="model" rows="1" :placeholder="placeholder" v-bind="$attrs"
+      :class="['relative block w-full resize-none bg-transparent text-transparent placeholder:text-dimmed focus:outline-none', SHARED_TEXT_CLASSES]"
+      style="caret-color: var(--ui-text-highlighted)" @scroll="syncScroll" />
+  </div>
+</template>
