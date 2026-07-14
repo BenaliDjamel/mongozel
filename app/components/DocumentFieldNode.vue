@@ -12,7 +12,7 @@ const props = withDefaults(
 const expanded = ref(false);
 
 const expandable = computed(() => isExpandableEjson(props.value));
-const rendered = computed(() => renderEjsonValue(props.value));
+const display = computed(() => displayEjsonValue(props.value));
 
 /** Child entries; array indices become names, as in Compass ("0:", "1:"). */
 const children = computed<[string, unknown][]>(() => {
@@ -40,7 +40,7 @@ function toggle() {
       <span v-else class="size-3.5 shrink-0" aria-hidden="true" />
 
       <span class="shrink-0 font-semibold text-highlighted">{{ name }} :</span>
-      <span :class="rendered.class" class="break-all whitespace-pre-wrap">{{ rendered.text }}</span>
+      <span :class="display.colorClass" class="break-all whitespace-pre-wrap">{{ display.text }}</span>
     </div>
 
     <template v-if="expanded">

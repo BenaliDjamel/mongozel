@@ -1,56 +1,88 @@
-export interface RenderedEjsonValue {
+/** What the document tree shows for one field value. */
+export interface EjsonDisplay {
   text: string;
-  class: string;
+  colorClass: string;
 }
+
+const styles = {
+  null: "text-dimmed",
+  string: "text-emerald-400",
+  number: "text-sky-400",
+  boolean: "text-fuchsia-400",
+  objectId: "text-red-400",
+  container: "italic text-dimmed",
+  other: "text-toned",
+} as const;
 
 /**
- * Whether a relaxed-EJSON value expands into child rows (plain objects and
- * arrays). $-prefixed wrappers ({$oid}, {$date}, ...) are scalar BSON types.
+ * Relaxed EJSON represents BSON scalars that JSON lacks as single-key,
+ * "$"-prefixed wrapper objects, e.g. {$oid: "..."} or {$date: "..."}.
+ * Returns that key ("$oid", ...), or undefined for a plain document.
  */
-export function isExpandableEjson(value: unknown): boolean {
-  if (Array.isArray(value)) return true;
-  if (typeof value !== "object" || value === null) return false;
+function bsonTypeOf(value: object): string | undefined {
+  const firstKey = Object.keys(value)[0];
 
-  return !Object.keys(value)[0]?.startsWith("$");
+  return firstKey?.startsWith("$") ? firstKey : undefined;
 }
 
-/** Compass-like display text and color for one relaxed-EJSON value. */
-export function renderEjsonValue(value: unknown): RenderedEjsonValue {
-  if (value === null) return { text: "null", class: "text-dimmed" };
-  if (typeof value === "string")
-    return { text: `"${value}"`, class: "text-emerald-400" };
-  if (typeof value === "number")
-    return { text: String(value), class: "text-sky-400" };
-  if (typeof value === "boolean")
-    return { text: String(value), class: "text-fuchsia-400" };
+/** Plain objects and arrays expand into child rows; everything else is a leaf. */
+export function isExpandableEjson(value: unknown): boolean {
+  if (Array.isArray(value)) return true;
 
-  if (Array.isArray(value))
-    return { text: `Array (${value.length})`, class: "text-dimmed italic" };
+  return typeof value === "object" && value !== null && !bsonTypeOf(value);
+}
 
-  if (typeof value === "object") {
-    const o = value as Record<string, unknown>;
+/** Compass-like display for one relaxed-EJSON value. */
+export function displayEjsonValue(value: unknown): EjsonDisplay {
+  if (value === null) return { text: "null", colorClass: styles.null };
 
-    if (typeof o.$oid === "string")
-      return { text: `ObjectId('${o.$oid}')`, class: "text-red-400" };
-    if ("$date" in o) {
-      // Out-of-range dates arrive as {$date: {$numberLong}}.
-      const d = o.$date as string | { $numberLong: string };
-      return {
-        text: typeof d === "string" ? d : d.$numberLong,
-        class: "text-sky-400",
-      };
-    }
-    if (typeof o.$numberLong === "string")
-      return { text: o.$numberLong, class: "text-sky-400" };
-    if (typeof o.$numberDecimal === "string")
-      return { text: o.$numberDecimal, class: "text-sky-400" };
-    if ("$binary" in o) return { text: "Binary", class: "text-dimmed italic" };
-    // Remaining rare EJSON wrappers ($timestamp, $regularExpression, ...).
-    if (Object.keys(o)[0]?.startsWith("$"))
-      return { text: JSON.stringify(o), class: "text-toned" };
-
-    return { text: "Object", class: "text-dimmed italic" };
+  switch (typeof value) {
+    case "string":
+      return { text: `"${value}"`, colorClass: styles.string };
+    case "number":
+      return { text: String(value), colorClass: styles.number };
+    case "boolean":
+      return { text: String(value), colorClass: styles.boolean };
   }
 
-  return { text: String(value), class: "text-toned" };
+  if (Array.isArray(value))
+    return { text: `Array (${value.length})`, colorClass: styles.container };
+
+  if (typeof value === "object")
+    return (
+      displayBsonScalar(value) ?? { text: "Object", colorClass: styles.container }
+    );
+
+  // undefined, bigint, ... — never produced by EJSON, but harmless to show.
+  return { text: String(value), colorClass: styles.other };
+}
+
+/** Display for a BSON-scalar wrapper object; undefined for a plain document. */
+function displayBsonScalar(wrapper: object): EjsonDisplay | undefined {
+  const bsonType = bsonTypeOf(wrapper);
+  if (!bsonType) return undefined;
+
+  const inner = (wrapper as Record<string, unknown>)[bsonType];
+
+  switch (bsonType) {
+    case "$oid":
+      return { text: `ObjectId('${inner}')`, colorClass: styles.objectId };
+    case "$date": {
+      // Dates outside 1970–9999 arrive as {$date: {$numberLong: "..."}}.
+      const date =
+        typeof inner === "string"
+          ? inner
+          : (inner as { $numberLong: string }).$numberLong;
+
+      return { text: date, colorClass: styles.number };
+    }
+    case "$numberLong":
+    case "$numberDecimal":
+      return { text: String(inner), colorClass: styles.number };
+    case "$binary":
+      return { text: "Binary", colorClass: styles.container };
+    default:
+      // $timestamp, $regularExpression, ... — raw until worth special-casing.
+      return { text: JSON.stringify(wrapper), colorClass: styles.other };
+  }
 }
