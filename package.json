@@ -14,6 +14,7 @@
     "@tailwindcss/vite": "^4.3.2",
     "dayjs": "^1.11.21",
     "mongodb": "^7.5.0",
+    "mongodb-query-parser": "^4.7.14",
     "nuxt": "^4.4.8",
     "tailwindcss": "^4.3.2",
     "vue": "^3.5.26",

@@ -8,28 +8,49 @@ const props = defineProps<{
 const PAGE_SIZE = 20;
 const page = ref(1);
 
-// Restart from the first page when switching collections.
+/** What the query bar shows; only becomes effective when Find runs. */
+const queryText = ref("");
+
+/** The filter the current results were fetched with. */
+const activeFilter = ref("");
+
+// Every collection starts fresh: first page, no filter.
 watch(
   () => [props.db, props.collection],
   () => {
     page.value = 1;
+    queryText.value = "";
+    activeFilter.value = "";
   },
 );
 
-// One cache entry per collection page: coming back to an already-browsed
-// key serves the in-memory payload cache instead of re-querying the cluster.
+function runFind() {
+  activeFilter.value = queryText.value.trim();
+  page.value = 1;
+}
+
+function resetQuery() {
+  queryText.value = "";
+  activeFilter.value = "";
+  page.value = 1;
+}
+
+// One cache entry per collection page and filter: coming back to an already-
+// browsed key serves the in-memory payload cache instead of re-querying.
 const cacheKey = computed(
-  () => `documents:${props.uri}:${props.db}/${props.collection}#${page.value}`,
+  () =>
+    `documents:${props.uri}:${props.db}/${props.collection}?${activeFilter.value}#${page.value}`,
 );
 
-// The body is reactive: paging or switching collections refetches.
-const { data, status, error, refresh } = await useFetch("/api/documents", {
+// The body is reactive: paging, filtering or switching collections refetches.
+const { data, status, error, refresh } = await useFetch("/api/documents/find", {
   key: cacheKey,
   method: "POST",
   body: computed(() => ({
     uri: props.uri,
     db: props.db,
     collection: props.collection,
+    filter: activeFilter.value || undefined,
     skip: (page.value - 1) * PAGE_SIZE,
     limit: PAGE_SIZE,
   })),
@@ -78,6 +99,9 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 
 <template>
   <div>
+    <!-- Above the error alert so a rejected query can still be corrected. -->
+    <CollectionQueryBar v-model="queryText" class="mb-3" @find="runFind" @reset="resetQuery" />
+
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-file-x" title="Could not load documents"
       :description="fetchErrorMessage(error)" />
 
@@ -106,8 +130,9 @@ function documentKey(document: Record<string, unknown>, index: number): string {
         <USkeleton v-for="i in 5" :key="i" class="h-24 w-full rounded-lg" />
       </div>
 
-      <EmptyState v-else-if="!data.documents.length" title="This collection has no documents"
-        description="Insert a document from another client and refresh to see it here."
+      <EmptyState v-else-if="!data.documents.length"
+        :title="activeFilter ? 'No documents match this query' : 'This collection has no documents'"
+        :description="activeFilter ? undefined : 'Insert a document from another client and refresh to see it here.'"
         class="rounded-lg border border-dashed border-default px-6 py-16" />
 
       <ul v-else class="space-y-3">
