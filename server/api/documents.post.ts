@@ -1,3 +1,4 @@
+import { EJSON } from "bson";
 import type { DocumentsPage } from "#shared/types/database";
 
 const PAGE_LIMIT_MAX = 50;
@@ -32,5 +33,12 @@ export default defineEventHandler(async (event): Promise<DocumentsPage> => {
     col.estimatedDocumentCount().catch(() => 0),
   ]);
 
-  return { documents, total };
+  return {
+    // Relaxed EJSON keeps BSON types distinguishable on the client
+    // (ObjectId -> {$oid}, Date -> {$date}) while numbers stay plain.
+    documents: documents.map(
+      (doc) => EJSON.serialize(doc, { relaxed: true }) as Record<string, unknown>,
+    ),
+    total,
+  };
 });

@@ -1,0 +1,51 @@
+<script setup lang="ts">
+const props = withDefaults(
+  defineProps<{
+    name: string;
+    /** Relaxed-EJSON value ({$oid}, {$date}, plain object/array, scalar). */
+    value: unknown;
+    depth?: number;
+  }>(),
+  { depth: 0 },
+);
+
+const expanded = ref(false);
+
+const expandable = computed(() => isExpandableEjson(props.value));
+const rendered = computed(() => renderEjsonValue(props.value));
+
+/** Child entries; array indices become names, as in Compass ("0:", "1:"). */
+const children = computed<[string, unknown][]>(() => {
+  if (!expanded.value || !expandable.value) return [];
+
+  if (Array.isArray(props.value))
+    return props.value.map((v, i) => [String(i), v]);
+
+  return Object.entries(props.value as Record<string, unknown>);
+});
+
+function toggle() {
+  expanded.value = !expanded.value;
+}
+</script>
+
+<template>
+  <div>
+    <div class="flex items-start gap-1.5" :style="{ paddingLeft: `${depth}rem` }">
+      <button v-if="expandable" type="button" :aria-expanded="expanded"
+        :aria-label="`${expanded ? 'Collapse' : 'Expand'} ${name}`"
+        class="mt-0.5 shrink-0 text-dimmed hover:text-highlighted" @click="toggle">
+        <UIcon :name="expanded ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" class="size-3.5" />
+      </button>
+      <span v-else class="size-3.5 shrink-0" aria-hidden="true" />
+
+      <span class="shrink-0 font-semibold text-highlighted">{{ name }} :</span>
+      <span :class="rendered.class" class="break-all whitespace-pre-wrap">{{ rendered.text }}</span>
+    </div>
+
+    <template v-if="expanded">
+      <DocumentFieldNode v-for="[childName, childValue] in children" :key="childName" :name="childName"
+        :value="childValue" :depth="depth + 1" />
+    </template>
+  </div>
+</template>

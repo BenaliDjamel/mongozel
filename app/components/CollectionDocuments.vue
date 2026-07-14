@@ -54,8 +54,25 @@ function nextPage() {
   if (hasNext.value) page.value += 1;
 }
 
+// Compass-style field list vs raw JSON; shared across collections and tabs.
+const view = useState<"list" | "json">("documents-view-mode", () => "list");
+
+function setView(mode: "list" | "json") {
+  view.value = mode;
+}
+
 function pretty(doc: Record<string, unknown>): string {
   return JSON.stringify(doc, null, 2);
+}
+
+/** Stable v-for key: the document's ObjectId when it has one. */
+function docKey(doc: Record<string, unknown>, i: number): string {
+  const id = doc._id as { $oid?: string } | string | undefined;
+
+  if (typeof id === "object" && typeof id?.$oid === "string") return id.$oid;
+  if (id !== undefined) return JSON.stringify(id);
+
+  return String(rangeStart.value + i);
 }
 </script>
 
@@ -76,10 +93,21 @@ function pretty(doc: Record<string, unknown>): string {
     </div>
 
     <template v-else>
+      <div class="mb-3 flex justify-end">
+        <UButtonGroup size="sm">
+          <UButton icon="i-lucide-list" aria-label="Field list view" color="neutral"
+            :variant="view === 'list' ? 'solid' : 'subtle'" @click="setView('list')" />
+          <UButton icon="i-lucide-braces" aria-label="JSON view" color="neutral"
+            :variant="view === 'json' ? 'solid' : 'subtle'" @click="setView('json')" />
+        </UButtonGroup>
+      </div>
+
       <div class="space-y-3">
-        <article v-for="(doc, i) in data.documents" :key="String(doc._id ?? rangeStart + i)"
+        <article v-for="(doc, i) in data.documents" :key="docKey(doc, i)"
           class="rounded-lg border border-default bg-elevated/40">
-          <pre class="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-toned">{{ pretty(doc) }}</pre>
+          <pre v-if="view === 'json'"
+            class="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-toned">{{ pretty(doc) }}</pre>
+          <DocumentFields v-else :document="doc" />
         </article>
       </div>
 
