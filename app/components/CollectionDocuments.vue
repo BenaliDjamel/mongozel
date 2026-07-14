@@ -14,13 +14,17 @@ const queryText = ref("");
 /** The filter the current results were fetched with. */
 const activeFilter = ref("");
 
-// Every collection starts fresh: first page, no filter.
+/** Autocomplete source: every field path seen in this collection so far. */
+const knownFieldPaths = ref<string[]>([]);
+
+// Every collection starts fresh: first page, no filter, no known fields.
 watch(
   () => [props.db, props.collection],
   () => {
     page.value = 1;
     queryText.value = "";
     activeFilter.value = "";
+    knownFieldPaths.value = [];
   },
 );
 
@@ -61,6 +65,19 @@ const { data, status, error, refresh } = await useFetch("/api/documents/find", {
     ctx.cause === "refresh:manual" ? undefined : nuxtApp.payload.data[key],
 });
 
+// Grow the autocomplete source with every page of documents that arrives.
+watch(
+  () => data.value.documents,
+  (documents) => {
+    const paths = new Set(knownFieldPaths.value);
+
+    for (const document of documents) collectFieldPaths(document, "", paths);
+
+    knownFieldPaths.value = [...paths].sort((a, b) => a.localeCompare(b));
+  },
+  { immediate: true },
+);
+
 const rangeStart = computed(() => (page.value - 1) * PAGE_SIZE + 1);
 const rangeEnd = computed(
   () => (page.value - 1) * PAGE_SIZE + data.value.documents.length,
@@ -100,7 +117,8 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 <template>
   <div>
     <!-- Above the error alert so a rejected query can still be corrected. -->
-    <CollectionQueryBar v-model="queryText" class="mb-3" @find="runFind" @reset="resetQuery" />
+    <CollectionQueryBar v-model="queryText" :field-paths="knownFieldPaths" class="mb-3" @find="runFind"
+      @reset="resetQuery" />
 
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-file-x" title="Could not load documents"
       :description="fetchErrorMessage(error)" />

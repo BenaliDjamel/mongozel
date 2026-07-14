@@ -32,6 +32,42 @@ export function isExpandableEjson(value: unknown): boolean {
   return typeof value === "object" && value !== null && !bsonTypeOf(value);
 }
 
+/**
+ * Dot-notation paths of every field in a relaxed-EJSON document, e.g.
+ * "kpi.windows_ncpu". Array elements contribute their fields without an
+ * index segment, matching how MongoDB queries address them.
+ */
+export function collectFieldPaths(
+  document: Record<string, unknown>,
+  prefix = "",
+  paths = new Set<string>(),
+): Set<string> {
+  for (const [key, value] of Object.entries(document)) {
+    const path = prefix ? `${prefix}.${key}` : key;
+
+    paths.add(path);
+    collectChildFieldPaths(value, path, paths);
+  }
+
+  return paths;
+}
+
+function collectChildFieldPaths(
+  value: unknown,
+  path: string,
+  paths: Set<string>,
+) {
+  if (Array.isArray(value)) {
+    for (const item of value) collectChildFieldPaths(item, path, paths);
+
+    return;
+  }
+
+  if (isExpandableEjson(value)) {
+    collectFieldPaths(value as Record<string, unknown>, path, paths);
+  }
+}
+
 /** Compass-like display for one relaxed-EJSON value. */
 export function displayEjsonValue(value: unknown): EjsonDisplay {
   if (value === null) return { text: "null", colorClass: styles.null };

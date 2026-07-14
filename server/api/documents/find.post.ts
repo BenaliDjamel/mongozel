@@ -4,6 +4,35 @@ import type { DocumentsPage } from "#shared/types/database";
 
 const PAGE_LIMIT_MAX = 50;
 
+/**
+ * A shell-syntax filter parsed into real BSON values (ObjectId, ...) by the
+ * same parser Compass uses. Throws a 400 when it does not parse — or parses
+ * to a bare expression ("42"), since only an object can go to find().
+ */
+function parseFilterOrBadRequest(filterText: string): Record<string, unknown> {
+  let parsed: unknown;
+
+  try {
+    parsed = parseFilter(filterText);
+  } catch (error) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "Invalid query filter.",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+
+  if (typeof parsed !== "object" || parsed === null) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "Invalid query filter.",
+      message: "A query filter must be an object.",
+    });
+  }
+
+  return parsed as Record<string, unknown>;
+}
+
 // POST rather than GET: the connection string may carry credentials, which
 // must not end up in URLs (access logs, browser history).
 export default defineEventHandler(async (event): Promise<DocumentsPage> => {
@@ -27,23 +56,9 @@ export default defineEventHandler(async (event): Promise<DocumentsPage> => {
     Math.max(1, Math.trunc(Number(body?.limit)) || 20),
   );
 
-  // Shell-syntax query string, parsed into real BSON values (ObjectId, ...)
-  // by the same parser Compass uses. Empty means "match all documents".
+  // Shell-syntax query string; empty means "match all documents".
   const filterText = typeof body?.filter === "string" ? body.filter.trim() : "";
-
-  let filter: Record<string, unknown> = {};
-
-  if (filterText) {
-    try {
-      filter = parseFilter(filterText);
-    } catch (error) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: "Invalid query filter.",
-        message: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
+  const filter = filterText ? parseFilterOrBadRequest(filterText) : {};
 
   const collection = client.db(dbName).collection(collectionName);
 
