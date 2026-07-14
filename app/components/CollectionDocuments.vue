@@ -61,32 +61,31 @@ function setView(mode: "list" | "json") {
   view.value = mode;
 }
 
-function pretty(doc: Record<string, unknown>): string {
-  return JSON.stringify(doc, null, 2);
+function toPrettyJson(document: Record<string, unknown>): string {
+  return JSON.stringify(document, null, 2);
 }
 
 /** Stable v-for key: the document's ObjectId when it has one. */
-function docKey(doc: Record<string, unknown>, i: number): string {
-  const id = doc._id as { $oid?: string } | string | undefined;
+function documentKey(document: Record<string, unknown>, index: number): string {
+  const id = document._id as { $oid?: string } | string | undefined;
 
   if (typeof id === "object" && typeof id?.$oid === "string") return id.$oid;
   if (id !== undefined) return JSON.stringify(id);
 
-  return String(rangeStart.value + i);
+  return String(rangeStart.value + index);
 }
 </script>
 
 <template>
   <div>
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-file-x" title="Could not load documents"
-      :description="error.data?.message || error.statusMessage || error.message" />
+      :description="fetchErrorMessage(error)" />
 
     <template v-else>
       <!-- The toolbar stays mounted while pages load; only the list swaps. -->
       <div class="mb-3 flex items-center justify-end gap-2">
         <p v-if="data.documents.length" class="text-sm text-muted">
-          {{ rangeStart.toLocaleString("en-US") }}–{{ rangeEnd.toLocaleString("en-US") }}
-          of {{ data.total.toLocaleString("en-US") }}
+          {{ formatNumber(rangeStart) }}–{{ formatNumber(rangeEnd) }} of {{ formatNumber(data.total) }}
         </p>
         <UButton icon="i-lucide-refresh-cw" size="sm" color="neutral" variant="subtle" aria-label="Refresh"
           title="Reload from the database" @click="refresh()" />
@@ -103,23 +102,23 @@ function docKey(doc: Record<string, unknown>, i: number): string {
         </UButtonGroup>
       </div>
 
-      <div v-if="status === 'pending'" class="space-y-3" aria-label="Loading documents">
+      <div v-if="status === 'pending'" role="status" aria-label="Loading documents" class="space-y-3">
         <USkeleton v-for="i in 5" :key="i" class="h-24 w-full rounded-lg" />
       </div>
 
-      <p v-else-if="!data.documents.length"
-        class="rounded-lg border border-dashed border-default px-6 py-16 text-center text-sm text-muted">
-        This collection has no documents.
-      </p>
+      <EmptyState v-else-if="!data.documents.length" title="This collection has no documents"
+        description="Insert a document from another client and refresh to see it here."
+        class="rounded-lg border border-dashed border-default px-6 py-16" />
 
-      <div v-else class="space-y-3">
-        <article v-for="(doc, i) in data.documents" :key="docKey(doc, i)"
-          class="rounded-lg border border-default bg-elevated/40">
-          <pre v-if="view === 'json'"
-            class="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-toned">{{ pretty(doc) }}</pre>
-          <DocumentFields v-else :document="doc" />
-        </article>
-      </div>
+      <ul v-else class="space-y-3">
+        <li v-for="(doc, index) in data.documents" :key="documentKey(doc, index)">
+          <article class="rounded-lg border border-default bg-elevated/40">
+            <pre v-if="view === 'json'"
+              class="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-toned">{{ toPrettyJson(doc) }}</pre>
+            <DocumentFields v-else :document="doc" />
+          </article>
+        </li>
+      </ul>
     </template>
   </div>
 </template>

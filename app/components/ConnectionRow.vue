@@ -3,7 +3,6 @@ import type { SavedConnection } from "~/composables/useConnections";
 
 const props = defineProps<{
   connection: SavedConnection;
-  connecting?: boolean;
 }>();
 
 defineEmits<{
@@ -26,26 +25,32 @@ const DOT_COLORS = [
 /** Stable per-connection color: same host always hashes to the same palette entry. */
 const dotColor = computed(() => {
   let hash = 0;
-  for (const ch of props.connection.host) {
-    hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+
+  for (const character of props.connection.host) {
+    hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
   }
-  
+
   return DOT_COLORS[hash % DOT_COLORS.length];
 });
+
+const lastUsedIso = computed(() =>
+  new Date(props.connection.lastUsedAt).toISOString(),
+);
 </script>
 
 <template>
-  <div class="group flex items-center gap-4 px-5 py-4">
-    <span :class="['size-2.5 shrink-0 rounded-full ring-4', dotColor]" />
+  <li class="group flex items-center gap-4 px-5 py-4">
+    <span :class="['size-2.5 shrink-0 rounded-full ring-4', dotColor]" aria-hidden="true" />
 
     <div class="min-w-0 flex-1">
       <p class="truncate font-semibold text-highlighted">{{ connection.name }}</p>
       <p class="truncate font-mono text-sm text-muted">{{ connection.host }}</p>
     </div>
 
-    <span class="shrink-0 text-right text-sm whitespace-nowrap text-dimmed max-sm:hidden">
+    <time :datetime="lastUsedIso"
+      class="shrink-0 text-right text-sm whitespace-nowrap text-dimmed max-sm:hidden">
       {{ formatRelativeTime(connection.lastUsedAt) }}
-    </span>
+    </time>
 
     <UButton
       color="neutral"
@@ -53,7 +58,6 @@ const dotColor = computed(() => {
       size="sm"
       label="Connect"
       trailing-icon="i-lucide-arrow-right"
-      :loading="connecting"
       @click="$emit('connect')"
     />
 
@@ -66,5 +70,5 @@ const dotColor = computed(() => {
       class="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
       @click="$emit('remove')"
     />
-  </div>
+  </li>
 </template>

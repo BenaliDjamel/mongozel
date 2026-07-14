@@ -15,11 +15,12 @@ const expandable = computed(() => isExpandableEjson(props.value));
 const display = computed(() => displayEjsonValue(props.value));
 
 /** Child entries; array indices become names, as in Compass ("0:", "1:"). */
-const children = computed<[string, unknown][]>(() => {
+const childEntries = computed<[string, unknown][]>(() => {
   if (!expanded.value || !expandable.value) return [];
 
-  if (Array.isArray(props.value))
-    return props.value.map((v, i) => [String(i), v]);
+  if (Array.isArray(props.value)) {
+    return props.value.map((item, index) => [String(index), item]);
+  }
 
   return Object.entries(props.value as Record<string, unknown>);
 });
@@ -47,7 +48,7 @@ function toggle() {
     </div>
 
     <template v-if="expanded">
-      <DocumentFieldNode v-for="[childName, childValue] in children" :key="childName" :name="childName"
+      <DocumentFieldNode v-for="[childName, childValue] in childEntries" :key="childName" :name="childName"
         :value="childValue" :depth="depth + 1" />
     </template>
   </div>

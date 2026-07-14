@@ -145,13 +145,15 @@ export function useConnections() {
       const parsed: unknown = JSON.parse(raw);
       if (Array.isArray(parsed)) {
         const migrated = parsed.map(migrate);
+
         valid = migrated
           .filter(isSavedConnection)
           // Fake seed connections persisted by earlier versions.
-          .filter((c) => !c.id.startsWith("seed-"));
+          .filter((connection) => !connection.id.startsWith("seed-"));
+
         dirty =
           valid.length !== parsed.length ||
-          migrated.some((c, i) => c !== parsed[i]);
+          migrated.some((record, index) => record !== parsed[index]);
       }
     } catch {
       // dirty stays true; fall through to an empty list
@@ -168,22 +170,26 @@ export function useConnections() {
 
   /** Mark a connection as just used, moving it to the top of recency order. No-op for unknown ids. */
   function touch(id: string) {
-    const conn = connections.value.find((c) => c.id === id);
+    const connection = connections.value.find((candidate) => candidate.id === id);
 
-    if (conn) bump(conn);
+    if (connection) bump(connection);
   }
 
   /** Save a connection from a URI: creates it, or bumps the existing one with the same host. */
   function save(uri: string): SaveResult {
     let parsed: Pick<SavedConnection, "name" | "host" | "uri">;
+
     try {
       parsed = parseUri(uri);
-    } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+      };
     }
 
     const existing = connections.value.find(
-      (c) => c.host.toLowerCase() === parsed.host,
+      (connection) => connection.host.toLowerCase() === parsed.host,
     );
 
     if (existing) {
@@ -208,7 +214,9 @@ export function useConnections() {
 
   /** Delete a saved connection by id. No-op for unknown ids. */
   function remove(id: string) {
-    connections.value = connections.value.filter((c) => c.id !== id);
+    connections.value = connections.value.filter(
+      (connection) => connection.id !== id,
+    );
     persist();
   }
 

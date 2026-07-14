@@ -5,25 +5,31 @@ const props = defineProps<{
 }>();
 
 /** How many fields a collapsed document shows, as in Compass. */
-const INITIAL_FIELDS = 25;
+const INITIAL_FIELD_COUNT = 25;
 
-const expanded = ref(false);
+const allFieldsShown = ref(false);
 
-const entries = computed(() => Object.entries(props.document));
-const visibleEntries = computed(() =>
-  expanded.value ? entries.value : entries.value.slice(0, INITIAL_FIELDS),
+const fieldEntries = computed(() => Object.entries(props.document));
+
+const visibleFieldEntries = computed(() =>
+  allFieldsShown.value
+    ? fieldEntries.value
+    : fieldEntries.value.slice(0, INITIAL_FIELD_COUNT),
 );
-const hiddenCount = computed(() => entries.value.length - INITIAL_FIELDS);
+
+const hiddenFieldCount = computed(
+  () => fieldEntries.value.length - INITIAL_FIELD_COUNT,
+);
 </script>
 
 <template>
   <div class="p-4 font-mono text-xs leading-relaxed">
-    <DocumentFieldNode v-for="[name, value] in visibleEntries" :key="name" :name="name" :value="value" />
+    <DocumentFieldNode v-for="[name, value] in visibleFieldEntries" :key="name" :name="name" :value="value" />
 
-    <button v-if="hiddenCount > 0" type="button"
-      class="mt-2 flex items-center gap-1 text-primary hover:underline" @click="expanded = !expanded">
-      <UIcon :name="expanded ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5" />
-      {{ expanded ? "Show fewer fields" : `Show ${hiddenCount} more fields` }}
+    <button v-if="hiddenFieldCount > 0" type="button" :aria-expanded="allFieldsShown"
+      class="mt-2 flex items-center gap-1 text-primary hover:underline" @click="allFieldsShown = !allFieldsShown">
+      <UIcon :name="allFieldsShown ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5" />
+      {{ allFieldsShown ? "Show fewer fields" : `Show ${hiddenFieldCount} more fields` }}
     </button>
   </div>
 </template>

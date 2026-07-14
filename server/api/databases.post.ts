@@ -13,36 +13,37 @@ export default defineEventHandler(async (event): Promise<DatabaseInfo[]> => {
     .admin()
     .listDatabases({ nameOnly: true });
 
-  const result = await Promise.all(
+  const databaseInfos = await Promise.all(
     databases
-      .filter((d) => !SYSTEM_DBS.has(d.name))
+      .filter((database) => !SYSTEM_DBS.has(database.name))
       .map(async ({ name }): Promise<DatabaseInfo> => {
         const db = client.db(name);
+
         const collections = await db
           .listCollections({}, { nameOnly: true })
           .toArray();
 
-        const infos = await Promise.all(
+        const collectionInfos = await Promise.all(
           collections
-            .filter((c) => !c.name.startsWith("system."))
-            .map(async (c) => ({
-              name: c.name,
+            .filter((collection) => !collection.name.startsWith("system."))
+            .map(async (collection) => ({
+              name: collection.name,
               // Estimated (metadata-based) count: fast, and precision doesn't
               // matter for a sidebar badge. Views don't support it — show 0.
               count: await db
-                .collection(c.name)
+                .collection(collection.name)
                 .estimatedDocumentCount()
                 .catch(() => 0),
             })),
         );
 
-        infos.sort((a, b) => a.name.localeCompare(b.name));
+        collectionInfos.sort((a, b) => a.name.localeCompare(b.name));
 
-        return { name, collections: infos };
+        return { name, collections: collectionInfos };
       }),
   );
 
-  result.sort((a, b) => a.name.localeCompare(b.name));
+  databaseInfos.sort((a, b) => a.name.localeCompare(b.name));
 
-  return result;
+  return databaseInfos;
 });

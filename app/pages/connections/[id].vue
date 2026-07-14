@@ -1,15 +1,9 @@
 <script setup lang="ts">
-interface CollectionTab {
-  db: string;
-  col: string;
-}
-
 const route = useRoute();
-const router = useRouter();
 const { connections } = useConnections();
 
 const connection = computed(() =>
-  connections.value.find((c) => c.id === route.params.id),
+  connections.value.find((candidate) => candidate.id === route.params.id),
 );
 
 // Cluster contents of the opened connection. Client-only: the URI lives in
@@ -39,43 +33,15 @@ useHead({
   ),
 });
 
-const selectedDb = computed(() => (route.query.db as string) || undefined);
-const selectedCollection = computed(() => (route.query.col as string) || undefined);
-
-const selected = computed(() => {
-  const db = databases.value.find((d) => d.name === selectedDb.value);
-  const collection = db?.collections.find((c) => c.name === selectedCollection.value);
-
-  return db && collection ? { db, collection } : undefined;
-});
-
-/** Open tabs, per connection; survives in-app navigation but not a refresh. */
-const tabs = useState<CollectionTab[]>(
-  `connection-tabs:${route.params.id}`,
-  () => [],
-);
-
-// Whatever collection the URL points at gets a tab — covers sidebar selection,
-// a refreshed page, and shared links alike.
-watch(
+const {
+  selectedDb,
+  selectedCollection,
   selected,
-  (sel) => {
-    if (!sel) return;
-    const exists = tabs.value.some(
-      (t) => t.db === sel.db.name && t.col === sel.collection.name,
-    );
-    if (!exists) tabs.value.push({ db: sel.db.name, col: sel.collection.name });
-  },
-  { immediate: true },
-);
-
-function isActive(tab: CollectionTab): boolean {
-  return tab.db === selectedDb.value && tab.col === selectedCollection.value;
-}
-
-function openTab(db: string, col: string) {
-  router.replace({ query: { db, col } });
-}
+  tabs,
+  isActive,
+  openTab,
+  closeTab,
+} = useCollectionTabs(() => databases.value);
 
 const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
   useResizablePanel({
@@ -84,21 +50,6 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
     max: 600,
     defaultWidth: 288, // matches the previous fixed w-72
   });
-
-function closeTab(tab: CollectionTab) {
-  const i = tabs.value.findIndex((t) => t.db === tab.db && t.col === tab.col);
-  if (i === -1) return;
-
-  const wasActive = isActive(tab);
-  tabs.value.splice(i, 1);
-
-  if (!wasActive) return;
-
-  // Activate the right-hand neighbor, else the left one, else nothing.
-  const next = tabs.value[i] ?? tabs.value[i - 1];
-  if (next) openTab(next.db, next.col);
-  else router.replace({ query: {} });
-}
 </script>
 
 <template>
@@ -123,9 +74,9 @@ function closeTab(tab: CollectionTab) {
       <div class="flex min-h-0 flex-1">
         <aside :style="sidebarStyle" class="shrink-0 overflow-y-auto border-r border-default p-3">
           <UAlert v-if="databasesError" color="error" variant="subtle" icon="i-lucide-plug-zap"
-            title="Could not reach the cluster"
-            :description="databasesError.data?.message || databasesError.statusMessage || databasesError.message" />
-          <div v-else-if="databasesStatus === 'pending'" class="space-y-2" aria-label="Loading collections">
+            title="Could not reach the cluster" :description="fetchErrorMessage(databasesError)" />
+          <div v-else-if="databasesStatus === 'pending'" role="status" aria-label="Loading collections"
+            class="space-y-2">
             <USkeleton v-for="i in 8" :key="i" class="h-7 w-full rounded-md" />
           </div>
           <CollectionsSidebar v-else :databases="databases" :selected-db="selectedDb"
@@ -137,31 +88,34 @@ function closeTab(tab: CollectionTab) {
           class="relative z-10 -ml-1 w-1 shrink-0 cursor-col-resize transition-colors hover:bg-primary/50 focus-visible:bg-primary/50 focus-visible:outline-none" />
 
         <div class="flex min-w-0 flex-1 flex-col">
-          <div v-if="tabs.length" role="tablist"
+          <div v-if="tabs.length" role="tablist" aria-label="Open collections"
             class="flex shrink-0 items-center overflow-x-auto border-b border-default">
-            <div v-for="tab in tabs" :key="`${tab.db}/${tab.col}`" role="tab" tabindex="0"
-              :aria-selected="isActive(tab)" :title="`${tab.db} › ${tab.col}`" :class="[
+            <div v-for="tab in tabs" :key="`${tab.db}/${tab.collection}`" role="tab" tabindex="0"
+              aria-controls="collection-panel" :aria-selected="isActive(tab)"
+              :title="`${tab.db} › ${tab.collection}`" :class="[
                 'flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-4 py-2.5 font-mono text-sm transition-colors',
                 isActive(tab)
                   ? 'border-primary text-highlighted'
                   : 'border-transparent text-muted hover:text-highlighted',
-              ]" @click="openTab(tab.db, tab.col)" @keydown.enter="openTab(tab.db, tab.col)">
-              <span>{{ tab.col }}</span>
-              <button type="button" :aria-label="`Close ${tab.col}`"
+              ]" @click="openTab(tab.db, tab.collection)" @keydown.enter="openTab(tab.db, tab.collection)"
+              @keydown.space.prevent="openTab(tab.db, tab.collection)">
+              <span>{{ tab.collection }}</span>
+              <button type="button" :aria-label="`Close ${tab.collection}`"
                 class="rounded p-0.5 text-dimmed hover:bg-elevated hover:text-highlighted" @click.stop="closeTab(tab)">
                 <UIcon name="i-lucide-x" class="size-3.5" />
               </button>
             </div>
           </div>
 
-          <main class="min-w-0 flex-1 overflow-y-auto p-6">
+          <main id="collection-panel" :role="tabs.length ? 'tabpanel' : undefined"
+            class="min-w-0 flex-1 overflow-y-auto p-6">
             <template v-if="selected">
               <div class="flex items-center gap-3">
                 <h1 class="text-xl font-bold text-highlighted">
                   {{ selected.collection.name }}
                 </h1>
                 <UBadge color="neutral" variant="subtle" class="font-mono">
-                  {{ selected.collection.count.toLocaleString("en-US") }} documents
+                  {{ formatNumber(selected.collection.count) }} documents
                 </UBadge>
               </div>
 
@@ -170,15 +124,8 @@ function closeTab(tab: CollectionTab) {
             </template>
 
             <div v-else class="flex h-full items-center justify-center">
-              <div class="text-center">
-                <div class="mx-auto flex size-12 items-center justify-center rounded-xl bg-elevated ring ring-default">
-                  <UIcon name="i-lucide-folder-tree" class="size-6 text-dimmed" />
-                </div>
-                <h2 class="mt-4 font-semibold text-highlighted">No collection selected</h2>
-                <p class="mt-1 text-sm text-muted">
-                  Pick a collection from the sidebar to browse it.
-                </p>
-              </div>
+              <EmptyState icon="i-lucide-folder-tree" title="No collection selected"
+                description="Pick a collection from the sidebar to browse it." />
             </div>
           </main>
         </div>

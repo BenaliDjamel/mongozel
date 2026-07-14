@@ -11,23 +11,29 @@ const uri = ref("");
 const uriError = ref<string | undefined>(undefined);
 
 // The details page does the actual connecting and reports errors there.
-function connectTo(conn: SavedConnection) {
-  touch(conn.id);
+function connectTo(connection: SavedConnection) {
+  touch(connection.id);
 
-  navigateTo(`/connections/${conn.id}`);
+  navigateTo(`/connections/${connection.id}`);
 }
 
-function connectNew() {
+function saveAndConnect() {
   uriError.value = undefined;
+
   if (!uri.value.trim()) {
     uriError.value = "Enter a connection string.";
+
     return;
   }
+
   const result = save(uri.value);
+
   if (!result.ok) {
     uriError.value = result.error;
+
     return;
   }
+
   uri.value = "";
   connectTo(result.connection);
 }
@@ -50,13 +56,15 @@ function connectNew() {
       </h2>
 
       <ClientOnly>
-        <div v-if="sortedConnections.length"
+        <ul v-if="sortedConnections.length"
           class="mt-4 divide-y divide-default rounded-lg border border-default bg-elevated/40">
-          <ConnectionRow v-for="conn in sortedConnections" :key="conn.id" :connection="conn" @connect="connectTo(conn)"
-            @remove="remove(conn.id)" />
-        </div>
+          <ConnectionRow v-for="connection in sortedConnections" :key="connection.id" :connection="connection"
+            @connect="connectTo(connection)" @remove="remove(connection.id)" />
+        </ul>
 
-        <ConnectionsEmptyState v-else class="mt-4" />
+        <EmptyState v-else icon="i-lucide-database-zap" title="No recent connections"
+          description="Clusters you connect to will show up here. Paste a connection string below to get started."
+          heading-level="h3" class="mt-4 rounded-lg border border-dashed border-default px-6 py-12" />
 
         <template #fallback>
           <div class="mt-4 space-y-3">
@@ -74,11 +82,11 @@ function connectNew() {
       <div class="mt-4 flex items-start gap-3">
         <UFormField :error="uriError" class="flex-1">
           <UInput v-model="uri" size="xl" placeholder="mongodb+srv://user:pass@cluster0.example.net"
-            :ui="{ base: 'font-mono' }" class="w-full" @keydown.enter="connectNew" />
+            aria-label="Connection string" :ui="{ base: 'font-mono' }" class="w-full"
+            @keydown.enter="saveAndConnect" />
         </UFormField>
-        <UButton size="xl" label="Connect" @click="connectNew" />
+        <UButton size="xl" label="Connect" @click="saveAndConnect" />
       </div>
-
     </section>
   </main>
 </template>

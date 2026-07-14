@@ -9,11 +9,11 @@ export default defineEventHandler(async (event): Promise<DocumentsPage> => {
   const body = await readBody(event).catch(() => null);
   const client = await mongoClientFromBody(body);
 
-  const db = typeof body?.db === "string" ? body.db : "";
-  const collection =
+  const dbName = typeof body?.db === "string" ? body.db : "";
+  const collectionName =
     typeof body?.collection === "string" ? body.collection : "";
 
-  if (!db || !collection) {
+  if (!dbName || !collectionName) {
     throw createError({
       statusCode: 400,
       statusMessage: "Body must include `db` and `collection` names.",
@@ -26,11 +26,11 @@ export default defineEventHandler(async (event): Promise<DocumentsPage> => {
     Math.max(1, Math.trunc(Number(body?.limit)) || 20),
   );
 
-  const col = client.db(db).collection(collection);
+  const collection = client.db(dbName).collection(collectionName);
 
   const [documents, total] = await Promise.all([
-    col.find({}, { skip, limit }).toArray(),
-    col.estimatedDocumentCount().catch(() => 0),
+    collection.find({}, { skip, limit }).toArray(),
+    collection.estimatedDocumentCount().catch(() => 0),
   ]);
 
   return {

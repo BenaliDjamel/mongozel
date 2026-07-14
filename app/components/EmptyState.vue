@@ -1,0 +1,29 @@
+<script setup lang="ts">
+withDefaults(
+  defineProps<{
+    title: string;
+    description?: string;
+    icon?: string;
+    /** Pick the level that fits the surrounding heading hierarchy. */
+    headingLevel?: "h2" | "h3";
+  }>(),
+  { description: undefined, icon: undefined, headingLevel: "h2" },
+);
+</script>
+
+<template>
+  <div class="text-center">
+    <div v-if="icon"
+      class="mx-auto flex size-12 items-center justify-center rounded-xl bg-elevated ring ring-default">
+      <UIcon :name="icon" class="size-6 text-dimmed" />
+    </div>
+
+    <component :is="headingLevel" :class="['font-semibold text-highlighted', icon && 'mt-4']">
+      {{ title }}
+    </component>
+
+    <p v-if="description" class="mx-auto mt-1 max-w-sm text-sm text-muted">
+      {{ description }}
+    </p>
+  </div>
+</template>
