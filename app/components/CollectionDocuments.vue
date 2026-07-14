@@ -81,20 +81,21 @@ function docKey(doc: Record<string, unknown>, i: number): string {
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-file-x" title="Could not load documents"
       :description="error.data?.message || error.statusMessage || error.message" />
 
-    <div v-else-if="status === 'pending'" class="space-y-3" aria-label="Loading documents">
-      <USkeleton v-for="i in 5" :key="i" class="h-24 w-full rounded-lg" />
-    </div>
-
-    <div v-else-if="!data.documents.length"
-      class="rounded-lg border border-dashed border-default px-6 py-16 text-center">
-      <p class="text-sm text-muted">This collection has no documents.</p>
-      <UButton icon="i-lucide-refresh-cw" size="sm" color="neutral" variant="subtle" label="Refresh" class="mt-4"
-        @click="refresh()" />
-    </div>
-
     <template v-else>
-      <div class="mb-3 flex justify-end">
-        <UButtonGroup size="sm">
+      <!-- The toolbar stays mounted while pages load; only the list swaps. -->
+      <div class="mb-3 flex items-center justify-end gap-2">
+        <p v-if="data.documents.length" class="text-sm text-muted">
+          {{ rangeStart.toLocaleString("en-US") }}–{{ rangeEnd.toLocaleString("en-US") }}
+          of {{ data.total.toLocaleString("en-US") }}
+        </p>
+        <UButton icon="i-lucide-refresh-cw" size="sm" color="neutral" variant="subtle" aria-label="Refresh"
+          title="Reload from the database" @click="refresh()" />
+        <UButton icon="i-lucide-chevron-left" size="sm" color="neutral" variant="subtle" aria-label="Previous page"
+          :disabled="page === 1" @click="previousPage" />
+        <UButton icon="i-lucide-chevron-right" size="sm" color="neutral" variant="subtle" aria-label="Next page"
+          :disabled="!hasNext" @click="nextPage" />
+
+        <UButtonGroup size="sm" class="ml-2">
           <UButton icon="i-lucide-list" aria-label="Field list view" color="neutral"
             :variant="view === 'list' ? 'solid' : 'subtle'" @click="setView('list')" />
           <UButton icon="i-lucide-braces" aria-label="JSON view" color="neutral"
@@ -102,7 +103,16 @@ function docKey(doc: Record<string, unknown>, i: number): string {
         </UButtonGroup>
       </div>
 
-      <div class="space-y-3">
+      <div v-if="status === 'pending'" class="space-y-3" aria-label="Loading documents">
+        <USkeleton v-for="i in 5" :key="i" class="h-24 w-full rounded-lg" />
+      </div>
+
+      <p v-else-if="!data.documents.length"
+        class="rounded-lg border border-dashed border-default px-6 py-16 text-center text-sm text-muted">
+        This collection has no documents.
+      </p>
+
+      <div v-else class="space-y-3">
         <article v-for="(doc, i) in data.documents" :key="docKey(doc, i)"
           class="rounded-lg border border-default bg-elevated/40">
           <pre v-if="view === 'json'"
@@ -110,21 +120,6 @@ function docKey(doc: Record<string, unknown>, i: number): string {
           <DocumentFields v-else :document="doc" />
         </article>
       </div>
-
-      <footer class="mt-4 flex items-center justify-between">
-        <p class="text-sm text-muted">
-          {{ rangeStart.toLocaleString("en-US") }}–{{ rangeEnd.toLocaleString("en-US") }}
-          of {{ data.total.toLocaleString("en-US") }}
-        </p>
-        <div class="flex gap-2">
-          <UButton icon="i-lucide-refresh-cw" size="sm" color="neutral" variant="subtle" aria-label="Refresh"
-            title="Reload from the database" class="mr-2" @click="refresh()" />
-          <UButton icon="i-lucide-chevron-left" size="sm" color="neutral" variant="subtle" aria-label="Previous page"
-            :disabled="page === 1" @click="previousPage" />
-          <UButton icon="i-lucide-chevron-right" size="sm" color="neutral" variant="subtle" aria-label="Next page"
-            :disabled="!hasNext" @click="nextPage" />
-        </div>
-      </footer>
     </template>
   </div>
 </template>
