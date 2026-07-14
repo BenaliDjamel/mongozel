@@ -31,14 +31,17 @@ function toggle() {
 
 <template>
   <div>
-    <div class="flex items-start gap-1.5" :style="{ paddingLeft: `${depth}rem` }">
-      <button v-if="expandable" type="button" :aria-expanded="expanded"
-        :aria-label="`${expanded ? 'Collapse' : 'Expand'} ${name}`"
-        class="mt-0.5 shrink-0 text-dimmed hover:text-highlighted" @click="toggle">
-        <UIcon :name="expanded ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" class="size-3.5" />
-      </button>
-      <span v-else class="size-3.5 shrink-0" aria-hidden="true" />
+    <button v-if="expandable" type="button" :aria-expanded="expanded"
+      class="flex w-full items-start gap-1.5 rounded text-left hover:bg-elevated/60"
+      :style="{ paddingLeft: `${depth}rem` }" @click="toggle">
+      <UIcon :name="expanded ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
+        class="mt-0.5 size-3.5 shrink-0 text-dimmed" />
+      <span class="shrink-0 font-semibold text-highlighted">{{ name }} :</span>
+      <span :class="display.colorClass" class="break-all whitespace-pre-wrap">{{ display.text }}</span>
+    </button>
 
+    <div v-else class="flex items-start gap-1.5" :style="{ paddingLeft: `${depth}rem` }">
+      <span class="size-3.5 shrink-0" aria-hidden="true" />
       <span class="shrink-0 font-semibold text-highlighted">{{ name }} :</span>
       <span :class="display.colorClass" class="break-all whitespace-pre-wrap">{{ display.text }}</span>
     </div>
