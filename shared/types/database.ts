@@ -7,3 +7,9 @@ export interface DatabaseInfo {
   name: string;
   collections: CollectionInfo[];
 }
+
+export interface DocumentsPage {
+  documents: Record<string, unknown>[];
+  /** Estimated size of the whole collection, not of this page. */
+  total: number;
+}

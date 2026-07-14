@@ -6,27 +6,7 @@ const SYSTEM_DBS = new Set(["admin", "local", "config"]);
 // POST rather than GET: the connection string may carry credentials, which
 // must not end up in URLs (access logs, browser history).
 export default defineEventHandler(async (event): Promise<DatabaseInfo[]> => {
-  const body = await readBody(event).catch(() => null);
-  const uri = typeof body?.uri === "string" ? body.uri.trim() : "";
-
-  if (!/^mongodb(\+srv)?:\/\//i.test(uri)) {
-    throw createError({
-      statusCode: 400,
-      statusMessage:
-        "Body must include a mongodb:// or mongodb+srv:// connection string as `uri`.",
-    });
-  }
-
-  let client;
-  try {
-    client = await getMongoClient(uri);
-  } catch (error) {
-    throw createError({
-      statusCode: 502,
-      statusMessage: "Could not connect to the cluster.",
-      message: error instanceof Error ? error.message : String(error),
-    });
-  }
+  const client = await mongoClientFromBody(await readBody(event).catch(() => null));
 
   const { databases } = await client
     .db()

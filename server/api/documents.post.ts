@@ -1,0 +1,36 @@
+import type { DocumentsPage } from "#shared/types/database";
+
+const PAGE_LIMIT_MAX = 50;
+
+// POST rather than GET: the connection string may carry credentials, which
+// must not end up in URLs (access logs, browser history).
+export default defineEventHandler(async (event): Promise<DocumentsPage> => {
+  const body = await readBody(event).catch(() => null);
+  const client = await mongoClientFromBody(body);
+
+  const db = typeof body?.db === "string" ? body.db : "";
+  const collection =
+    typeof body?.collection === "string" ? body.collection : "";
+
+  if (!db || !collection) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "Body must include `db` and `collection` names.",
+    });
+  }
+
+  const skip = Math.max(0, Math.trunc(Number(body?.skip)) || 0);
+  const limit = Math.min(
+    PAGE_LIMIT_MAX,
+    Math.max(1, Math.trunc(Number(body?.limit)) || 20),
+  );
+
+  const col = client.db(db).collection(collection);
+
+  const [documents, total] = await Promise.all([
+    col.find({}, { skip, limit }).toArray(),
+    col.estimatedDocumentCount().catch(() => 0),
+  ]);
+
+  return { documents, total };
+});

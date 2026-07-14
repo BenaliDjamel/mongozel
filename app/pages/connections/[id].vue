@@ -165,10 +165,8 @@ function closeTab(tab: CollectionTab) {
                 </UBadge>
               </div>
 
-              <div
-                class="mt-6 rounded-lg border border-dashed border-default px-6 py-16 text-center text-sm text-muted">
-                Documents and filters coming soon.
-              </div>
+              <CollectionDocuments :uri="connection.uri" :db="selected.db.name"
+                :collection="selected.collection.name" class="mt-6" />
             </template>
 
             <div v-else class="flex h-full items-center justify-center">
