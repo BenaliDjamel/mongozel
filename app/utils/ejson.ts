@@ -19,7 +19,7 @@ const styles = {
  * "$"-prefixed wrapper objects, e.g. {$oid: "..."} or {$date: "..."}.
  * Returns that key ("$oid", ...), or undefined for a plain document.
  */
-function bsonTypeOf(value: object): string | undefined {
+export function bsonTypeOf(value: object): string | undefined {
   const firstKey = Object.keys(value)[0];
 
   return firstKey?.startsWith("$") ? firstKey : undefined;
@@ -34,37 +34,42 @@ export function isExpandableEjson(value: unknown): boolean {
 
 /**
  * Dot-notation paths of every field in a relaxed-EJSON document, e.g.
- * "kpi.windows_ncpu". Array elements contribute their fields without an
- * index segment, matching how MongoDB queries address them.
+ * "kpi.windows_ncpu", each mapped to a sample value seen there. Array
+ * elements contribute their fields without an index segment, matching how
+ * MongoDB queries address them. A null sample is upgraded when a later
+ * document carries a real value for the same path.
  */
-export function collectFieldPaths(
+export function collectFieldSamples(
   document: Record<string, unknown>,
   prefix = "",
-  paths = new Set<string>(),
-): Set<string> {
+  samples = new Map<string, unknown>(),
+): Map<string, unknown> {
   for (const [key, value] of Object.entries(document)) {
     const path = prefix ? `${prefix}.${key}` : key;
 
-    paths.add(path);
-    collectChildFieldPaths(value, path, paths);
+    if (!samples.has(path) || samples.get(path) === null) {
+      samples.set(path, value);
+    }
+
+    collectChildFieldSamples(value, path, samples);
   }
 
-  return paths;
+  return samples;
 }
 
-function collectChildFieldPaths(
+function collectChildFieldSamples(
   value: unknown,
   path: string,
-  paths: Set<string>,
+  samples: Map<string, unknown>,
 ) {
   if (Array.isArray(value)) {
-    for (const item of value) collectChildFieldPaths(item, path, paths);
+    for (const item of value) collectChildFieldSamples(item, path, samples);
 
     return;
   }
 
   if (isExpandableEjson(value)) {
-    collectFieldPaths(value as Record<string, unknown>, path, paths);
+    collectFieldSamples(value as Record<string, unknown>, path, samples);
   }
 }
 

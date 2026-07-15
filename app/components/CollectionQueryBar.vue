@@ -1,7 +1,12 @@
 <script setup lang="ts">
+import type { QueryField } from "~/utils/query-shortcuts";
+
 const props = defineProps<{
-  /** Field paths of the collection, offered as autocomplete suggestions. */
-  fieldPaths: string[];
+  /**
+   * Known fields of the collection, with a sample value each: they feed
+   * the autocomplete suggestions and the field picker.
+   */
+  fields: QueryField[];
 }>();
 
 const query = defineModel<string>({ required: true });
@@ -34,9 +39,27 @@ const {
   handleKeydown,
 } = useQueryAutocomplete({
   query,
-  fieldPaths: () => props.fieldPaths,
+  fieldPaths: () => props.fields.map((field) => field.path),
   input: () => queryInput.value?.textareaRef ?? undefined,
 });
+
+/**
+ * Puts a `field: value` clause into the query with the value placeholder
+ * selected, so picking a field leaves only the value to type.
+ */
+async function insertField(field: QueryField) {
+  const inserted = insertQueryClause(query.value, field);
+
+  query.value = inserted.query;
+  closeSuggestions();
+
+  await nextTick();
+  const textarea = queryInput.value?.textareaRef;
+  if (!textarea) return;
+
+  textarea.focus();
+  textarea.setSelectionRange(inserted.selectionStart, inserted.selectionEnd);
+}
 
 // The input is rewritten to the normalized query, so what runs is what shows.
 function submit() {
@@ -102,6 +125,8 @@ function handleQueryKeydown(event: KeyboardEvent) {
 
 <template>
   <form role="search" aria-label="Filter documents" class="flex items-start gap-2" @submit.prevent="submit">
+    <QueryFieldPicker :fields="fields" @select="insertField" />
+
     <div class="relative flex-1">
       <QueryEditor ref="queryInput" v-model="query" :invalid="!isValid" placeholder='{ field: "value" }'
         aria-label="Query filter" title="Enter runs Find — Cmd/Ctrl+Enter adds a line"

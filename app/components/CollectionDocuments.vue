@@ -14,8 +14,9 @@ const queryText = ref("");
 /** The filter the current results were fetched with. */
 const activeFilter = ref("");
 
-/** Autocomplete source: every field path seen in this collection so far. */
-const knownFieldPaths = ref<string[]>([]);
+/** Every field path seen in this collection so far, with a sample value:
+ * feeds the query bar's autocomplete and field picker. */
+const knownFieldSamples = ref(new Map<string, unknown>());
 
 // Every collection starts fresh: first page, no filter, no known fields.
 watch(
@@ -24,7 +25,7 @@ watch(
     page.value = 1;
     queryText.value = "";
     activeFilter.value = "";
-    knownFieldPaths.value = [];
+    knownFieldSamples.value = new Map();
   },
 );
 
@@ -65,17 +66,26 @@ const { data, status, error, refresh } = await useFetch("/api/documents/find", {
     ctx.cause === "refresh:manual" ? undefined : nuxtApp.payload.data[key],
 });
 
-// Grow the autocomplete source with every page of documents that arrives.
+// Grow the known fields with every page of documents that arrives.
 watch(
   () => data.value.documents,
   (documents) => {
-    const paths = new Set(knownFieldPaths.value);
+    const samples = new Map(knownFieldSamples.value);
 
-    for (const document of documents) collectFieldPaths(document, "", paths);
+    for (const document of documents) collectFieldSamples(document, "", samples);
 
-    knownFieldPaths.value = [...paths].sort((a, b) => a.localeCompare(b));
+    knownFieldSamples.value = samples;
   },
   { immediate: true },
+);
+
+const queryFields = computed<QueryField[]>(() =>
+  sortQueryFields(
+    [...knownFieldSamples.value.entries()].map(([path, sample]) => ({
+      path,
+      sample,
+    })),
+  ),
 );
 
 const rangeStart = computed(() => (page.value - 1) * PAGE_SIZE + 1);
@@ -117,7 +127,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 <template>
   <div>
     <!-- Above the error alert so a rejected query can still be corrected. -->
-    <CollectionQueryBar v-model="queryText" :field-paths="knownFieldPaths" class="mb-3" @find="runFind"
+    <CollectionQueryBar v-model="queryText" :fields="queryFields" class="mb-3" @find="runFind"
       @reset="resetQuery" />
 
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-file-x" title="Could not load documents"
