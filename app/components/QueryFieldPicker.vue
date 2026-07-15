@@ -57,7 +57,7 @@ const groups = computed<CommandPaletteGroup<CommandPaletteItem>[]>(() => [
 
     <template #content>
       <UCommandPalette :groups="groups" placeholder="Search fields..." :close="false" class="max-h-80 w-72"
-        :ui="{ itemLabelBase: 'font-mono text-xs' }" />
+        :ui="{ item: 'cursor-pointer', itemLabelBase: 'font-mono text-xs' }" />
     </template>
   </UPopover>
 </template>
