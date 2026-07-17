@@ -123,6 +123,16 @@ function setView(mode: "list" | "json") {
   view.value = mode;
 }
 
+/** Source of the clone modal; set by a card's clone action, cleared on close. */
+const documentToClone = ref<Record<string, unknown>>();
+
+const cloneModalOpen = computed({
+  get: () => documentToClone.value !== undefined,
+  set: (isOpen) => {
+    if (!isOpen) documentToClone.value = undefined;
+  },
+});
+
 /** Stable v-for key: the document's ObjectId when it has one. */
 function documentKey(document: Record<string, unknown>, index: number): string {
   const id = document._id as { $oid?: string } | string | undefined;
@@ -177,9 +187,12 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 
       <ul v-else class="space-y-3">
         <li v-for="(document, index) in data.documents" :key="documentKey(document, index)">
-          <DocumentCard :document="document" :view="view" />
+          <DocumentCard :document="document" :view="view" @clone="documentToClone = document" />
         </li>
       </ul>
+
+      <DocumentCloneModal v-model:open="cloneModalOpen" :document="documentToClone" :uri="uri" :db="db"
+        :collection="collection" @saved="refresh()" />
     </template>
   </div>
 </template>
