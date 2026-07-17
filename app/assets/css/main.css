@@ -9,3 +9,32 @@
     cursor: pointer;
   }
 }
+
+/* Syntax colors for document trees and the query editor. The dark values are
+   editor-grade (VS Code / One Dark lineage): ~70% lightness, reduced chroma —
+   bright 400-series colors and bold white keys cause halation on dark
+   backgrounds. Light mode uses the same hue families at 700 weight, which
+   also lifts them to WCAG AA on white (the 400s were below it). */
+:root {
+  --doc-token-key: var(--color-sky-700);
+  --doc-token-string: var(--color-emerald-700);
+  --doc-token-number: var(--color-amber-700);
+  --doc-token-boolean: var(--color-purple-700);
+  --doc-token-object-id: var(--color-red-700);
+}
+
+.dark {
+  --doc-token-key: #9cdcfe;
+  --doc-token-string: #98c379;
+  --doc-token-number: #d19a66;
+  --doc-token-boolean: #c678dd;
+  --doc-token-object-id: #e06c75;
+}
+
+@theme inline {
+  --color-doc-key: var(--doc-token-key);
+  --color-doc-string: var(--doc-token-string);
+  --color-doc-number: var(--doc-token-number);
+  --color-doc-boolean: var(--doc-token-boolean);
+  --color-doc-object-id: var(--doc-token-object-id);
+}
