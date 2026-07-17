@@ -1,5 +1,7 @@
 import { EJSON, ObjectId } from "bson";
 import { toJSString } from "mongodb-query-parser";
+import { documentSkeleton } from "./document-skeleton";
+import type { QueryField } from "./query-shortcuts";
 
 /** BSON values rendered as shell constructors (ObjectId('...'), ISODate('...')),
  * so the text round-trips through the same parser the server uses. */
@@ -13,9 +15,10 @@ export function documentToShellText(document: Record<string, unknown>): string {
   return shellText(EJSON.deserialize(document));
 }
 
-/** Seed for a blank insert: nothing but a fresh, visible _id. */
-export function newDocumentText(): string {
-  return shellText({ _id: new ObjectId() });
+/** Seed for a blank insert: a fresh, visible _id first, then the
+ * collection's known fields with empty values — only values left to set. */
+export function newDocumentText(fields: QueryField[]): string {
+  return shellText({ _id: new ObjectId(), ...documentSkeleton(fields) });
 }
 
 /**

@@ -99,6 +99,9 @@ export function useQueryAutocomplete(options: QueryAutocompleteOptions) {
         acceptSuggestion(suggestions.value[highlightedIndex.value]!);
         break;
       case "Escape":
+        // Innermost layer first: only the list closes, not a dialog above.
+        event.preventDefault();
+        event.stopPropagation();
         closeSuggestions();
         break;
     }

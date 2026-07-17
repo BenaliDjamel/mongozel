@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { FetchErrorLike } from "~/utils/fetch-error";
+import type { QueryField } from "~/utils/query-shortcuts";
 
 // One dialog for both ways a document is authored: from scratch (no source)
 // or as an adjusted copy of an existing one. Either way the result is an
@@ -7,8 +8,8 @@ import type { FetchErrorLike } from "~/utils/fetch-error";
 const props = defineProps<{
   /** Clone source in relaxed EJSON form; absent for a blank insert. */
   sourceDocument?: Record<string, unknown>;
-  /** Known field paths of the collection, fed to the editor's autocomplete. */
-  fieldPaths: string[];
+  /** Known fields of the collection: autocomplete, and the insert skeleton. */
+  fields: QueryField[];
   uri: string;
   db: string;
   collection: string;
@@ -31,14 +32,16 @@ const saving = ref(false);
 
 const editor = useTemplateRef("editor");
 
-// Every opening starts fresh: a clone of the source, or a bare _id whose
-// caret is parked right after it, ready for the first field.
+const fieldPaths = computed(() => props.fields.map((field) => field.path));
+
+// Every opening starts fresh: a clone of the source, or the collection's
+// skeleton with the first value selected so typing fills it right away.
 watch(open, async (isOpen) => {
   if (!isOpen) return;
 
   text.value = props.sourceDocument
     ? cloneDocumentText(props.sourceDocument)
-    : newDocumentText();
+    : newDocumentText(props.fields);
   saveError.value = undefined;
 
   await nextTick();
@@ -47,11 +50,27 @@ watch(open, async (isOpen) => {
 
   textarea.focus();
 
-  if (!isClone.value) {
-    const caret = text.value.lastIndexOf(")") + 1;
-    textarea.setSelectionRange(caret, caret);
-  }
+  if (!isClone.value) selectFirstSkeletonValue(textarea);
 });
+
+/** Skeleton documents open ready to fill: the first field's placeholder is
+ * selected; with no known fields, the caret parks after the fresh _id. */
+function selectFirstSkeletonValue(textarea: HTMLTextAreaElement) {
+  const firstFieldPath = props.fields.find(
+    (field) => field.path !== "_id" && !field.path.includes("."),
+  )?.path;
+  const range = firstFieldPath
+    ? fieldValueRangeIn(text.value, firstFieldPath)
+    : undefined;
+
+  if (range) {
+    textarea.setSelectionRange(range.start, range.end);
+    return;
+  }
+
+  const caret = text.value.lastIndexOf(")") + 1;
+  textarea.setSelectionRange(caret, caret);
+}
 
 // The document is an object literal in the query bar's grammar, so its
 // normalizer doubles as the validator; "" (empty input) is not a document.
@@ -126,11 +145,19 @@ function handleEditorKeydown(event: KeyboardEvent) {
 function close() {
   open.value = false;
 }
+
+/** Escape with the suggestion list open dismisses the list, not the dialog. */
+function handleEscapeKeyDown(event: KeyboardEvent) {
+  if (editor.value?.suggestionsOpen) event.preventDefault();
+}
 </script>
 
 <template>
   <UModal v-model:open="open" :title="isClone ? 'Clone document' : 'Insert document'"
-    :description="`${isClone ? 'Adjust the copy before saving. ' : ''}A fresh _id was generated — keep it, or set your own.`">
+    :description="isClone
+      ? 'Adjust the copy before saving. A fresh _id was generated — keep it, or set your own.'
+      : 'Pre-filled from the collection\'s known fields — set the values. A fresh _id was generated.'"
+    :content="{ onEscapeKeyDown: handleEscapeKeyDown }">
     <template #body>
       <div class="space-y-3">
         <UAlert v-if="saveError" color="error" variant="subtle" icon="i-lucide-file-x"

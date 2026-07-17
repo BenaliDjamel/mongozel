@@ -133,10 +133,6 @@ const insertModalOpen = computed({
   },
 });
 
-const queryFieldPaths = computed(() =>
-  queryFields.value.map((field) => field.path),
-);
-
 /** Open the insert dialog — blank, or seeded with a document to clone. */
 function openInsertModal(source?: Record<string, unknown>) {
   insertModalState.value = source === undefined ? {} : { source };
@@ -217,7 +213,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
       </ul>
 
       <DocumentInsertModal v-model:open="insertModalOpen" :source-document="insertModalState?.source"
-        :field-paths="queryFieldPaths" :uri="uri" :db="db" :collection="collection" @saved="refresh()" />
+        :fields="queryFields" :uri="uri" :db="db" :collection="collection" @saved="refresh()" />
 
       <DocumentDeleteModal v-model:open="deleteModalOpen" :document="documentToDelete" :uri="uri" :db="db"
         :collection="collection" @changed="refresh()" />
