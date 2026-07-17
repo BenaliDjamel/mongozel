@@ -98,6 +98,47 @@ export function displayEjsonValue(value: unknown): EjsonDisplay {
   return { text: String(value), colorClass: styles.other };
 }
 
+/**
+ * Compact JSON for a leaf of the JSON tree view: scalars, empty containers,
+ * and BSON-scalar wrappers — {$oid: ...} stays on one line instead of
+ * expanding into a subtree, so ids and dates read whole.
+ */
+export function displayEjsonJsonLeaf(value: unknown): EjsonDisplay {
+  if (value === null) return { text: "null", colorClass: styles.null };
+
+  switch (typeof value) {
+    case "string":
+      // JSON.stringify escapes quotes and control characters properly.
+      return { text: JSON.stringify(value), colorClass: styles.string };
+    case "number":
+      return { text: String(value), colorClass: styles.number };
+    case "boolean":
+      return { text: String(value), colorClass: styles.boolean };
+  }
+
+  if (typeof value === "object") {
+    return { text: JSON.stringify(value), colorClass: jsonWrapperColor(value) };
+  }
+
+  // undefined, bigint, ... — never produced by EJSON, but harmless to show.
+  return { text: String(value), colorClass: styles.other };
+}
+
+/** The wrapper keeps its raw JSON text but is tinted like the value it wraps. */
+function jsonWrapperColor(wrapper: object): string {
+  switch (bsonTypeOf(wrapper)) {
+    case "$oid":
+      return styles.objectId;
+    case "$date":
+    case "$numberLong":
+    case "$numberDecimal":
+      return styles.number;
+    default:
+      // {}, [], $binary, $timestamp, ... — neutral, like the brackets.
+      return styles.other;
+  }
+}
+
 /** Display for a BSON-scalar wrapper object; undefined for a plain document. */
 function displayBsonScalar(wrapper: object): EjsonDisplay | undefined {
   const bsonType = bsonTypeOf(wrapper);
