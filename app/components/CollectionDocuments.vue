@@ -123,10 +123,6 @@ function setView(mode: "list" | "json") {
   view.value = mode;
 }
 
-function toPrettyJson(document: Record<string, unknown>): string {
-  return JSON.stringify(document, null, 2);
-}
-
 /** Stable v-for key: the document's ObjectId when it has one. */
 function documentKey(document: Record<string, unknown>, index: number): string {
   const id = document._id as { $oid?: string } | string | undefined;
@@ -182,8 +178,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
       <ul v-else class="space-y-3">
         <li v-for="(doc, index) in data.documents" :key="documentKey(doc, index)">
           <article class="rounded-lg border border-default bg-elevated/40">
-            <pre v-if="view === 'json'"
-              class="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-toned">{{ toPrettyJson(doc) }}</pre>
+            <DocumentJson v-if="view === 'json'" :document="doc" />
             <DocumentFields v-else :document="doc" />
           </article>
         </li>
