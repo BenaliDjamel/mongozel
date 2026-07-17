@@ -82,7 +82,7 @@ const childEntries = computed<ChildEntry[]>(() => {
   <!-- Leaf: scalar, empty container or one-line BSON wrapper ({$oid}, ...). -->
   <div v-if="!expandable" class="flex items-start gap-1.5" :style="{ paddingLeft: `${depth}rem` }">
     <span class="size-3.5 shrink-0" aria-hidden="true" />
-    <span class="break-all whitespace-pre-wrap"><span v-if="keyText" class="font-semibold text-highlighted">{{ keyText
+    <span class="break-all whitespace-pre-wrap"><span v-if="keyText" class="text-doc-key">{{ keyText
         }}</span><span :class="leaf?.colorClass">{{ leaf?.text }}</span><template v-if="!last">,</template></span>
   </div>
 
@@ -93,7 +93,7 @@ const childEntries = computed<ChildEntry[]>(() => {
       :style="{ paddingLeft: `${depth}rem` }" @click="expanded = !expanded">
       <UIcon :name="expanded ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
         class="mt-0.5 size-3.5 shrink-0 text-dimmed" />
-      <span class="break-all whitespace-pre-wrap"><span v-if="keyText" class="font-semibold text-highlighted">{{ keyText
+      <span class="break-all whitespace-pre-wrap"><span v-if="keyText" class="text-doc-key">{{ keyText
           }}</span>{{ openBracket }}<template v-if="!expanded"><span class="text-dimmed"> … </span>{{ closeBracket
           }}<template v-if="!last">,</template></template></span>
     </button>

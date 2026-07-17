@@ -9,3 +9,16 @@
     cursor: pointer;
   }
 }
+
+/* Syntax colors for document trees and the query editor. The app is
+   dark-only; these are editor-grade values (VS Code / One Dark lineage):
+   ~70% lightness, reduced chroma, 5.2-11.2:1 on the card surface — bright
+   400-series colors and bold white keys cause halation on dark
+   backgrounds. */
+@theme {
+  --color-doc-key: #9cdcfe;
+  --color-doc-string: #98c379;
+  --color-doc-number: #d19a66;
+  --color-doc-boolean: #c678dd;
+  --color-doc-object-id: #e06c75;
+}

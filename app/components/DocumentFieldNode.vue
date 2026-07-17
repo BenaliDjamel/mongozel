@@ -57,13 +57,13 @@ function toggle() {
       :style="{ paddingLeft: `${depth}rem` }" @click="toggle">
       <UIcon :name="expanded ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
         class="mt-0.5 size-3.5 shrink-0 text-dimmed" />
-      <span class="shrink-0 font-semibold text-highlighted">{{ name }} :</span>
+      <span class="shrink-0 text-doc-key">{{ name }} :</span>
       <span :class="display.colorClass" class="break-all whitespace-pre-wrap">{{ display.text }}</span>
     </button>
 
     <div v-else class="flex items-start gap-1.5" :style="{ paddingLeft: `${depth}rem` }">
       <span class="size-3.5 shrink-0" aria-hidden="true" />
-      <span class="shrink-0 font-semibold text-highlighted">{{ name }} :</span>
+      <span class="shrink-0 text-doc-key">{{ name }} :</span>
       <!-- The toggle lives inside the value span, so it flows right after the
            last character instead of floating at the card's right edge. -->
       <span :class="display.colorClass" class="break-all whitespace-pre-wrap">{{ valueText

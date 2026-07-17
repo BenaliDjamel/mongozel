@@ -14,13 +14,15 @@ defineProps<{
 // Attrs (aria-*, title, event handlers) belong on the textarea, not the wrapper.
 defineOptions({ inheritAttrs: false });
 
+// Same theme-aware tokens as the document trees (main.css), so the query
+// reads in the language it filters.
 const TOKEN_COLORS: Record<QueryTokenType, string> = {
-  key: "text-highlighted",
-  operator: "text-fuchsia-400",
-  string: "text-emerald-400",
-  number: "text-sky-400",
-  constructor: "text-red-400",
-  keyword: "text-fuchsia-400",
+  key: "text-doc-key",
+  operator: "text-doc-boolean",
+  string: "text-doc-string",
+  number: "text-doc-number",
+  constructor: "text-doc-object-id",
+  keyword: "text-doc-boolean",
   punctuation: "text-dimmed",
   plain: "text-toned",
 };

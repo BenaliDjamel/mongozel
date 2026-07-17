@@ -4,12 +4,13 @@ export interface EjsonDisplay {
   colorClass: string;
 }
 
+// Theme-aware syntax tokens defined in main.css; soft on dark, AA on light.
 const styles = {
   null: "text-dimmed",
-  string: "text-emerald-400",
-  number: "text-sky-400",
-  boolean: "text-fuchsia-400",
-  objectId: "text-red-400",
+  string: "text-doc-string",
+  number: "text-doc-number",
+  boolean: "text-doc-boolean",
+  objectId: "text-doc-object-id",
   container: "italic text-dimmed",
   other: "text-toned",
 } as const;
