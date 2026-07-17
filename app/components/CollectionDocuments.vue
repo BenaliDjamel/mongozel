@@ -176,10 +176,10 @@ function documentKey(document: Record<string, unknown>, index: number): string {
         class="rounded-lg border border-dashed border-default px-6 py-16" />
 
       <ul v-else class="space-y-3">
-        <li v-for="(doc, index) in data.documents" :key="documentKey(doc, index)">
+        <li v-for="(document, index) in data.documents" :key="documentKey(document, index)">
           <article class="rounded-lg border border-default bg-elevated/40">
-            <DocumentJson v-if="view === 'json'" :document="doc" />
-            <DocumentFields v-else :document="doc" />
+            <DocumentJson v-if="view === 'json'" :document="document" />
+            <DocumentFields v-else :document="document" />
           </article>
         </li>
       </ul>

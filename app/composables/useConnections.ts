@@ -75,15 +75,15 @@ function deriveName(host: string): string {
 
 function isSavedConnection(value: unknown): value is SavedConnection {
   if (typeof value !== "object" || value === null) return false;
-  const c = value as Record<string, unknown>;
+  const record = value as Record<string, unknown>;
 
   return (
-    typeof c.id === "string" &&
-    typeof c.name === "string" &&
-    typeof c.host === "string" &&
-    typeof c.uri === "string" &&
-    typeof c.lastUsedAt === "number" &&
-    Number.isFinite(c.lastUsedAt)
+    typeof record.id === "string" &&
+    typeof record.name === "string" &&
+    typeof record.host === "string" &&
+    typeof record.uri === "string" &&
+    typeof record.lastUsedAt === "number" &&
+    Number.isFinite(record.lastUsedAt)
   );
 }
 
@@ -163,8 +163,8 @@ export function useConnections() {
     if (dirty) persist(); // self-heal storage only when something was invalid
   }
 
-  function bump(conn: SavedConnection) {
-    conn.lastUsedAt = Date.now();
+  function bump(connection: SavedConnection) {
+    connection.lastUsedAt = Date.now();
     persist();
   }
 
@@ -200,16 +200,16 @@ export function useConnections() {
       return { ok: true, connection: existing };
     }
 
-    const conn: SavedConnection = {
+    const connection: SavedConnection = {
       id: `conn-${crypto.randomUUID()}`,
       ...parsed,
       lastUsedAt: Date.now(),
     };
 
-    connections.value.push(conn);
+    connections.value.push(connection);
     persist();
 
-    return { ok: true, connection: conn };
+    return { ok: true, connection };
   }
 
   /** Delete a saved connection by id. No-op for unknown ids. */

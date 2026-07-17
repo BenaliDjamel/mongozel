@@ -33,15 +33,8 @@ useHead({
   ),
 });
 
-const {
-  selectedDb,
-  selectedCollection,
-  selected,
-  tabs,
-  isActive,
-  openTab,
-  closeTab,
-} = useCollectionTabs(() => databases.value);
+const { selectedDb, selectedCollection, selected, tabs, openTab, closeTab } =
+  useCollectionTabs(() => databases.value);
 
 const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
   useResizablePanel({
@@ -88,26 +81,11 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
           class="relative z-10 -ml-1 w-1 shrink-0 cursor-col-resize transition-colors hover:bg-primary/50 focus-visible:bg-primary/50 focus-visible:outline-none" />
 
         <div class="flex min-w-0 flex-1 flex-col">
-          <div v-if="tabs.length" role="tablist" aria-label="Open collections"
-            class="flex shrink-0 items-center overflow-x-auto border-b border-default">
-            <div v-for="tab in tabs" :key="`${tab.db}/${tab.collection}`" role="tab" tabindex="0"
-              aria-controls="collection-panel" :aria-selected="isActive(tab)"
-              :title="`${tab.db} › ${tab.collection}`" :class="[
-                'flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-4 py-2.5 font-mono text-sm transition-colors',
-                isActive(tab)
-                  ? 'border-primary text-highlighted'
-                  : 'border-transparent text-muted hover:text-highlighted',
-              ]" @click="openTab(tab.db, tab.collection)" @keydown.enter="openTab(tab.db, tab.collection)"
-              @keydown.space.prevent="openTab(tab.db, tab.collection)">
-              <span>{{ tab.collection }}</span>
-              <button type="button" :aria-label="`Close ${tab.collection}`"
-                class="rounded p-0.5 text-dimmed hover:bg-elevated hover:text-highlighted" @click.stop="closeTab(tab)">
-                <UIcon name="i-lucide-x" class="size-3.5" />
-              </button>
-            </div>
-          </div>
+          <CollectionTabs :tabs="tabs" :selected-db="selectedDb" :selected-collection="selectedCollection"
+            panel-id="collection-panel" @select="openTab($event.db, $event.collection)" @close="closeTab" />
 
           <main id="collection-panel" :role="tabs.length ? 'tabpanel' : undefined"
+            :aria-label="selected ? selected.collection.name : 'No collection selected'"
             class="min-w-0 flex-1 overflow-y-auto p-6">
             <template v-if="selected">
               <div class="flex items-center gap-3">
@@ -133,7 +111,7 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
     </div>
 
     <template #fallback>
-      <div class="p-6">
+      <div role="status" aria-label="Loading connection" class="p-6">
         <USkeleton class="h-8 w-64 rounded-lg" />
         <div class="mt-6 flex gap-6">
           <USkeleton class="h-96 w-72 rounded-lg" />

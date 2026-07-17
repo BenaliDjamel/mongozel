@@ -18,7 +18,7 @@ export interface ResizablePanelOptions {
 export function useResizablePanel(options: ResizablePanelOptions) {
   const { storageKey, min, max, defaultWidth, keyboardStep = 16 } = options;
 
-  const clamp = (w: number) => Math.min(max, Math.max(min, w));
+  const clamp = (value: number) => Math.min(max, Math.max(min, value));
 
   const width = ref(defaultWidth);
 
@@ -39,18 +39,18 @@ export function useResizablePanel(options: ResizablePanelOptions) {
     }
   }
 
-  function startResize(e: PointerEvent) {
-    const handle = e.currentTarget as HTMLElement;
-    const startX = e.clientX;
+  function startResize(event: PointerEvent) {
+    const handle = event.currentTarget as HTMLElement;
+    const startX = event.clientX;
     const startWidth = width.value;
 
     // Capture keeps the drag alive when the cursor outruns the handle.
-    handle.setPointerCapture(e.pointerId);
+    handle.setPointerCapture(event.pointerId);
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
 
-    const move = (ev: PointerEvent) => {
-      width.value = clamp(startWidth + ev.clientX - startX);
+    const move = (moveEvent: PointerEvent) => {
+      width.value = clamp(startWidth + moveEvent.clientX - startX);
     };
     const stop = () => {
       handle.removeEventListener("pointermove", move);
@@ -83,17 +83,17 @@ export function useResizablePanel(options: ResizablePanelOptions) {
     "aria-valuemin": min,
     "aria-valuemax": max,
     tabindex: 0,
-    onPointerdown: (e: PointerEvent) => {
-      e.preventDefault();
-      startResize(e);
+    onPointerdown: (event: PointerEvent) => {
+      event.preventDefault();
+      startResize(event);
     },
     onDblclick: reset,
-    onKeydown: (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") {
-        e.preventDefault();
+    onKeydown: (event: KeyboardEvent) => {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
         nudge(-keyboardStep);
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
         nudge(keyboardStep);
       }
     },

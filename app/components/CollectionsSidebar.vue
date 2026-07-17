@@ -94,7 +94,8 @@ function isSelected(db: string, collection: string): boolean {
         </li>
       </ul>
 
-      <p v-if="filteredDatabases.length === 0" class="px-2 py-4 text-sm text-dimmed">
+      <!-- role="status" announces the empty result to screen readers as the filter is typed. -->
+      <p v-if="filteredDatabases.length === 0" role="status" class="px-2 py-4 text-sm text-dimmed">
         No collections match "{{ filterText.trim() }}".
       </p>
     </nav>
