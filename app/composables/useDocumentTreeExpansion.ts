@@ -32,10 +32,6 @@ export function provideDocumentTreeExpansion() {
   return {
     expandAll: () => send("expand"),
     collapseAll: () => send("collapse"),
-    /** Back to per-node defaults, e.g. when another page of documents loads. */
-    reset: () => {
-      command.value = undefined;
-    },
   };
 }
 

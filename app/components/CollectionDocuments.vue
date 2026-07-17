@@ -123,26 +123,6 @@ function setView(mode: "list" | "json") {
   view.value = mode;
 }
 
-// Expand/collapse-all over every rendered document, in both views.
-const { expandAll, collapseAll, reset: resetTreeExpansion } =
-  provideDocumentTreeExpansion();
-
-const allExpanded = ref(false);
-
-function toggleExpandAll() {
-  if (allExpanded.value) collapseAll();
-  else expandAll();
-
-  allExpanded.value = !allExpanded.value;
-}
-
-// Other documents mean other trees: they mount collapsed, so the toggle
-// must offer "expand all" again instead of mirroring a stale regime.
-watch(cacheKey, () => {
-  allExpanded.value = false;
-  resetTreeExpansion();
-});
-
 /** Stable v-for key: the document's ObjectId when it has one. */
 function documentKey(document: Record<string, unknown>, index: number): string {
   const id = document._id as { $oid?: string } | string | undefined;
@@ -178,14 +158,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
         <UButton icon="i-lucide-chevron-right" size="sm" color="neutral" variant="subtle" aria-label="Next page"
           :disabled="!hasNext" @click="nextPage" />
 
-        <!-- The label names the action it will perform, so no aria-pressed:
-             mixing both would announce e.g. "Collapse all fields, pressed". -->
-        <UButton :icon="allExpanded ? 'i-lucide-chevrons-down-up' : 'i-lucide-chevrons-up-down'" size="sm"
-          color="neutral" variant="subtle" :aria-label="allExpanded ? 'Collapse all fields' : 'Expand all fields'"
-          :title="allExpanded ? 'Collapse all fields' : 'Expand all fields'" :disabled="!data.documents.length"
-          class="ml-2" @click="toggleExpandAll" />
-
-        <UButtonGroup size="sm">
+        <UButtonGroup size="sm" class="ml-2">
           <UButton icon="i-lucide-list" aria-label="Field list view" color="neutral"
             :variant="view === 'list' ? 'solid' : 'subtle'" @click="setView('list')" />
           <UButton icon="i-lucide-braces" aria-label="JSON view" color="neutral"
@@ -204,10 +177,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 
       <ul v-else class="space-y-3">
         <li v-for="(document, index) in data.documents" :key="documentKey(document, index)">
-          <article class="rounded-lg border border-default bg-elevated/40">
-            <DocumentJson v-if="view === 'json'" :document="document" />
-            <DocumentFields v-else :document="document" />
-          </article>
+          <DocumentCard :document="document" :view="view" />
         </li>
       </ul>
     </template>
