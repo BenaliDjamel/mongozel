@@ -133,6 +133,16 @@ const cloneModalOpen = computed({
   },
 });
 
+/** Target of the delete confirmation; set by a card's delete action. */
+const documentToDelete = ref<Record<string, unknown>>();
+
+const deleteModalOpen = computed({
+  get: () => documentToDelete.value !== undefined,
+  set: (isOpen) => {
+    if (!isOpen) documentToDelete.value = undefined;
+  },
+});
+
 /** Stable v-for key: the document's ObjectId when it has one. */
 function documentKey(document: Record<string, unknown>, index: number): string {
   const id = document._id as { $oid?: string } | string | undefined;
@@ -187,12 +197,16 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 
       <ul v-else class="space-y-3">
         <li v-for="(document, index) in data.documents" :key="documentKey(document, index)">
-          <DocumentCard :document="document" :view="view" @clone="documentToClone = document" />
+          <DocumentCard :document="document" :view="view" @clone="documentToClone = document"
+            @delete="documentToDelete = document" />
         </li>
       </ul>
 
       <DocumentCloneModal v-model:open="cloneModalOpen" :document="documentToClone" :uri="uri" :db="db"
         :collection="collection" @saved="refresh()" />
+
+      <DocumentDeleteModal v-model:open="deleteModalOpen" :document="documentToDelete" :uri="uri" :db="db"
+        :collection="collection" @changed="refresh()" />
     </template>
   </div>
 </template>

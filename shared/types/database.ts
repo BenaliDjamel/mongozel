@@ -18,3 +18,7 @@ export interface InsertResult {
   /** String form of the new document's _id. */
   insertedId: string;
 }
+
+export interface DeleteResult {
+  deleted: true;
+}
