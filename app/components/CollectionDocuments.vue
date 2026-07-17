@@ -123,15 +123,24 @@ function setView(mode: "list" | "json") {
   view.value = mode;
 }
 
-/** Source of the clone modal; set by a card's clone action, cleared on close. */
-const documentToClone = ref<Record<string, unknown>>();
+/** Insert-modal state: undefined = closed, {} = blank insert, { source } = clone. */
+const insertModalState = ref<{ source?: Record<string, unknown> }>();
 
-const cloneModalOpen = computed({
-  get: () => documentToClone.value !== undefined,
+const insertModalOpen = computed({
+  get: () => insertModalState.value !== undefined,
   set: (isOpen) => {
-    if (!isOpen) documentToClone.value = undefined;
+    if (!isOpen) insertModalState.value = undefined;
   },
 });
+
+const queryFieldPaths = computed(() =>
+  queryFields.value.map((field) => field.path),
+);
+
+/** Open the insert dialog — blank, or seeded with a document to clone. */
+function openInsertModal(source?: Record<string, unknown>) {
+  insertModalState.value = source === undefined ? {} : { source };
+}
 
 /** Target of the delete confirmation; set by a card's delete action. */
 const documentToDelete = ref<Record<string, unknown>>();
@@ -166,6 +175,8 @@ function documentKey(document: Record<string, unknown>, index: number): string {
     <template v-else>
       <!-- The toolbar stays mounted while pages load; only the list swaps. -->
       <div class="mb-3 flex items-center justify-end gap-2">
+        <UButton icon="i-lucide-plus" label="Insert" size="sm" class="mr-auto"
+          title="Insert a new document" @click="openInsertModal()" />
         <p v-if="data.documents.length" class="text-sm text-muted">
           {{ formatNumber(rangeStart) }}–{{ formatNumber(rangeEnd) }} of {{ formatNumber(data.total) }}
         </p>
@@ -192,18 +203,21 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 
       <EmptyState v-else-if="!data.documents.length"
         :title="activeFilter ? 'No documents match this query' : 'This collection has no documents'"
-        :description="activeFilter ? undefined : 'Insert a document from another client and refresh to see it here.'"
-        class="rounded-lg border border-dashed border-default px-6 py-16" />
+        :description="activeFilter ? undefined : 'Insert your first document to see it here.'"
+        class="rounded-lg border border-dashed border-default px-6 py-16">
+        <UButton v-if="!activeFilter" icon="i-lucide-plus" label="Insert document"
+          @click="openInsertModal()" />
+      </EmptyState>
 
       <ul v-else class="space-y-3">
         <li v-for="(document, index) in data.documents" :key="documentKey(document, index)">
-          <DocumentCard :document="document" :view="view" @clone="documentToClone = document"
+          <DocumentCard :document="document" :view="view" @clone="openInsertModal(document)"
             @delete="documentToDelete = document" />
         </li>
       </ul>
 
-      <DocumentCloneModal v-model:open="cloneModalOpen" :document="documentToClone" :uri="uri" :db="db"
-        :collection="collection" @saved="refresh()" />
+      <DocumentInsertModal v-model:open="insertModalOpen" :source-document="insertModalState?.source"
+        :field-paths="queryFieldPaths" :uri="uri" :db="db" :collection="collection" @saved="refresh()" />
 
       <DocumentDeleteModal v-model:open="deleteModalOpen" :document="documentToDelete" :uri="uri" :db="db"
         :collection="collection" @changed="refresh()" />

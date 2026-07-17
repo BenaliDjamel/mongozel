@@ -13,6 +13,11 @@ export function documentToShellText(document: Record<string, unknown>): string {
   return shellText(EJSON.deserialize(document));
 }
 
+/** Seed for a blank insert: nothing but a fresh, visible _id. */
+export function newDocumentText(): string {
+  return shellText({ _id: new ObjectId() });
+}
+
 /**
  * Shell-syntax text of a document prepared for cloning: the source _id is
  * replaced by a freshly generated ObjectId, shown first — the user can copy

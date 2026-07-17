@@ -23,25 +23,7 @@ const isValid = computed(() => normalizedQuery.value !== undefined);
 
 const queryInput = useTemplateRef("queryInput");
 
-/** Unique per instance, so several query bars never share option ids. */
-const listboxId = useId();
-
-function optionId(index: number): string {
-  return `${listboxId}-option-${index}`;
-}
-
-const {
-  suggestions,
-  highlightedIndex,
-  refreshSuggestions,
-  closeSuggestions,
-  acceptSuggestion,
-  handleKeydown,
-} = useQueryAutocomplete({
-  query,
-  fieldPaths: () => props.fields.map((field) => field.path),
-  input: () => queryInput.value?.textareaRef ?? undefined,
-});
+const fieldPaths = computed(() => props.fields.map((field) => field.path));
 
 /**
  * Puts a `field: value` clause into the query with the value placeholder
@@ -51,7 +33,6 @@ async function insertField(field: QueryField) {
   const inserted = insertQueryClause(query.value, field);
 
   query.value = inserted.query;
-  closeSuggestions();
 
   await nextTick();
   const textarea = queryInput.value?.textareaRef;
@@ -78,7 +59,6 @@ async function insertNewline() {
   const end = textarea.selectionEnd ?? start;
 
   query.value = `${query.value.slice(0, start)}\n${query.value.slice(end)}`;
-  closeSuggestions();
 
   await nextTick();
   textarea.setSelectionRange(start + 1, start + 1);
@@ -112,8 +92,7 @@ function handleQueryKeydown(event: KeyboardEvent) {
     return;
   }
 
-  handleKeydown(event); // autocomplete may consume Enter to accept a suggestion
-
+  // The editor's autocomplete may already have consumed Enter.
   if (event.defaultPrevented || event.key !== "Enter") return;
 
   event.preventDefault();
@@ -127,31 +106,13 @@ function handleQueryKeydown(event: KeyboardEvent) {
   <form role="search" aria-label="Filter documents" class="flex items-start gap-2" @submit.prevent="submit">
     <QueryFieldPicker :fields="fields" @select="insertField" />
 
-    <div class="relative flex-1">
-      <QueryEditor ref="queryInput" v-model="query" :invalid="!isValid" placeholder='{ field: "value" }'
-        aria-label="Query filter" title="Enter runs Find — Cmd/Ctrl+Enter adds a line"
-        :aria-invalid="!isValid" role="combobox" aria-autocomplete="list" :aria-controls="listboxId"
-        :aria-expanded="suggestions.length > 0"
-        :aria-activedescendant="suggestions.length ? optionId(highlightedIndex) : undefined"
-        @input="refreshSuggestions" @click="refreshSuggestions" @keydown="handleQueryKeydown"
-        @blur="closeSuggestions" />
-
+    <ShellObjectEditor ref="queryInput" v-model="query" class="flex-1" :field-paths="fieldPaths"
+      :invalid="!isValid" placeholder='{ field: "value" }' ariaLabel="Query filter"
+      title="Enter runs Find — Cmd/Ctrl+Enter adds a line" @keydown="handleQueryKeydown">
       <UButton type="button" icon="i-lucide-wand-sparkles" size="xs" color="neutral" variant="ghost"
         aria-label="Format query" title="Format query (Option+Shift+F)"
         :disabled="!isValid || !query.trim()" class="absolute right-1.5 bottom-1.5" @click="prettify" />
-
-      <ul v-if="suggestions.length" :id="listboxId" role="listbox" aria-label="Query suggestions"
-        class="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-y-auto rounded-md border border-default bg-default py-1 shadow-lg">
-        <li v-for="(suggestion, index) in suggestions" :id="optionId(index)" :key="suggestion.label"
-          role="option" :aria-selected="index === highlightedIndex" :title="suggestion.description" :class="[
-            'flex cursor-pointer items-center justify-between gap-4 px-3 py-1.5',
-            index === highlightedIndex && 'bg-elevated',
-          ]" @mousedown.prevent @click="acceptSuggestion(suggestion)" @mousemove="highlightedIndex = index">
-          <span class="truncate font-mono text-xs text-highlighted">{{ suggestion.label }}</span>
-          <span class="text-xs text-dimmed">{{ suggestion.kind }}</span>
-        </li>
-      </ul>
-    </div>
+    </ShellObjectEditor>
 
     <UButton type="submit" label="Find" :disabled="!isValid" />
     <UButton type="button" label="Reset" color="neutral" variant="subtle" @click="emit('reset')" />
