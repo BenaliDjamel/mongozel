@@ -67,7 +67,7 @@ function saveAndConnect() {
           heading-level="h3" class="mt-4 rounded-lg border border-dashed border-default px-6 py-12" />
 
         <template #fallback>
-          <div class="mt-4 space-y-3">
+          <div role="status" aria-label="Loading recent connections" class="mt-4 space-y-3">
             <USkeleton v-for="i in 3" :key="i" class="h-16 w-full rounded-lg" />
           </div>
         </template>

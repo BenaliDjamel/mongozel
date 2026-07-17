@@ -13,7 +13,7 @@ export interface SelectedCollection {
 /**
  * URL-driven collection selection and open tabs for one connection page.
  *
- * The ?db/?col query is the source of truth: whatever collection it points at
+ * The ?db/?collection query is the source of truth: whatever collection it points at
  * is selected and gets a tab — covering sidebar clicks, refreshed pages and
  * shared links alike. Tabs live in useState keyed by connection id, so they
  * survive in-app navigation but not a full reload.
@@ -24,7 +24,7 @@ export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
 
   const selectedDb = computed(() => (route.query.db as string) || undefined);
   const selectedCollection = computed(
-    () => (route.query.col as string) || undefined,
+    () => (route.query.collection as string) || undefined,
   );
 
   /** The query selection resolved against real cluster contents, if it exists. */
@@ -69,7 +69,7 @@ export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
   }
 
   function openTab(db: string, collection: string) {
-    router.replace({ query: { db, col: collection } });
+    router.replace({ query: { db, collection } });
   }
 
   function closeTab(tab: CollectionTab) {
