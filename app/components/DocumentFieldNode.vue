@@ -9,7 +9,7 @@ const props = withDefaults(
   { depth: 0 },
 );
 
-const expanded = ref(false);
+const expanded = useDocumentTreeExpansion();
 
 const expandable = computed(() => isExpandableEjson(props.value));
 const display = computed(() => displayEjsonValue(props.value));
