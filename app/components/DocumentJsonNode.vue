@@ -14,7 +14,7 @@ const props = withDefaults(
   { name: undefined, depth: 0, last: true, defaultExpanded: false },
 );
 
-const expanded = ref(props.defaultExpanded);
+const expanded = useDocumentTreeExpansion(() => props.defaultExpanded);
 
 const entryCount = computed(() => {
   if (!isExpandableEjson(props.value)) return 0;
