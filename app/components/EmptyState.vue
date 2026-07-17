@@ -25,5 +25,10 @@ withDefaults(
     <p v-if="description" class="mx-auto mt-1 max-w-sm text-sm text-muted">
       {{ description }}
     </p>
+
+    <!-- Call-to-action area, e.g. an "Insert document" button. -->
+    <div v-if="$slots.default" class="mt-4 flex justify-center">
+      <slot />
+    </div>
   </div>
 </template>
