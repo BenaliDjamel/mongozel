@@ -52,6 +52,10 @@ function handleEditorKeydown(event: KeyboardEvent) {
 
 defineExpose({
   textareaRef: computed(() => editor.value?.textareaRef),
+  /** Dialogs hosting this editor must not close on the Escape that
+   * dismisses the suggestion list (its handler runs at document level,
+   * before the editor's own). */
+  suggestionsOpen: computed(() => suggestions.value.length > 0),
 });
 </script>
 
