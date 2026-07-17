@@ -13,3 +13,8 @@ export interface DocumentsPage {
   /** Estimated size of the whole collection, not of this page. */
   total: number;
 }
+
+export interface InsertResult {
+  /** String form of the new document's _id. */
+  insertedId: string;
+}

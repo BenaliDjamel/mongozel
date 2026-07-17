@@ -6,9 +6,11 @@ import type { QueryTokenType } from "~/utils/query-highlight";
 // stay visible) over an aligned layer that paints the same text in color.
 const model = defineModel<string>({ required: true });
 
-defineProps<{
+const props = defineProps<{
   invalid?: boolean;
   placeholder?: string;
+  /** Height the editor stops growing at; taller content scrolls. */
+  maxHeightPx?: number;
 }>();
 
 // Attrs (aria-*, title, event handlers) belong on the textarea, not the wrapper.
@@ -31,7 +33,7 @@ const TOKEN_COLORS: Record<QueryTokenType, string> = {
 const SHARED_TEXT_CLASSES =
   "px-3 py-2 pr-10 font-mono text-sm leading-5 break-words whitespace-pre-wrap";
 
-const MAX_HEIGHT_PX = 176; // ~8 lines
+const DEFAULT_MAX_HEIGHT_PX = 176; // ~8 lines
 
 const textarea = useTemplateRef<HTMLTextAreaElement>("textarea");
 const highlightLayer = useTemplateRef<HTMLElement>("highlightLayer");
@@ -42,8 +44,10 @@ function resizeToContent() {
   const element = textarea.value;
   if (!element) return;
 
+  const maxHeight = props.maxHeightPx ?? DEFAULT_MAX_HEIGHT_PX;
+
   element.style.height = "auto";
-  element.style.height = `${Math.min(element.scrollHeight, MAX_HEIGHT_PX)}px`;
+  element.style.height = `${Math.min(element.scrollHeight, maxHeight)}px`;
 }
 
 function syncScroll() {

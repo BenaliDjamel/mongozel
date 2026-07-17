@@ -1,4 +1,4 @@
-interface FetchErrorLike {
+export interface FetchErrorLike {
   data?: { message?: string };
   statusMessage?: string;
   message: string;
