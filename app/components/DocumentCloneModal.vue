@@ -47,7 +47,7 @@ async function save() {
   saveError.value = undefined;
 
   try {
-    await $fetch("/api/documents/insert", {
+    const { insertedId } = await $fetch("/api/documents/insert", {
       method: "POST",
       body: {
         uri: props.uri,
@@ -61,6 +61,7 @@ async function save() {
     emit("saved");
     toast.add({
       title: "Document cloned",
+      description: `_id: ${insertedId}`,
       icon: "i-lucide-copy-plus",
       color: "success",
     });
@@ -86,7 +87,7 @@ function close() {
 
 <template>
   <UModal v-model:open="open" title="Clone document"
-    description="Adjust the copy before saving. Its _id was dropped — the database assigns a fresh one.">
+    description="Adjust the copy before saving. A fresh _id was generated — keep it, or set your own.">
     <template #body>
       <div class="space-y-3">
         <UAlert v-if="saveError" color="error" variant="subtle" icon="i-lucide-file-x"
