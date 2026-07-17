@@ -2,7 +2,8 @@ import { EJSON } from "bson";
 import { parseFilter } from "mongodb-query-parser";
 import type { DocumentsPage } from "#shared/types/database";
 
-const PAGE_LIMIT_MAX = 50;
+// Matches the largest page size the client offers (25 / 100 / 500).
+const PAGE_LIMIT_MAX = 500;
 
 /**
  * A shell-syntax filter parsed into real BSON values (ObjectId, ...) by the

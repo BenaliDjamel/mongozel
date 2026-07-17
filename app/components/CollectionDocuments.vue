@@ -5,8 +5,22 @@ const props = defineProps<{
   collection: string;
 }>();
 
-const PAGE_SIZE = 20;
+const PAGE_SIZES = [25, 100, 500];
+
+// A preference, not per-collection state: shared across collections and tabs.
+const pageSize = useState<number>("documents-page-size", () => 25);
 const page = ref(1);
+
+// A new size renumbers the pages, so the current index is meaningless.
+// Sync flush: the page must reset before the fetch body recomputes, or a
+// request for the stale page at the new size goes out first.
+watch(
+  pageSize,
+  () => {
+    page.value = 1;
+  },
+  { flush: "sync" },
+);
 
 /** What the query bar shows; only becomes effective when Find runs. */
 const queryText = ref("");
@@ -44,7 +58,7 @@ function resetQuery() {
 // browsed key serves the in-memory payload cache instead of re-querying.
 const cacheKey = computed(
   () =>
-    `documents:${props.uri}:${props.db}/${props.collection}?${activeFilter.value}#${page.value}`,
+    `documents:${props.uri}:${props.db}/${props.collection}?${activeFilter.value}#${page.value}x${pageSize.value}`,
 );
 
 // The body is reactive: paging, filtering or switching collections refetches.
@@ -56,8 +70,8 @@ const { data, status, error, refresh } = await useFetch("/api/documents/find", {
     db: props.db,
     collection: props.collection,
     filter: activeFilter.value || undefined,
-    skip: (page.value - 1) * PAGE_SIZE,
-    limit: PAGE_SIZE,
+    skip: (page.value - 1) * pageSize.value,
+    limit: pageSize.value,
   })),
   server: false,
   default: () => ({ documents: [], total: 0 }),
@@ -88,9 +102,9 @@ const queryFields = computed<QueryField[]>(() =>
   ),
 );
 
-const rangeStart = computed(() => (page.value - 1) * PAGE_SIZE + 1);
+const rangeStart = computed(() => (page.value - 1) * pageSize.value + 1);
 const rangeEnd = computed(
-  () => (page.value - 1) * PAGE_SIZE + data.value.documents.length,
+  () => (page.value - 1) * pageSize.value + data.value.documents.length,
 );
 const hasNext = computed(() => rangeEnd.value < data.value.total);
 
@@ -139,6 +153,8 @@ function documentKey(document: Record<string, unknown>, index: number): string {
         <p v-if="data.documents.length" class="text-sm text-muted">
           {{ formatNumber(rangeStart) }}–{{ formatNumber(rangeEnd) }} of {{ formatNumber(data.total) }}
         </p>
+        <USelect v-model="pageSize" :items="PAGE_SIZES" size="sm" color="neutral" variant="subtle"
+          aria-label="Documents per page" title="Documents per page" class="w-20" />
         <UButton icon="i-lucide-refresh-cw" size="sm" color="neutral" variant="subtle" aria-label="Refresh"
           title="Reload from the database" @click="refresh()" />
         <UButton icon="i-lucide-chevron-left" size="sm" color="neutral" variant="subtle" aria-label="Previous page"
