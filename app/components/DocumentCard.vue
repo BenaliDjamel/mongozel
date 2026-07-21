@@ -51,29 +51,27 @@ const contextMenuItems = computed<ContextMenuItem[]>(() => {
   const target = contextTarget.value;
   const label = target ? target.path.split(".").pop()! : "document";
 
-  const items: ContextMenuItem[] = [
-    {
+  const items: ContextMenuItem[] = [];
+
+  // Shell text only helps for scalar leaves (ObjectId('...'), ISODate('...'));
+  // objects, arrays and the whole document copy as JSON instead.
+  if (target && !isExpandableEjson(target.value)) {
+    items.push({
       label: `Copy ${label}`,
       icon: "i-lucide-copy",
-      // Shell text renders lazily on select: values can be large.
-      onSelect: () =>
-        copyToClipboard(
-          target
-            ? valueToShellText(target.value)
-            : documentToShellText(props.document),
-          label,
-        ),
-    },
-    {
-      label: "Copy as JSON",
-      icon: "i-lucide-braces",
-      onSelect: () =>
-        copyToClipboard(
-          JSON.stringify(target ? target.value : props.document, null, 2),
-          `${label} as JSON`,
-        ),
-    },
-  ];
+      onSelect: () => copyToClipboard(valueToShellText(target.value), label),
+    });
+  }
+
+  items.push({
+    label: "Copy as JSON",
+    icon: "i-lucide-braces",
+    onSelect: () =>
+      copyToClipboard(
+        JSON.stringify(target ? target.value : props.document, null, 2),
+        `${label} as JSON`,
+      ),
+  });
 
   if (target) {
     items.push({
