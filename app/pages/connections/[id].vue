@@ -72,12 +72,11 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
             class="space-y-2">
             <USkeleton v-for="i in 8" :key="i" class="h-7 w-full rounded-md" />
           </div>
-          <CollectionsSidebar v-else :databases="databases" :selected-db="selectedDb"
+          <CollectionsSidebar v-else :connection-id="connection.id" :databases="databases" :selected-db="selectedDb"
             :selected-collection="selectedCollection" @select="openTab" />
         </aside>
 
-        <div v-bind="sidebarSeparatorProps" aria-label="Resize sidebar"
-          title="Drag to resize — double-click to reset"
+        <div v-bind="sidebarSeparatorProps" aria-label="Resize sidebar" title="Drag to resize — double-click to reset"
           class="relative z-10 -ml-1 w-1 shrink-0 cursor-col-resize transition-colors hover:bg-primary/50 focus-visible:bg-primary/50 focus-visible:outline-none" />
 
         <div class="flex min-w-0 flex-1 flex-col">
@@ -97,8 +96,8 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
                 </UBadge>
               </div>
 
-              <CollectionDocuments :uri="connection.uri" :db="selected.db.name"
-                :collection="selected.collection.name" class="mt-6" />
+              <CollectionDocuments :uri="connection.uri" :db="selected.db.name" :collection="selected.collection.name"
+                class="mt-6" />
             </template>
 
             <div v-else class="flex h-full items-center justify-center">
