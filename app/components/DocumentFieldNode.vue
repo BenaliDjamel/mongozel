@@ -4,6 +4,8 @@ const props = withDefaults(
     name: string;
     /** Relaxed-EJSON value ({$oid}, {$date}, plain object/array, scalar). */
     value: unknown;
+    /** Dot path from the document root; array elements use their index. */
+    path: string;
     depth?: number;
   }>(),
   { depth: 0 },
@@ -51,7 +53,8 @@ function toggle() {
 </script>
 
 <template>
-  <div>
+  <!-- data-field-path feeds the card's context menu (copy field/path). -->
+  <div :data-field-path="path">
     <button v-if="expandable" type="button" :aria-expanded="expanded"
       class="flex w-full items-start gap-1.5 rounded text-left hover:bg-elevated/60"
       :style="{ paddingLeft: `${depth}rem` }" @click="toggle">
@@ -78,7 +81,7 @@ function toggle() {
 
     <template v-if="expanded">
       <DocumentFieldNode v-for="[childName, childValue] in childEntries" :key="childName" :name="childName"
-        :value="childValue" :depth="depth + 1" />
+        :value="childValue" :path="`${path}.${childName}`" :depth="depth + 1" />
     </template>
   </div>
 </template>

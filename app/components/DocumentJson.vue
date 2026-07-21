@@ -8,6 +8,6 @@ defineProps<{
 <template>
   <!-- text-toned covers the JSON punctuation; keys and values recolor. -->
   <div class="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-toned">
-    <DocumentJsonNode :value="document" default-expanded />
+    <DocumentJsonNode :value="document" path="" default-expanded />
   </div>
 </template>

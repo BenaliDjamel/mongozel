@@ -24,7 +24,8 @@ const hiddenFieldCount = computed(
 
 <template>
   <div class="p-4 font-mono text-xs leading-relaxed">
-    <DocumentFieldNode v-for="[name, value] in visibleFieldEntries" :key="name" :name="name" :value="value" />
+    <DocumentFieldNode v-for="[name, value] in visibleFieldEntries" :key="name" :name="name" :value="value"
+      :path="name" />
 
     <button v-if="hiddenFieldCount > 0" type="button" :aria-expanded="allFieldsShown"
       class="mt-2 flex items-center gap-1 text-primary hover:underline" @click="allFieldsShown = !allFieldsShown">
