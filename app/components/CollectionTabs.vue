@@ -124,6 +124,7 @@ function handleTabKeydown(event: KeyboardEvent, index: number) {
           ? 'border-primary text-highlighted'
           : 'border-transparent text-muted hover:text-highlighted',
       ]" @click="selectTab(index)" @keydown="handleTabKeydown($event, index)">
+      <span aria-hidden="true" :class="['size-2 shrink-0 rounded-full', databaseColor(tab.db)]" />
       <span>{{ tab.collection }}</span>
       <button type="button" tabindex="-1" :aria-label="`Close ${tab.collection}`"
         class="rounded p-0.5 text-dimmed hover:bg-elevated hover:text-highlighted" @click.stop="closeTab(index)">

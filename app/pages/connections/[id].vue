@@ -12,6 +12,7 @@ const {
   data: databases,
   status: databasesStatus,
   error: databasesError,
+  refresh: refreshDatabases,
 } = await useFetch("/api/databases", {
   key: `databases:${route.params.id}`,
   method: "POST",
@@ -65,15 +66,18 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
       </header>
 
       <div class="flex min-h-0 flex-1">
-        <aside :style="sidebarStyle" class="shrink-0 overflow-y-auto border-r border-default p-3">
-          <UAlert v-if="databasesError" color="error" variant="subtle" icon="i-lucide-plug-zap"
-            title="Could not reach the cluster" :description="fetchErrorMessage(databasesError)" />
+        <aside :style="sidebarStyle" class="flex shrink-0 flex-col overflow-hidden border-r border-default">
+          <div v-if="databasesError" class="p-3">
+            <UAlert color="error" variant="subtle" icon="i-lucide-plug-zap" title="Could not reach the cluster"
+              :description="fetchErrorMessage(databasesError)" />
+          </div>
           <div v-else-if="databasesStatus === 'pending'" role="status" aria-label="Loading collections"
-            class="space-y-2">
+            class="space-y-2 p-3">
             <USkeleton v-for="i in 8" :key="i" class="h-7 w-full rounded-md" />
           </div>
-          <CollectionsSidebar v-else :connection-id="connection.id" :databases="databases" :selected-db="selectedDb"
-            :selected-collection="selectedCollection" @select="openTab" />
+          <CollectionsSidebar v-else class="min-h-0 flex-1" :connection-id="connection.id"
+            :connection-name="connection.name" :databases="databases" :selected-db="selectedDb"
+            :selected-collection="selectedCollection" @select="openTab" @refresh="refreshDatabases()" />
         </aside>
 
         <div v-bind="sidebarSeparatorProps" aria-label="Resize sidebar" title="Drag to resize — double-click to reset"

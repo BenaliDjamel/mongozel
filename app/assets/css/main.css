@@ -22,3 +22,19 @@
   --color-doc-boolean: #c678dd;
   --color-doc-object-id: #e06c75;
 }
+
+/* Identity dots for databases (sidebar headers, pinned rows, tabs).
+   Eight-slot categorical palette validated for CVD separation and >= 3:1
+   contrast against the dark app surface; the slot order maximizes the
+   worst-case colorblind distance, so keep it. Assignment happens in
+   app/utils/database-color.ts by name hash. */
+@theme {
+  --color-db-identity-1: #3987e5;
+  --color-db-identity-2: #008300;
+  --color-db-identity-3: #d55181;
+  --color-db-identity-4: #c98500;
+  --color-db-identity-5: #199e70;
+  --color-db-identity-6: #d95926;
+  --color-db-identity-7: #9085e9;
+  --color-db-identity-8: #e66767;
+}
