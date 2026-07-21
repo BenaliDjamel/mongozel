@@ -15,6 +15,19 @@ export function documentToShellText(document: Record<string, unknown>): string {
   return shellText(EJSON.deserialize(document));
 }
 
+/**
+ * Shell-syntax text of one relaxed-EJSON value of any shape — scalar, BSON
+ * wrapper, array or object. The throwaway wrapper exists because EJSON only
+ * deserializes container roots.
+ */
+export function valueToShellText(value: unknown): string {
+  const { value: bsonValue } = EJSON.deserialize({ value }) as {
+    value: unknown;
+  };
+
+  return toJSString(bsonValue, 2) ?? "null";
+}
+
 /** Seed for a blank insert: a fresh, visible _id first, then the
  * collection's known fields with empty values — only values left to set. */
 export function newDocumentText(fields: QueryField[]): string {

@@ -5,6 +5,8 @@ const props = withDefaults(
     name?: string;
     /** Relaxed-EJSON value ({$oid}, {$date}, plain object/array, scalar). */
     value: unknown;
+    /** Dot path from the document root; "" for the root itself. */
+    path: string;
     depth?: number;
     /** Last entry of its container — no trailing comma. */
     last?: boolean;
@@ -79,14 +81,16 @@ const childEntries = computed<ChildEntry[]>(() => {
 </script>
 
 <template>
-  <!-- Leaf: scalar, empty container or one-line BSON wrapper ({$oid}, ...). -->
-  <div v-if="!expandable" class="flex items-start gap-1.5" :style="{ paddingLeft: `${depth}rem` }">
+  <!-- Leaf: scalar, empty container or one-line BSON wrapper ({$oid}, ...).
+       data-field-path feeds the card's context menu (copy field/path). -->
+  <div v-if="!expandable" :data-field-path="path" class="flex items-start gap-1.5"
+    :style="{ paddingLeft: `${depth}rem` }">
     <span class="size-3.5 shrink-0" aria-hidden="true" />
     <span class="break-all whitespace-pre-wrap"><span v-if="keyText" class="text-doc-key">{{ keyText
         }}</span><span :class="leaf?.colorClass">{{ leaf?.text }}</span><template v-if="!last">,</template></span>
   </div>
 
-  <div v-else>
+  <div v-else :data-field-path="path">
     <!-- The whole opening line toggles, as in the field-list view. -->
     <button type="button" :aria-expanded="expanded" :title="expanded ? 'Collapse' : `Expand — ${summary}`"
       class="flex w-full items-start gap-1.5 rounded text-left hover:bg-elevated/60"
@@ -100,7 +104,7 @@ const childEntries = computed<ChildEntry[]>(() => {
 
     <template v-if="expanded">
       <DocumentJsonNode v-for="child in childEntries" :key="child.key" :name="child.name" :value="child.value"
-        :depth="depth + 1" :last="child.last" />
+        :path="path ? `${path}.${child.key}` : child.key" :depth="depth + 1" :last="child.last" />
 
       <div class="flex items-start gap-1.5" :style="{ paddingLeft: `${depth}rem` }">
         <span class="size-3.5 shrink-0" aria-hidden="true" />
