@@ -48,6 +48,12 @@ function saveAndConnect() {
       </div>
       <h1 class="text-2xl font-bold text-highlighted">mongozel</h1>
       <p class="ml-1 text-sm text-muted">document database client</p>
+
+      <span class="flex-1" />
+
+      <ClientOnly>
+        <SettingsModal />
+      </ClientOnly>
     </header>
 
     <section class="mt-12">

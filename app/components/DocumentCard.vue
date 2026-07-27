@@ -57,6 +57,8 @@ function toggleExpandAll() {
 
 const toast = useToast();
 
+const { settings } = useSettings();
+
 // --- Editing -------------------------------------------------------------
 
 const session = provideDocumentEditSession(() => props.document);
@@ -260,14 +262,14 @@ async function copyToClipboard(text: string, label: string) {
          footer takes over and these stay hidden. -->
     <div v-if="!session.editing.value"
       class="absolute top-2 right-2 z-10 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-      <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="subtle" aria-label="Edit document"
-        title="Edit document" @click="beginEditing" />
+      <UButton v-if="!settings.readOnly" icon="i-lucide-pencil" size="xs" color="neutral" variant="subtle"
+        aria-label="Edit document" title="Edit document" @click="beginEditing" />
       <UButton icon="i-lucide-copy" size="xs" color="neutral" variant="subtle" aria-label="Copy document"
         title="Copy document to clipboard" @click="copyDocument" />
-      <UButton icon="i-lucide-copy-plus" size="xs" color="neutral" variant="subtle" aria-label="Clone document"
-        title="Clone document" @click="emit('clone')" />
-      <UButton icon="i-lucide-trash-2" size="xs" color="neutral" variant="subtle" aria-label="Delete document"
-        title="Delete document" @click="emit('delete')" />
+      <UButton v-if="!settings.readOnly" icon="i-lucide-copy-plus" size="xs" color="neutral" variant="subtle"
+        aria-label="Clone document" title="Clone document" @click="emit('clone')" />
+      <UButton v-if="!settings.readOnly" icon="i-lucide-trash-2" size="xs" color="neutral" variant="subtle"
+        aria-label="Delete document" title="Delete document" @click="emit('delete')" />
       <UButton :icon="allExpanded ? 'i-lucide-chevrons-down-up' : 'i-lucide-chevrons-up-down'" size="xs"
         color="neutral" variant="subtle" :aria-label="allExpanded ? 'Collapse all fields' : 'Expand all fields'"
         :title="allExpanded ? 'Collapse all fields' : 'Expand all fields'" @click="toggleExpandAll" />
