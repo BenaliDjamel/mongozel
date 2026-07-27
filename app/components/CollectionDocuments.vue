@@ -93,6 +93,16 @@ function resetQuery() {
   page.value = 1;
 }
 
+/** The context menu's "add field to query": append an equality clause for
+ * the clicked field into the bar, ready to adjust or run. */
+function addFieldToQuery(path: string, value: unknown) {
+  queryText.value = insertQueryValueClause(
+    queryText.value,
+    path,
+    valueToShellText(value),
+  );
+}
+
 // One cache entry per collection page and filter: coming back to an already-
 // browsed key serves the in-memory payload cache instead of re-querying.
 const cacheKey = computed(
@@ -257,7 +267,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
         <li v-for="(document, index) in data.documents" :key="documentKey(document, index)">
           <DocumentCard :document="document" :view="view" :fields="queryFields" :uri="uri" :db="db"
             :collection="collection" @clone="openInsertModal(document)" @delete="documentToDelete = document"
-            @updated="refresh()" />
+            @updated="refresh()" @add-to-query="addFieldToQuery" />
         </li>
       </ul>
 

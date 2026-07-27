@@ -198,6 +198,24 @@ export function insertQueryClause(
   };
 }
 
+/**
+ * The query with a concrete `field: value` clause appended inside its
+ * braces — the context menu's "add field to query". Unlike
+ * insertQueryClause there is no placeholder to select: the shell-syntax
+ * value text is final.
+ */
+export function insertQueryValueClause(
+  query: string,
+  path: string,
+  valueText: string,
+): string {
+  const key = PLAIN_IDENTIFIER.test(path) ? path : `"${path}"`;
+  const { head, tail } = splitBeforeClosingBrace(query);
+  const separator = clauseSeparator(head);
+
+  return `${head}${separator}${key}: ${valueText}${tail}`;
+}
+
 /** New clauses go before the closing brace; its own whitespace is kept. */
 function splitBeforeClosingBrace(query: string): {
   head: string;

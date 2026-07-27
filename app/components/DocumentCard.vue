@@ -21,6 +21,8 @@ const emit = defineEmits<{
   delete: [];
   /** The document was updated; the document list is stale. */
   updated: [];
+  /** The context menu asked to filter by this field. */
+  addToQuery: [path: string, value: unknown];
 }>();
 
 // The expansion channel is provided per card, so the toggle reaches every
@@ -187,45 +189,111 @@ function captureContextTarget(event: MouseEvent) {
     : undefined;
 }
 
-const contextMenuItems = computed<ContextMenuItem[]>(() => {
+/** Grouped: document actions, field actions (on a clicked row), view. */
+const contextMenuItems = computed<ContextMenuItem[][]>(() => {
   const target = contextTarget.value;
   const label = target ? target.path.split(".").pop()! : "document";
 
-  const items: ContextMenuItem[] = [];
+  const documentActions: ContextMenuItem[] = [];
 
-  // Shell text only helps for scalar leaves (ObjectId('...'), ISODate('...'));
-  // objects, arrays and the whole document copy as JSON instead.
-  if (target && !isExpandableEjson(target.value)) {
-    items.push({
-      label: `Copy ${label}`,
-      icon: "i-lucide-copy",
-      onSelect: () => copyToClipboard(valueToShellText(target.value), label),
+  if (!settings.value.readOnly) {
+    documentActions.push({
+      label: "Edit document",
+      icon: "i-lucide-pencil",
+      onSelect: beginEditing,
     });
   }
 
-  items.push({
-    label: "Copy as JSON",
-    icon: "i-lucide-braces",
-    onSelect: () =>
-      copyToClipboard(
-        JSON.stringify(
-          target ? target.value : displayedDocument.value,
-          null,
-          2,
-        ),
-        `${label} as JSON`,
-      ),
+  documentActions.push({
+    label: "Copy document",
+    icon: "i-lucide-copy",
+    onSelect: copyDocument,
   });
 
+  if (!settings.value.readOnly) {
+    documentActions.push(
+      {
+        label: "Clone document",
+        icon: "i-lucide-copy-plus",
+        onSelect: () => emit("clone"),
+      },
+      {
+        label: "Delete document",
+        icon: "i-lucide-trash-2",
+        color: "error",
+        onSelect: () => emit("delete"),
+      },
+    );
+  }
+
+  const fieldActions: ContextMenuItem[] = [];
+
   if (target) {
-    items.push({
-      label: "Copy path",
-      icon: "i-lucide-route",
-      onSelect: () => copyToClipboard(target.path, "path"),
+    // Shell text only helps for scalar leaves (ObjectId('...'), ...);
+    // objects and arrays copy as JSON instead.
+    if (!isExpandableEjson(target.value)) {
+      fieldActions.push({
+        label: `Copy ${label}`,
+        icon: "i-lucide-copy",
+        onSelect: () => copyToClipboard(valueToShellText(target.value), label),
+      });
+    }
+
+    fieldActions.push(
+      {
+        label: `Copy ${label} and value`,
+        icon: "i-lucide-clipboard-list",
+        onSelect: () =>
+          copyToClipboard(
+            `${label}: ${valueToShellText(target.value)}`,
+            `${label} and value`,
+          ),
+      },
+      {
+        label: "Copy as JSON",
+        icon: "i-lucide-braces",
+        onSelect: () =>
+          copyToClipboard(
+            JSON.stringify(target.value, null, 2),
+            `${label} as JSON`,
+          ),
+      },
+      {
+        label: "Copy path",
+        icon: "i-lucide-route",
+        onSelect: () => copyToClipboard(target.path, "path"),
+      },
+      {
+        label: `Add ${label} to query`,
+        icon: "i-lucide-list-filter",
+        onSelect: () => emit("addToQuery", target.path, target.value),
+      },
+    );
+  } else {
+    documentActions.push({
+      label: "Copy as JSON",
+      icon: "i-lucide-braces",
+      onSelect: () =>
+        copyToClipboard(
+          JSON.stringify(displayedDocument.value, null, 2),
+          "document as JSON",
+        ),
     });
   }
 
-  return items;
+  const viewActions: ContextMenuItem[] = [
+    {
+      label: allExpanded.value ? "Collapse all fields" : "Expand all fields",
+      icon: allExpanded.value
+        ? "i-lucide-chevrons-down-up"
+        : "i-lucide-chevrons-up-down",
+      onSelect: toggleExpandAll,
+    },
+  ];
+
+  return [documentActions, fieldActions, viewActions].filter(
+    (group) => group.length > 0,
+  );
 });
 
 /** Shell-syntax copy of the whole document, same text the JSON editor shows. */
