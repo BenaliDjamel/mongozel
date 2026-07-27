@@ -78,6 +78,26 @@ function runFind() {
   page.value = 1;
 }
 
+const { handoff: queryHandoff, take: takeQueryHandoff } = useQueryHandoff();
+
+// A favorite picked in the sidebar's "My queries": load and run it as soon
+// as this component shows its collection — whether that tab was just
+// opened (mount), switched to (prop change), or is already active
+// (handoff change). Registered after the reset watcher, so a collection
+// switch resets first and the handed-over query lands on a clean slate.
+watch(
+  [() => props.db, () => props.collection, queryHandoff],
+  () => {
+    const handedText = takeQueryHandoff(props.db, props.collection);
+
+    if (handedText === undefined) return;
+
+    queryText.value = handedText;
+    runFind();
+  },
+  { immediate: true },
+);
+
 function resetQuery() {
   queryText.value = "";
   projectText.value = "";

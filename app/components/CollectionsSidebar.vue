@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CollectionInfo, DatabaseInfo } from "#shared/types/database";
+import type { FavoriteQuery } from "~/composables/useFavoriteQueries";
 
 const props = defineProps<{
   connectionId: string;
@@ -58,6 +59,38 @@ watch(
   },
   { immediate: true },
 );
+
+const { favorites: allFavoriteQueries } = useAllFavoriteQueries();
+const { send: sendQueryHandoff } = useQueryHandoff();
+
+/**
+ * Favorite queries whose collection exists in this cluster; ones saved on
+ * another cluster stay hidden rather than leading nowhere. Hidden while
+ * filtering, like the pinned rows.
+ */
+const favoriteQueryEntries = computed(() => {
+  if (normalizedFilter.value) return [];
+
+  return allFavoriteQueries.value.filter((favorite) =>
+    props.databases.some(
+      (database) =>
+        database.name === favorite.db &&
+        database.collections.some(
+          (collection) => collection.name === favorite.collection,
+        ),
+    ),
+  );
+});
+
+/** Queue the query for the collection's bar, then navigate to it. */
+function runFavoriteQuery(favorite: FavoriteQuery) {
+  sendQueryHandoff({
+    db: favorite.db,
+    collection: favorite.collection,
+    text: favorite.text,
+  });
+  emit("select", favorite.db, favorite.collection);
+}
 
 /**
  * Pinned rows in the order they were pinned, resolved against live cluster
@@ -168,6 +201,23 @@ function isSelected(db: string, collection: string): boolean {
             :active="isSelected(entry.db, entry.collection.name)" pinned show-database
             @select="emit('select', entry.db, entry.collection.name)"
             @toggle-pin="togglePin(entry.db, entry.collection.name)" />
+        </ul>
+      </section>
+
+      <section v-if="favoriteQueryEntries.length > 0" aria-label="My queries">
+        <p class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-widest text-dimmed uppercase">My queries</p>
+
+        <ul class="space-y-0.5">
+          <li v-for="favorite in favoriteQueryEntries" :key="favorite.id">
+            <button type="button"
+              :title="`Run ${favorite.name} on ${favorite.db}/${favorite.collection}`"
+              class="flex w-full cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2 pl-3 text-sm text-toned hover:bg-elevated/60 hover:text-highlighted"
+              @click="runFavoriteQuery(favorite)">
+              <UIcon name="i-lucide-bookmark" class="size-3.5 shrink-0 text-dimmed" />
+              <span class="min-w-0 flex-1 truncate text-left">{{ favorite.name }}</span>
+              <span class="max-w-24 shrink-0 truncate font-mono text-[10px] text-dimmed">{{ favorite.collection }}</span>
+            </button>
+          </li>
         </ul>
       </section>
 
