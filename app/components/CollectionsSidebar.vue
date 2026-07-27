@@ -42,19 +42,16 @@ const filteredDatabases = computed(() => {
     .filter((database) => database.collections.length > 0);
 });
 
-const {
-  isFavorite: isPinned,
-  toggle: togglePin,
-  prune: prunePinned,
-  favorites: pinnedCollections,
-} = useFavoriteCollections(props.connectionId);
+const { pinned, isPinned, togglePin, prune } = usePinnedCollections(
+  props.connectionId,
+);
 
 // An empty list here is the useFetch default, not real cluster contents —
 // pruning against it would wipe every pinned collection.
 watch(
   () => props.databases,
   (databases) => {
-    if (databases.length > 0) prunePinned(databases);
+    if (databases.length > 0) prune(databases);
   },
   { immediate: true },
 );
@@ -69,7 +66,7 @@ const pinnedEntries = computed(() => {
 
   const resolved: { db: string; collection: CollectionInfo }[] = [];
 
-  for (const pin of pinnedCollections.value) {
+  for (const pin of pinned.value) {
     const database = props.databases.find(
       (candidate) => candidate.name === pin.db,
     );
