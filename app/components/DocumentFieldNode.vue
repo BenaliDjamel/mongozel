@@ -342,8 +342,10 @@ const pendingInChildren = computed(() => {
           @click="requestAddAfter" />
       </div>
 
-      <!-- Browsing: the whole row toggles expansion. -->
-      <button v-if="expandable && !editing" type="button" :aria-expanded="expanded"
+      <!-- Browsing: the whole row toggles expansion. Also the nameButton
+           target: cancelling an expandable field's name editor can end a
+           pristine session, and this row is what replaces the editor. -->
+      <button v-if="expandable && !editing" ref="nameButton" type="button" :aria-expanded="expanded"
         class="flex min-w-0 flex-1 items-start gap-1.5 rounded text-left hover:bg-elevated/60"
         :style="{ paddingLeft: `${depth}rem` }" @click="toggle">
         <UIcon :name="expanded ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
