@@ -207,6 +207,11 @@ const contextMenuItems = computed<ContextMenuItem[]>(() => {
   return items;
 });
 
+/** Shell-syntax copy of the whole document, same text the JSON editor shows. */
+function copyDocument() {
+  copyToClipboard(documentToShellText(props.document), "document");
+}
+
 async function copyToClipboard(text: string, label: string) {
   try {
     await navigator.clipboard.writeText(text);
@@ -238,6 +243,8 @@ async function copyToClipboard(text: string, label: string) {
       class="absolute top-2 right-2 z-10 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
       <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="subtle" aria-label="Edit document"
         title="Edit document" @click="beginEditing" />
+      <UButton icon="i-lucide-copy" size="xs" color="neutral" variant="subtle" aria-label="Copy document"
+        title="Copy document to clipboard" @click="copyDocument" />
       <UButton icon="i-lucide-copy-plus" size="xs" color="neutral" variant="subtle" aria-label="Clone document"
         title="Clone document" @click="emit('clone')" />
       <UButton icon="i-lucide-trash-2" size="xs" color="neutral" variant="subtle" aria-label="Delete document"
