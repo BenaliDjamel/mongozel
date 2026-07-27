@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import type { FindDocumentsRequest } from "#shared/types/database";
+import type {
+  ExportDocumentsRequest,
+  FindDocumentsRequest,
+} from "#shared/types/database";
+import type { FetchErrorLike } from "~/utils/fetch-error";
 
 const props = defineProps<{
   uri: string;
@@ -198,6 +202,63 @@ const bulkMenuItems = computed(() => [
   },
 ]);
 
+// --- Export ----------------------------------------------------------------
+
+const toast = useToast();
+const exporting = ref(false);
+
+/** Everything the current filter matches (not just this page), as a file. */
+async function exportDocuments(format: "json" | "csv") {
+  if (exporting.value) return;
+
+  exporting.value = true;
+
+  try {
+    const text = await $fetch<string>("/api/documents/export", {
+      method: "POST",
+      responseType: "text",
+      body: {
+        uri: props.uri,
+        db: props.db,
+        collection: props.collection,
+        filter: activeFilter.value || undefined,
+        project: activeProject.value || undefined,
+        sort: activeSort.value || undefined,
+        format,
+      } satisfies ExportDocumentsRequest,
+    });
+
+    downloadTextFile(text, `${props.collection}.${format}`, format);
+    toast.add({
+      title: `Exported ${props.collection}.${format}`,
+      icon: "i-lucide-download",
+      color: "success",
+    });
+  } catch (error) {
+    toast.add({
+      title: "Could not export the documents",
+      description: fetchErrorMessage(error as FetchErrorLike),
+      icon: "i-lucide-file-x",
+      color: "error",
+    });
+  } finally {
+    exporting.value = false;
+  }
+}
+
+const exportMenuItems = [
+  {
+    label: "Export as JSON",
+    icon: "i-lucide-braces",
+    onSelect: () => exportDocuments("json"),
+  },
+  {
+    label: "Export as CSV",
+    icon: "i-lucide-table",
+    onSelect: () => exportDocuments("csv"),
+  },
+];
+
 /** Target of the delete confirmation; set by a card's delete action. */
 const documentToDelete = ref<Record<string, unknown>>();
 
@@ -237,6 +298,11 @@ function documentKey(document: Record<string, unknown>, index: number): string {
           <UDropdownMenu :items="bulkMenuItems">
             <UButton icon="i-lucide-layers" label="Bulk" size="sm" color="neutral" variant="subtle"
               trailing-icon="i-lucide-chevron-down" title="Update or delete every matching document" />
+          </UDropdownMenu>
+          <UDropdownMenu :items="exportMenuItems">
+            <UButton icon="i-lucide-download" label="Export" size="sm" color="neutral" variant="subtle"
+              trailing-icon="i-lucide-chevron-down" :loading="exporting"
+              title="Download every matching document" />
           </UDropdownMenu>
         </div>
         <p v-if="data.documents.length" class="text-sm text-muted">

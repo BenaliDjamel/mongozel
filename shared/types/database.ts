@@ -58,6 +58,15 @@ export interface DeleteManyResult {
   deletedCount: number;
 }
 
+/** Response is the raw file text, typed by the format. */
+export interface ExportDocumentsRequest extends CollectionRequest {
+  /** Shell-syntax find options, as the query bar sends them. */
+  filter?: string;
+  project?: string;
+  sort?: string;
+  format: "json" | "csv";
+}
+
 export interface CollectionInfo {
   name: string;
   count: number;
