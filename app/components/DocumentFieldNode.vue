@@ -17,6 +17,11 @@ const props = withDefaults(
   { containerPath: "", inArray: false, depth: 0 },
 );
 
+/** Shared look of the click-to-edit name and value controls; the browse and
+ * edit branches both render them, so the treatment is defined once. */
+const EDIT_TRIGGER_CLASS =
+  "-mx-0.5 cursor-pointer rounded-sm px-0.5 hover:bg-elevated hover:ring-1 hover:ring-accented";
+
 const expanded = useDocumentTreeExpansion();
 const session = useDocumentEditSession();
 
@@ -326,24 +331,15 @@ const pendingInChildren = computed(() => {
       <!-- Edit-mode gutter: delete and add, revealed per row like Compass. -->
       <div v-if="editing"
         class="flex w-11 shrink-0 items-center justify-end gap-0.5 pr-1 opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100">
-        <button v-if="deletable" type="button" :aria-label="`Delete ${name}`" :title="`Delete ${name}`"
-          class="flex size-5 cursor-pointer items-center justify-center rounded text-dimmed hover:bg-elevated hover:text-error"
-          @click="removeSelf">
-          <UIcon name="i-lucide-trash-2" class="size-3.5" />
-        </button>
+        <DocumentGutterButton v-if="deletable" icon="i-lucide-trash-2" danger :aria-label="`Delete ${name}`"
+          :title="`Delete ${name}`" @click="removeSelf" />
         <span v-else class="size-5" aria-hidden="true" />
 
         <UDropdownMenu v-if="expandable" :items="addMenuItems">
-          <button type="button" :aria-label="`Add a field near ${name}`" title="Add…"
-            class="flex size-5 cursor-pointer items-center justify-center rounded text-dimmed hover:bg-elevated hover:text-highlighted">
-            <UIcon name="i-lucide-plus" class="size-3.5" />
-          </button>
+          <DocumentGutterButton icon="i-lucide-plus" :aria-label="`Add a field near ${name}`" title="Add…" />
         </UDropdownMenu>
-        <button v-else type="button" :aria-label="addAfterLabel" :title="addAfterLabel"
-          class="flex size-5 cursor-pointer items-center justify-center rounded text-dimmed hover:bg-elevated hover:text-highlighted"
-          @click="requestAddAfter">
-          <UIcon name="i-lucide-plus" class="size-3.5" />
-        </button>
+        <DocumentGutterButton v-else icon="i-lucide-plus" :aria-label="addAfterLabel" :title="addAfterLabel"
+          @click="requestAddAfter" />
       </div>
 
       <!-- Browsing: the whole row toggles expansion. -->
@@ -361,7 +357,7 @@ const pendingInChildren = computed(() => {
 
         <!-- One click on a name or value starts the edit session on it. -->
         <button v-if="nameEditable" ref="nameButton" type="button" :title="`Rename ${name}`"
-          class="-mx-0.5 shrink-0 cursor-pointer rounded-sm px-0.5 text-doc-key hover:bg-elevated hover:ring-1 hover:ring-accented"
+          :class="[EDIT_TRIGGER_CLASS, 'shrink-0 text-doc-key']"
           @click="startNameEdit">{{ name }}</button>
         <span v-else class="shrink-0 text-doc-key">{{ name }}</span>
 
@@ -371,7 +367,7 @@ const pendingInChildren = computed(() => {
              last character instead of floating at the card's right edge. -->
         <span :class="display.colorClass" class="min-w-0 break-all whitespace-pre-wrap"><button v-if="valueEditable"
             ref="valueButton" type="button" :title="`Edit ${name} value`"
-            class="-mx-0.5 cursor-pointer rounded-sm px-0.5 text-left break-all whitespace-pre-wrap hover:bg-elevated hover:ring-1 hover:ring-accented"
+            :class="[EDIT_TRIGGER_CLASS, 'text-left break-all whitespace-pre-wrap']"
             @click="startValueEdit">{{ valueText }}</button><template v-else>{{ valueText
             }}</template><button v-if="valueIsTruncatable" type="button" :aria-expanded="fullValueShown"
             :aria-label="`${fullValueShown ? 'Show less of' : 'Show full'} ${name} value`"
@@ -395,7 +391,7 @@ const pendingInChildren = computed(() => {
           :title="nameInvalid ? 'Needs a name no sibling field uses' : undefined" @commit="commitName"
           @cancel="cancelNameEdit" @next="commitNameThenEditValue" />
         <button v-else-if="nameEditable" ref="nameButton" type="button" :title="`Rename ${name}`"
-          class="-mx-0.5 shrink-0 cursor-pointer rounded-sm px-0.5 text-doc-key hover:bg-elevated hover:ring-1 hover:ring-accented"
+          :class="[EDIT_TRIGGER_CLASS, 'shrink-0 text-doc-key']"
           @click="startNameEdit">{{ name }}</button>
         <span v-else class="shrink-0 text-doc-key">{{ name }}</span>
 
@@ -404,15 +400,12 @@ const pendingInChildren = computed(() => {
         <DocumentInlineEdit v-if="valueEditing" v-model="valueDraft" :invalid="valueInvalid"
           :ariaLabel="`Edit ${name} value`" title="Shell syntax: 'text', 42, true, ObjectId('…')" @commit="commitValue"
           @cancel="cancelValueEdit" @next="commitValue" />
-        <button v-else-if="valueEditable" ref="valueButton" type="button" :class="display.colorClass"
-          :title="`Edit ${name} value`"
-          class="-mx-0.5 min-w-0 cursor-pointer rounded-sm px-0.5 text-left break-all whitespace-pre-wrap hover:bg-elevated hover:ring-1 hover:ring-accented"
-          @click="startValueEdit">{{ valueText }}</button>
+        <button v-else-if="valueEditable" ref="valueButton" type="button"
+          :class="[display.colorClass, EDIT_TRIGGER_CLASS, 'min-w-0 text-left break-all whitespace-pre-wrap']"
+          :title="`Edit ${name} value`" @click="startValueEdit">{{ valueText }}</button>
         <span v-else :class="display.colorClass" class="break-all whitespace-pre-wrap">{{ display.text }}</span>
 
-        <!-- "—" while the draft does not parse, so the row never jumps. -->
-        <span :title="`${name} type`"
-          class="ml-auto shrink-0 pl-3 font-mono text-[10px] leading-5 text-dimmed">{{ editedTypeName ?? "—" }}</span>
+        <DocumentTypeLabel :type-name="editedTypeName" :label="`${name} type`" />
       </div>
     </div>
 
