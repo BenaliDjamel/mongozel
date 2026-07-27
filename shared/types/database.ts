@@ -37,6 +37,36 @@ export interface DeleteDocumentRequest extends CollectionRequest {
   id: unknown;
 }
 
+export interface UpdateManyRequest extends CollectionRequest {
+  /** Shell-syntax filter; omitted means "all documents". */
+  filter?: string;
+  /** Shell-syntax update document using atomic operators ($set, ...). */
+  update: string;
+}
+
+export interface UpdateManyResult {
+  matchedCount: number;
+  modifiedCount: number;
+}
+
+export interface DeleteManyRequest extends CollectionRequest {
+  /** Shell-syntax filter; omitted means "all documents". */
+  filter?: string;
+}
+
+export interface DeleteManyResult {
+  deletedCount: number;
+}
+
+/** Response is the raw file text, typed by the format. */
+export interface ExportDocumentsRequest extends CollectionRequest {
+  /** Shell-syntax find options, as the query bar sends them. */
+  filter?: string;
+  project?: string;
+  sort?: string;
+  format: "json" | "csv";
+}
+
 export interface CollectionInfo {
   name: string;
   count: number;
