@@ -87,15 +87,25 @@ function isSavedConnection(value: unknown): value is SavedConnection {
   );
 }
 
-/** Records saved before `uri` existed get one derived from their host. */
+/**
+ * Records saved before `uri` existed get one derived from their host; fake
+ * seed connections persisted by earlier versions are dropped (null fails
+ * validation, which removes the entry and self-heals the storage).
+ */
 function migrate(value: unknown): unknown {
+  const record = value as { id?: unknown; host?: unknown } | null;
+
+  if (typeof record?.id === "string" && record.id.startsWith("seed-")) {
+    return null;
+  }
+
   if (
     typeof value === "object" &&
     value !== null &&
     !("uri" in value) &&
-    typeof (value as { host: unknown }).host === "string"
+    typeof record?.host === "string"
   ) {
-    return { ...value, uri: `mongodb://${(value as { host: string }).host}` };
+    return { ...value, uri: `mongodb://${record.host}` };
   }
 
   return value;
@@ -107,61 +117,17 @@ function migrate(value: unknown): unknown {
  * empty list, so render the list inside <ClientOnly>.
  */
 export function useConnections() {
-  const connections = useState<SavedConnection[]>(STATE_KEY, () => []);
-  const loaded = useState(`${STATE_KEY}:loaded`, () => false);
+  const { items: connections, persist } = usePersistedList(
+    STATE_KEY,
+    STORAGE_KEY,
+    isSavedConnection,
+    migrate,
+  );
 
   /** Recent connections, most recently used first. */
   const sortedConnections = computed(() =>
     [...connections.value].sort((a, b) => b.lastUsedAt - a.lastUsedAt),
   );
-
-  function persist() {
-    if (!import.meta.client) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(connections.value));
-    } catch {
-      // Storage unavailable (quota exceeded, private mode, cookies blocked) —
-      // keep in-memory state only.
-    }
-  }
-
-  function load() {
-    let raw: string | null = null;
-
-    try {
-      raw = localStorage.getItem(STORAGE_KEY);
-    } catch {
-      // Storage unavailable — start with an empty in-memory list.
-      return;
-    }
-
-    // Nothing stored yet — the list starts empty.
-    if (raw === null) return;
-
-    let valid: SavedConnection[] = [];
-    let dirty = true; // assume corrupt until proven otherwise
-
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        const migrated = parsed.map(migrate);
-
-        valid = migrated
-          .filter(isSavedConnection)
-          // Fake seed connections persisted by earlier versions.
-          .filter((connection) => !connection.id.startsWith("seed-"));
-
-        dirty =
-          valid.length !== parsed.length ||
-          migrated.some((record, index) => record !== parsed[index]);
-      }
-    } catch {
-      // dirty stays true; fall through to an empty list
-    }
-
-    connections.value = valid;
-    if (dirty) persist(); // self-heal storage only when something was invalid
-  }
 
   function bump(connection: SavedConnection) {
     connection.lastUsedAt = Date.now();
@@ -218,14 +184,6 @@ export function useConnections() {
       (connection) => connection.id !== id,
     );
     persist();
-  }
-
-  // Self-initialize once per app on the client. Guarded by a shared flag so it
-  // is idempotent across consumers; the flag is set before load() so a failing
-  // attempt is never retried in a loop.
-  if (import.meta.client && !loaded.value) {
-    loaded.value = true;
-    load();
   }
 
   return {
