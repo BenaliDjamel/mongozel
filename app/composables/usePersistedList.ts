@@ -64,6 +64,8 @@ export function usePersistedList<T>(
     if (dirty) persist(); // self-heal storage only when something was invalid
   }
 
+  // Self-initialize once per app on the client. The flag is set before
+  // load() so a failing attempt is never retried in a loop.
   if (import.meta.client && !loaded.value) {
     loaded.value = true;
     load();
