@@ -24,9 +24,13 @@ watch(
 
 /** What the query bar shows; only becomes effective when Find runs. */
 const queryText = ref("");
+const projectText = ref("");
+const sortText = ref("");
 
-/** The filter the current results were fetched with. */
+/** The filter and options the current results were fetched with. */
 const activeFilter = ref("");
+const activeProject = ref("");
+const activeSort = ref("");
 
 /** Every field path seen in this collection so far, with a sample value:
  * feeds the query bar's autocomplete and field picker. */
@@ -49,14 +53,18 @@ function toggleExpandAllDocuments() {
   allDocumentsExpanded.value = !allDocumentsExpanded.value;
 }
 
-// Every collection starts fresh: first page, no filter, no known fields,
-// no expand-all regime.
+// Every collection starts fresh: first page, no filter or options, no
+// known fields, no expand-all regime.
 watch(
   () => [props.db, props.collection],
   () => {
     page.value = 1;
     queryText.value = "";
+    projectText.value = "";
+    sortText.value = "";
     activeFilter.value = "";
+    activeProject.value = "";
+    activeSort.value = "";
     knownFieldSamples.value = new Map();
     allDocumentsExpanded.value = false;
     resetDocumentExpansion();
@@ -65,12 +73,18 @@ watch(
 
 function runFind() {
   activeFilter.value = queryText.value.trim();
+  activeProject.value = projectText.value.trim();
+  activeSort.value = sortText.value.trim();
   page.value = 1;
 }
 
 function resetQuery() {
   queryText.value = "";
+  projectText.value = "";
+  sortText.value = "";
   activeFilter.value = "";
+  activeProject.value = "";
+  activeSort.value = "";
   page.value = 1;
 }
 
@@ -78,7 +92,7 @@ function resetQuery() {
 // browsed key serves the in-memory payload cache instead of re-querying.
 const cacheKey = computed(
   () =>
-    `documents:${props.uri}:${props.db}/${props.collection}?${activeFilter.value}#${page.value}x${pageSize.value}`,
+    `documents:${props.uri}:${props.db}/${props.collection}?${activeFilter.value}|${activeProject.value}|${activeSort.value}#${page.value}x${pageSize.value}`,
 );
 
 // The body is reactive: paging, filtering or switching collections refetches.
@@ -90,6 +104,8 @@ const { data, status, error, refresh } = await useFetch("/api/documents/find", {
     db: props.db,
     collection: props.collection,
     filter: activeFilter.value || undefined,
+    project: activeProject.value || undefined,
+    sort: activeSort.value || undefined,
     skip: (page.value - 1) * pageSize.value,
     limit: pageSize.value,
   })),
@@ -182,8 +198,8 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 <template>
   <div>
     <!-- Above the error alert so a rejected query can still be corrected. -->
-    <CollectionQueryBar v-model="queryText" :fields="queryFields" :db="db" :collection="collection" class="mb-3"
-      @find="runFind" @reset="resetQuery" />
+    <CollectionQueryBar v-model="queryText" v-model:project="projectText" v-model:sort="sortText"
+      :fields="queryFields" :db="db" :collection="collection" class="mb-3" @find="runFind" @reset="resetQuery" />
 
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-file-x" title="Could not load documents"
       :description="fetchErrorMessage(error)" />

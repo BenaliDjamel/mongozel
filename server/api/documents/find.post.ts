@@ -1,4 +1,5 @@
 import { EJSON } from "bson";
+import type { Document, Sort } from "mongodb";
 import type { DocumentsPage } from "#shared/types/database";
 
 // Matches the largest page size the client offers (25 / 100 / 500).
@@ -33,10 +34,22 @@ export default defineEventHandler(async (event): Promise<DocumentsPage> => {
     ? parseShellObjectOrBadRequest(filterText, "query filter")
     : {};
 
+  // Optional shell-syntax find options; empty means driver defaults.
+  const projectText =
+    typeof body?.project === "string" ? body.project.trim() : "";
+  const projection = projectText
+    ? (parseShellObjectOrBadRequest(projectText, "projection") as Document)
+    : undefined;
+
+  const sortText = typeof body?.sort === "string" ? body.sort.trim() : "";
+  const sort = sortText
+    ? (parseShellObjectOrBadRequest(sortText, "sort") as Sort)
+    : undefined;
+
   const collection = client.db(dbName).collection(collectionName);
 
   const [documents, total] = await Promise.all([
-    collection.find(filter, { skip, limit }).toArray(),
+    collection.find(filter, { skip, limit, projection, sort }).toArray(),
     filterText
       ? collection.countDocuments(filter).catch(() => 0)
       : collection.estimatedDocumentCount().catch(() => 0),
