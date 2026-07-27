@@ -149,15 +149,6 @@ async function saveUpdate() {
   }
 }
 
-function handleJsonEditorKeydown(event: KeyboardEvent) {
-  if (event.defaultPrevented) return; // autocomplete accepted a suggestion
-
-  if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-    event.preventDefault();
-    saveUpdate();
-  }
-}
-
 // --- Context menu --------------------------------------------------------
 
 /** What the field tree shows: the staged draft while editing it. */
@@ -276,8 +267,7 @@ async function copyToClipboard(text: string, label: string) {
     <!-- The JSON editor keeps the browser's own textarea context menu. -->
     <div v-if="session.editing.value && activeView === 'json'" class="p-4">
       <ShellObjectEditor v-model="jsonDraftText" :field-paths="fieldPaths" :invalid="!normalizedJsonDraft"
-        :max-height-px="480" ariaLabel="Document" title="Cmd/Ctrl+Enter updates"
-        @keydown="handleJsonEditorKeydown" />
+        :max-height-px="480" ariaLabel="Document" title="Cmd/Ctrl+Enter updates" @submit="saveUpdate" />
     </div>
 
     <UContextMenu v-else :items="contextMenuItems">

@@ -20,6 +20,9 @@ const emit = defineEmits<{
   /** Fired after autocomplete had its chance to consume the key — check
    * event.defaultPrevented before acting on Enter. */
   keydown: [event: KeyboardEvent];
+  /** Cmd/Ctrl+Enter that autocomplete did not consume — hosts whose primary
+   * action is saving listen to this instead of decoding the keydown. */
+  submit: [];
 }>();
 
 const editor = useTemplateRef("editor");
@@ -47,6 +50,16 @@ const {
 function handleEditorKeydown(event: KeyboardEvent) {
   handleKeydown(event); // autocomplete may consume Enter and the arrows
 
+  if (
+    !event.defaultPrevented &&
+    (event.metaKey || event.ctrlKey) &&
+    event.key === "Enter"
+  ) {
+    emit("submit");
+  }
+
+  // The raw keydown still follows, for hosts with their own key handling
+  // (the query bar turns Cmd/Ctrl+Enter into a newline instead).
   emit("keydown", event);
 }
 

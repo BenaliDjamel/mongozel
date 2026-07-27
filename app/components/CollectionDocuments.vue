@@ -53,18 +53,12 @@ function toggleExpandAllDocuments() {
   allDocumentsExpanded.value = !allDocumentsExpanded.value;
 }
 
-// Every collection starts fresh: first page, no filter or options, no
-// known fields, no expand-all regime.
+// Every collection starts fresh: the query state resets like the Reset
+// button's, plus no known fields and no expand-all regime.
 watch(
   () => [props.db, props.collection],
   () => {
-    page.value = 1;
-    queryText.value = "";
-    projectText.value = "";
-    sortText.value = "";
-    activeFilter.value = "";
-    activeProject.value = "";
-    activeSort.value = "";
+    resetQuery();
     knownFieldSamples.value = new Map();
     allDocumentsExpanded.value = false;
     resetDocumentExpansion();
