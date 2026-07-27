@@ -87,9 +87,10 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
           <CollectionTabs :tabs="tabs" :selected-db="selectedDb" :selected-collection="selectedCollection"
             panel-id="collection-panel" @select="openTab($event.db, $event.collection)" @close="closeTab" />
 
-          <main id="collection-panel" :role="tabs.length ? 'tabpanel' : undefined"
+          <!-- tabindex="-1": closing the last tab hands the panel focus. -->
+          <main id="collection-panel" tabindex="-1" :role="tabs.length ? 'tabpanel' : undefined"
             :aria-label="selected ? selected.collection.name : 'No collection selected'"
-            class="min-w-0 flex-1 overflow-y-auto p-6">
+            class="min-w-0 flex-1 overflow-y-auto p-6 focus:outline-none">
             <template v-if="selected">
               <div class="flex items-center gap-3">
                 <h1 class="text-xl font-bold text-highlighted">

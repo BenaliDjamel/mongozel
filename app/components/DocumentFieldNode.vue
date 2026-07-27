@@ -77,6 +77,26 @@ const deletable = computed(() => !isRootId.value);
 const nameEditing = ref(false);
 const nameDraft = ref("");
 
+// The same ref name lands on the browse-mode and edit-mode variants of each
+// control; only one branch renders at a time.
+const nameButton = useTemplateRef<HTMLButtonElement>("nameButton");
+const valueButton = useTemplateRef<HTMLButtonElement>("valueButton");
+
+/**
+ * Closing an inline editor unmounts the focused input; hand focus to the
+ * control that replaced it so keyboard flows continue where they were. Only
+ * focus dropped on <body> is reclaimed — a blur-commit means the user
+ * already clicked something else, which must keep the focus it took.
+ */
+async function restoreFocus(target: "name" | "value") {
+  await nextTick();
+
+  if (document.activeElement !== document.body) return;
+
+  if (target === "name") nameButton.value?.focus();
+  else valueButton.value?.focus();
+}
+
 const trimmedNameDraft = computed(() => nameDraft.value.trim());
 
 const nameInvalid = computed(() => {
@@ -105,6 +125,7 @@ function commitName() {
 
   if (trimmedNameDraft.value === props.name) {
     nameEditing.value = false;
+    restoreFocus("name");
     return;
   }
 
@@ -113,11 +134,17 @@ function commitName() {
 
   nameEditing.value = false;
   session.rename(props.containerPath, props.name, trimmedNameDraft.value);
+
+  // The renamed node remounts under its new key and must refocus itself.
+  session.focusNameAt.value = props.containerPath
+    ? `${props.containerPath}.${trimmedNameDraft.value}`
+    : trimmedNameDraft.value;
 }
 
 function cancelNameEdit() {
   nameEditing.value = false;
   endSessionIfPristine();
+  restoreFocus("name");
 }
 
 /** Escape from a session with nothing staged backs out of edit mode too,
@@ -196,11 +223,13 @@ function commitValue() {
 
   valueEditing.value = false;
   session.setValue(props.containerPath, props.name, parsed.value);
+  restoreFocus("value");
 }
 
 function cancelValueEdit() {
   valueEditing.value = false;
   endSessionIfPristine();
+  restoreFocus("value");
 }
 
 // Leaving edit mode (cancel or save) closes any editor still open, so a
@@ -213,7 +242,7 @@ watch(editing, (isEditing) => {
 });
 
 if (session) {
-  const { focusValueAt } = session;
+  const { focusValueAt, focusNameAt } = session;
 
   watch(
     () => focusValueAt.value,
@@ -222,6 +251,18 @@ if (session) {
 
       focusValueAt.value = undefined;
       startValueEdit();
+    },
+    { immediate: true },
+  );
+
+  // A committed rename remounted this node; take the focus handed over.
+  watch(
+    () => focusNameAt.value,
+    (target) => {
+      if (target === undefined || target !== props.path) return;
+
+      focusNameAt.value = undefined;
+      restoreFocus("name");
     },
     { immediate: true },
   );
@@ -319,7 +360,7 @@ const pendingInChildren = computed(() => {
         <span class="size-3.5 shrink-0" aria-hidden="true" />
 
         <!-- One click on a name or value starts the edit session on it. -->
-        <button v-if="nameEditable" type="button" :title="`Rename ${name}`"
+        <button v-if="nameEditable" ref="nameButton" type="button" :title="`Rename ${name}`"
           class="-mx-0.5 shrink-0 cursor-pointer rounded-sm px-0.5 text-doc-key hover:bg-elevated hover:ring-1 hover:ring-accented"
           @click="startNameEdit">{{ name }}</button>
         <span v-else class="shrink-0 text-doc-key">{{ name }}</span>
@@ -329,7 +370,7 @@ const pendingInChildren = computed(() => {
         <!-- The toggle lives inside the value span, so it flows right after the
              last character instead of floating at the card's right edge. -->
         <span :class="display.colorClass" class="min-w-0 break-all whitespace-pre-wrap"><button v-if="valueEditable"
-            type="button" :title="`Edit ${name} value`"
+            ref="valueButton" type="button" :title="`Edit ${name} value`"
             class="-mx-0.5 cursor-pointer rounded-sm px-0.5 text-left break-all whitespace-pre-wrap hover:bg-elevated hover:ring-1 hover:ring-accented"
             @click="startValueEdit">{{ valueText }}</button><template v-else>{{ valueText
             }}</template><button v-if="valueIsTruncatable" type="button" :aria-expanded="fullValueShown"
@@ -353,7 +394,7 @@ const pendingInChildren = computed(() => {
         <DocumentInlineEdit v-if="nameEditing" v-model="nameDraft" :invalid="nameInvalid" :ariaLabel="`Rename ${name}`"
           :title="nameInvalid ? 'Needs a name no sibling field uses' : undefined" @commit="commitName"
           @cancel="cancelNameEdit" @next="commitNameThenEditValue" />
-        <button v-else-if="nameEditable" type="button" :title="`Rename ${name}`"
+        <button v-else-if="nameEditable" ref="nameButton" type="button" :title="`Rename ${name}`"
           class="-mx-0.5 shrink-0 cursor-pointer rounded-sm px-0.5 text-doc-key hover:bg-elevated hover:ring-1 hover:ring-accented"
           @click="startNameEdit">{{ name }}</button>
         <span v-else class="shrink-0 text-doc-key">{{ name }}</span>
@@ -363,7 +404,8 @@ const pendingInChildren = computed(() => {
         <DocumentInlineEdit v-if="valueEditing" v-model="valueDraft" :invalid="valueInvalid"
           :ariaLabel="`Edit ${name} value`" title="Shell syntax: 'text', 42, true, ObjectId('…')" @commit="commitValue"
           @cancel="cancelValueEdit" @next="commitValue" />
-        <button v-else-if="valueEditable" type="button" :class="display.colorClass" :title="`Edit ${name} value`"
+        <button v-else-if="valueEditable" ref="valueButton" type="button" :class="display.colorClass"
+          :title="`Edit ${name} value`"
           class="-mx-0.5 min-w-0 cursor-pointer rounded-sm px-0.5 text-left break-all whitespace-pre-wrap hover:bg-elevated hover:ring-1 hover:ring-accented"
           @click="startValueEdit">{{ valueText }}</button>
         <span v-else :class="display.colorClass" class="break-all whitespace-pre-wrap">{{ display.text }}</span>

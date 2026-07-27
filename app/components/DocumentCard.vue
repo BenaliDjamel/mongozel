@@ -90,9 +90,26 @@ function beginEditing() {
   session.begin();
 }
 
+const editButton = useTemplateRef("editButton");
+
+/**
+ * Leaving edit mode unmounts the footer with the focused Cancel/Update
+ * button; hand focus back to the Edit button (its action row reveals on
+ * focus-within) instead of letting it drop to <body>. Focus taken by a
+ * click elsewhere is left alone.
+ */
+async function restoreFocusToEditButton() {
+  await nextTick();
+
+  if (document.activeElement !== document.body) return;
+
+  (editButton.value?.$el as HTMLElement | undefined)?.focus();
+}
+
 function cancelEditing() {
   session.end();
   saveError.value = undefined;
+  restoreFocusToEditButton();
 }
 
 // The JSON text is an object literal in the query bar's grammar, so its
@@ -134,6 +151,7 @@ async function saveUpdate() {
     });
 
     session.end();
+    restoreFocusToEditButton();
     emit("updated");
     toast.add({
       title: "Document updated",
@@ -260,8 +278,8 @@ async function copyToClipboard(text: string, label: string) {
          footer takes over and these stay hidden. -->
     <div v-if="!session.editing.value"
       class="absolute top-2 right-2 z-10 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-      <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="subtle" aria-label="Edit document"
-        title="Edit document" @click="beginEditing" />
+      <UButton ref="editButton" icon="i-lucide-pencil" size="xs" color="neutral" variant="subtle"
+        aria-label="Edit document" title="Edit document" @click="beginEditing" />
       <UButton icon="i-lucide-copy" size="xs" color="neutral" variant="subtle" aria-label="Copy document"
         title="Copy document to clipboard" @click="copyDocument" />
       <UButton icon="i-lucide-copy-plus" size="xs" color="neutral" variant="subtle" aria-label="Clone document"
