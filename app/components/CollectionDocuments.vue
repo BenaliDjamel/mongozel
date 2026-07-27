@@ -176,6 +176,28 @@ function openInsertModal(source?: Record<string, unknown>) {
   insertModalState.value = source === undefined ? {} : { source };
 }
 
+/** Bulk actions apply to whatever the current filter matches. */
+const bulkUpdateOpen = ref(false);
+const bulkDeleteOpen = ref(false);
+
+const bulkMenuItems = computed(() => [
+  {
+    label: "Update matching…",
+    icon: "i-lucide-pencil-ruler",
+    onSelect: () => {
+      bulkUpdateOpen.value = true;
+    },
+  },
+  {
+    label: "Delete matching…",
+    icon: "i-lucide-trash-2",
+    color: "error" as const,
+    onSelect: () => {
+      bulkDeleteOpen.value = true;
+    },
+  },
+]);
+
 /** Target of the delete confirmation; set by a card's delete action. */
 const documentToDelete = ref<Record<string, unknown>>();
 
@@ -209,8 +231,14 @@ function documentKey(document: Record<string, unknown>, index: number): string {
     <template v-else>
       <!-- The toolbar stays mounted while pages load; only the list swaps. -->
       <div class="mb-3 flex items-center justify-end gap-2">
-        <UButton icon="i-lucide-plus" label="Insert" size="sm" class="mr-auto"
-          title="Insert a new document" @click="openInsertModal()" />
+        <div class="mr-auto flex items-center gap-2">
+          <UButton icon="i-lucide-plus" label="Insert" size="sm"
+            title="Insert a new document" @click="openInsertModal()" />
+          <UDropdownMenu :items="bulkMenuItems">
+            <UButton icon="i-lucide-layers" label="Bulk" size="sm" color="neutral" variant="subtle"
+              trailing-icon="i-lucide-chevron-down" title="Update or delete every matching document" />
+          </UDropdownMenu>
+        </div>
         <p v-if="data.documents.length" class="text-sm text-muted">
           {{ formatNumber(rangeStart) }}–{{ formatNumber(rangeEnd) }} of {{ formatNumber(data.total) }}
         </p>
@@ -262,6 +290,12 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 
       <DocumentDeleteModal v-model:open="deleteModalOpen" :document="documentToDelete" :uri="uri" :db="db"
         :collection="collection" @changed="refresh()" />
+
+      <DocumentsBulkUpdateModal v-model:open="bulkUpdateOpen" :filter="activeFilter" :matched-total="data.total"
+        :fields="queryFields" :uri="uri" :db="db" :collection="collection" @changed="refresh()" />
+
+      <DocumentsBulkDeleteModal v-model:open="bulkDeleteOpen" :filter="activeFilter" :matched-total="data.total"
+        :uri="uri" :db="db" :collection="collection" @changed="refresh()" />
     </template>
   </div>
 </template>
