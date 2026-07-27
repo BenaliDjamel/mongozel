@@ -42,6 +42,11 @@ const activeSort = ref("");
  * feeds the query bar's autocomplete and field picker. */
 const knownFieldSamples = ref(new Map<string, unknown>());
 
+const { settings, defaultSortText } = useSettings();
+
+/** What find actually sorts by: an explicit sort wins over the default. */
+const effectiveSort = computed(() => activeSort.value || defaultSortText.value);
+
 // Expand/collapse-all across every document card; each card relays the
 // command into its own field tree and keeps its per-card toggle in sync.
 const {
@@ -108,11 +113,21 @@ function resetQuery() {
   page.value = 1;
 }
 
+/** The context menu's "add field to query": append an equality clause for
+ * the clicked field into the bar, ready to adjust or run. */
+function addFieldToQuery(path: string, value: unknown) {
+  queryText.value = insertQueryValueClause(
+    queryText.value,
+    path,
+    valueToShellText(value),
+  );
+}
+
 // One cache entry per collection page and filter: coming back to an already-
 // browsed key serves the in-memory payload cache instead of re-querying.
 const cacheKey = computed(
   () =>
-    `documents:${props.uri}:${props.db}/${props.collection}?${activeFilter.value}|${activeProject.value}|${activeSort.value}#${page.value}x${pageSize.value}`,
+    `documents:${props.uri}:${props.db}/${props.collection}?${activeFilter.value}|${activeProject.value}|${effectiveSort.value}#${page.value}x${pageSize.value}`,
 );
 
 // The body is reactive: paging, filtering or switching collections refetches.
@@ -125,7 +140,7 @@ const { data, status, error, refresh } = await useFetch("/api/documents/find", {
     collection: props.collection,
     filter: activeFilter.value || undefined,
     project: activeProject.value || undefined,
-    sort: activeSort.value || undefined,
+    sort: effectiveSort.value || undefined,
     skip: (page.value - 1) * pageSize.value,
     limit: pageSize.value,
   })),
@@ -306,13 +321,16 @@ function documentKey(document: Record<string, unknown>, index: number): string {
     <template v-else>
       <!-- The toolbar stays mounted while pages load; only the list swaps. -->
       <div class="mb-3 flex items-center justify-end gap-2">
+        <!-- Insert and Bulk write; Export is a read and stays available. -->
         <div class="mr-auto flex items-center gap-2">
-          <UButton icon="i-lucide-plus" label="Insert" size="sm"
-            title="Insert a new document" @click="openInsertModal()" />
-          <UDropdownMenu :items="bulkMenuItems">
-            <UButton icon="i-lucide-layers" label="Bulk" size="sm" color="neutral" variant="subtle"
-              trailing-icon="i-lucide-chevron-down" title="Update or delete every matching document" />
-          </UDropdownMenu>
+          <template v-if="!settings.readOnly">
+            <UButton icon="i-lucide-plus" label="Insert" size="sm"
+              title="Insert a new document" @click="openInsertModal()" />
+            <UDropdownMenu :items="bulkMenuItems">
+              <UButton icon="i-lucide-layers" label="Bulk" size="sm" color="neutral" variant="subtle"
+                trailing-icon="i-lucide-chevron-down" title="Update or delete every matching document" />
+            </UDropdownMenu>
+          </template>
           <UDropdownMenu :items="exportMenuItems">
             <UButton icon="i-lucide-download" label="Export" size="sm" color="neutral" variant="subtle"
               trailing-icon="i-lucide-chevron-down" :loading="exporting"
@@ -351,9 +369,9 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 
       <EmptyState v-else-if="!data.documents.length"
         :title="activeFilter ? 'No documents match this query' : 'This collection has no documents'"
-        :description="activeFilter ? undefined : 'Insert your first document to see it here.'"
+        :description="activeFilter || settings.readOnly ? undefined : 'Insert your first document to see it here.'"
         class="rounded-lg border border-dashed border-default px-6 py-16">
-        <UButton v-if="!activeFilter" icon="i-lucide-plus" label="Insert document"
+        <UButton v-if="!activeFilter && !settings.readOnly" icon="i-lucide-plus" label="Insert document"
           @click="openInsertModal()" />
       </EmptyState>
 
@@ -361,7 +379,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
         <li v-for="(document, index) in data.documents" :key="documentKey(document, index)">
           <DocumentCard :document="document" :view="view" :fields="queryFields" :uri="uri" :db="db"
             :collection="collection" @clone="openInsertModal(document)" @delete="documentToDelete = document"
-            @updated="refresh()" />
+            @updated="refresh()" @add-to-query="addFieldToQuery" />
         </li>
       </ul>
 

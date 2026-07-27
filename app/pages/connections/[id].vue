@@ -37,6 +37,8 @@ useHead({
 const { selectedDb, selectedCollection, selected, tabs, openTab, closeTab } =
   useCollectionTabs(() => databases.value);
 
+const { settings } = useSettings();
+
 const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
   useResizablePanel({
     storageKey: "mongozel:sidebar-width",
@@ -63,6 +65,13 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
           <UIcon name="i-lucide-chevron-right" class="size-3.5 text-dimmed" />
           <span class="font-mono text-sm text-highlighted">{{ selected.collection.name }}</span>
         </template>
+
+        <span class="flex-1" />
+
+        <UBadge v-if="settings.readOnly" color="warning" variant="subtle" icon="i-lucide-lock">
+          Read-only
+        </UBadge>
+        <SettingsModal />
       </header>
 
       <div class="flex min-h-0 flex-1">

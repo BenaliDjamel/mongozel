@@ -24,6 +24,7 @@ const EDIT_TRIGGER_CLASS =
 
 const expanded = useDocumentTreeExpansion();
 const session = useDocumentEditSession();
+const { settings } = useSettings();
 
 const editing = computed(() => session?.editing.value ?? false);
 
@@ -72,10 +73,15 @@ function toggle() {
 const isRootId = computed(() => props.path === "_id");
 
 const nameEditable = computed(
-  () => !!session && !props.inArray && !isRootId.value,
+  () =>
+    !!session && !settings.value.readOnly && !props.inArray && !isRootId.value,
 );
 const valueEditable = computed(
-  () => !!session && !expandable.value && !isRootId.value,
+  () =>
+    !!session &&
+    !settings.value.readOnly &&
+    !expandable.value &&
+    !isRootId.value,
 );
 const deletable = computed(() => !isRootId.value);
 
