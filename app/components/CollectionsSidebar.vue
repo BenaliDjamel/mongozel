@@ -100,6 +100,21 @@ function toggleDatabase(name: string) {
   else collapsedDatabases.value.splice(index, 1);
 }
 
+const allDatabasesCollapsed = computed(
+  () =>
+    props.databases.length > 0 &&
+    props.databases.every((database) =>
+      collapsedDatabases.value.includes(database.name),
+    ),
+);
+
+/** One press closes every database; once all are closed, it reopens them. */
+function toggleAllDatabases() {
+  collapsedDatabases.value = allDatabasesCollapsed.value
+    ? []
+    : props.databases.map((database) => database.name);
+}
+
 function isSelected(db: string, collection: string): boolean {
   return db === props.selectedDb && collection === props.selectedCollection;
 }
@@ -121,6 +136,12 @@ function isSelected(db: string, collection: string): boolean {
         </span>
       </span>
 
+      <!-- Filtering forces every database open, so the toggle pauses then. -->
+      <UButton :icon="allDatabasesCollapsed ? 'i-lucide-chevrons-up-down' : 'i-lucide-chevrons-down-up'" size="xs"
+        color="neutral" variant="ghost"
+        :aria-label="allDatabasesCollapsed ? 'Expand all databases' : 'Collapse all databases'"
+        :title="allDatabasesCollapsed ? 'Expand all databases' : 'Collapse all databases'"
+        :disabled="databases.length === 0 || !!normalizedFilter" @click="toggleAllDatabases" />
       <UButton icon="i-lucide-refresh-cw" size="xs" color="neutral" variant="ghost" aria-label="Refresh databases"
         title="Refresh databases" @click="emit('refresh')" />
     </div>
