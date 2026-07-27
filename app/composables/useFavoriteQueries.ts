@@ -26,6 +26,15 @@ function isFavoriteQuery(value: unknown): value is FavoriteQuery {
   );
 }
 
+/** Every favorite query across all collections, newest state first-hand:
+ * the sidebar's "My queries" list reads this. Same store as
+ * useFavoriteQueries, so saves and deletes reflect immediately. */
+export function useAllFavoriteQueries() {
+  const { items } = usePersistedList(STATE_KEY, STORAGE_KEY, isFavoriteQuery);
+
+  return { favorites: items };
+}
+
 /**
  * Favorite queries of one collection, backed by a single cross-collection
  * store — starred filters survive reloads and reconnects. Render consumers
