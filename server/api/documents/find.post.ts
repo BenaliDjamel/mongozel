@@ -49,7 +49,19 @@ export default defineEventHandler(async (event): Promise<DocumentsPage> => {
   const collection = client.db(dbName).collection(collectionName);
 
   const [documents, total] = await Promise.all([
-    collection.find(filter, { skip, limit, projection, sort }).toArray(),
+    collection
+      .find(filter, { skip, limit, projection, sort })
+      .toArray()
+      // A query can parse yet still be rejected by the server (unknown
+      // operator, invalid sort value, mixed projection): a bad request
+      // with the driver's reason, not a bare 500 — as insert/update do.
+      .catch((error) => {
+        throw createError({
+          statusCode: 400,
+          statusMessage: "Could not run the query.",
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }),
     filterText
       ? collection.countDocuments(filter).catch(() => 0)
       : collection.estimatedDocumentCount().catch(() => 0),

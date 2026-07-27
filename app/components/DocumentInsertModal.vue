@@ -133,15 +133,6 @@ function selectRejectedField(message: string) {
   textarea.scrollTop = Math.max(0, lineIndex * 20 - textarea.clientHeight / 2);
 }
 
-function handleEditorKeydown(event: KeyboardEvent) {
-  if (event.defaultPrevented) return; // autocomplete accepted a suggestion
-
-  if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-    event.preventDefault();
-    save();
-  }
-}
-
 function close() {
   open.value = false;
 }
@@ -165,7 +156,7 @@ function handleEscapeKeyDown(event: KeyboardEvent) {
 
         <ShellObjectEditor ref="editor" v-model="text" :field-paths="fieldPaths" :invalid="!canSave"
           :max-height-px="400" :ariaLabel="isClone ? 'Cloned document' : 'New document'"
-          title="Cmd/Ctrl+Enter saves" @keydown="handleEditorKeydown" />
+          title="Cmd/Ctrl+Enter saves" @submit="save" />
 
         <p class="text-xs text-dimmed">
           Shell syntax, as in the query bar: ObjectId('…'), ISODate('…'). Known fields autocomplete.
