@@ -8,10 +8,33 @@ interface TreeExpansionCommand {
   serial: number;
 }
 
-/** Symbol key keeps the channel private to this provide/use pair. */
+/** Symbol keys keep each channel private to its provide/use pair. */
 const COMMAND_KEY: InjectionKey<Ref<TreeExpansionCommand | undefined>> = Symbol(
   "document-tree-expansion",
 );
+const LIST_COMMAND_KEY: InjectionKey<Ref<TreeExpansionCommand | undefined>> =
+  Symbol("document-list-expansion");
+
+function provideExpansionChannel(
+  key: InjectionKey<Ref<TreeExpansionCommand | undefined>>,
+) {
+  const command = ref<TreeExpansionCommand>();
+
+  function send(action: TreeExpansionAction) {
+    command.value = { action, serial: (command.value?.serial ?? 0) + 1 };
+  }
+
+  provide(key, command);
+
+  return {
+    expandAll: () => send("expand"),
+    collapseAll: () => send("collapse"),
+    /** Back to no regime: nodes mounted later start from their defaults. */
+    reset: () => {
+      command.value = undefined;
+    },
+  };
+}
 
 /**
  * Broadcast expand-all / collapse-all over the document trees below the
@@ -21,18 +44,21 @@ const COMMAND_KEY: InjectionKey<Ref<TreeExpansionCommand | undefined>> = Symbol(
  * node do not exist until it opens, and would otherwise miss the broadcast.
  */
 export function provideDocumentTreeExpansion() {
-  const command = ref<TreeExpansionCommand>();
+  return provideExpansionChannel(COMMAND_KEY);
+}
 
-  function send(action: TreeExpansionAction) {
-    command.value = { action, serial: (command.value?.serial ?? 0) + 1 };
-  }
+/**
+ * The same broadcast one level up: from the document list's toolbar to every
+ * document card. A separate channel, because each card provides its own tree
+ * channel and would otherwise swallow the list-wide command.
+ */
+export function provideDocumentListExpansion() {
+  return provideExpansionChannel(LIST_COMMAND_KEY);
+}
 
-  provide(COMMAND_KEY, command);
-
-  return {
-    expandAll: () => send("expand"),
-    collapseAll: () => send("collapse"),
-  };
+/** The list-wide command stream a card follows; undefined outside a list. */
+export function useDocumentListExpansion() {
+  return inject(LIST_COMMAND_KEY, undefined);
 }
 
 /**

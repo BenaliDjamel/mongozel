@@ -32,7 +32,25 @@ const activeFilter = ref("");
  * feeds the query bar's autocomplete and field picker. */
 const knownFieldSamples = ref(new Map<string, unknown>());
 
-// Every collection starts fresh: first page, no filter, no known fields.
+// Expand/collapse-all across every document card; each card relays the
+// command into its own field tree and keeps its per-card toggle in sync.
+const {
+  expandAll: expandAllDocuments,
+  collapseAll: collapseAllDocuments,
+  reset: resetDocumentExpansion,
+} = provideDocumentListExpansion();
+
+const allDocumentsExpanded = ref(false);
+
+function toggleExpandAllDocuments() {
+  if (allDocumentsExpanded.value) collapseAllDocuments();
+  else expandAllDocuments();
+
+  allDocumentsExpanded.value = !allDocumentsExpanded.value;
+}
+
+// Every collection starts fresh: first page, no filter, no known fields,
+// no expand-all regime.
 watch(
   () => [props.db, props.collection],
   () => {
@@ -40,6 +58,8 @@ watch(
     queryText.value = "";
     activeFilter.value = "";
     knownFieldSamples.value = new Map();
+    allDocumentsExpanded.value = false;
+    resetDocumentExpansion();
   },
 );
 
@@ -184,6 +204,12 @@ function documentKey(document: Record<string, unknown>, index: number): string {
           :disabled="page === 1" @click="previousPage" />
         <UButton icon="i-lucide-chevron-right" size="sm" color="neutral" variant="subtle" aria-label="Next page"
           :disabled="!hasNext" @click="nextPage" />
+
+        <UButton :icon="allDocumentsExpanded ? 'i-lucide-chevrons-down-up' : 'i-lucide-chevrons-up-down'" size="sm"
+          color="neutral" variant="subtle"
+          :aria-label="allDocumentsExpanded ? 'Collapse all documents' : 'Expand all documents'"
+          :title="allDocumentsExpanded ? 'Collapse all documents' : 'Expand all documents'"
+          :disabled="!data.documents.length" @click="toggleExpandAllDocuments" />
 
         <UButtonGroup size="sm" class="ml-2">
           <UButton icon="i-lucide-list" aria-label="Field list view" color="neutral"

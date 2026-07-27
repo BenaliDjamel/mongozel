@@ -27,7 +27,26 @@ const emit = defineEmits<{
 // node of this document and nothing outside it.
 const { expandAll, collapseAll } = provideDocumentTreeExpansion();
 
-const allExpanded = ref(false);
+const listCommand = useDocumentListExpansion();
+
+// An expand-all regime already in effect reaches cards mounted later
+// (next page, refreshed results) through their initial state.
+const allExpanded = ref(listCommand?.value?.action === "expand");
+
+if (allExpanded.value) expandAll();
+
+// The toolbar's expand/collapse-all flows through the card as if its own
+// toggle was pressed, so the per-card button stays in sync and usable.
+if (listCommand) {
+  watch(listCommand, (command) => {
+    if (!command) return;
+
+    allExpanded.value = command.action === "expand";
+
+    if (command.action === "expand") expandAll();
+    else collapseAll();
+  });
+}
 
 function toggleExpandAll() {
   if (allExpanded.value) collapseAll();
