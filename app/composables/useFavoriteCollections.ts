@@ -16,67 +16,16 @@ function isFavoriteCollection(value: unknown): value is FavoriteCollection {
 }
 
 /**
- * Starred collections of one connection, shared via useState and persisted
- * to localStorage per connection id — favorites of one cluster never show
- * up on another. Self-loads on the client; the server render sees an empty
- * list, so render favorites inside <ClientOnly>.
+ * Starred collections of one connection, persisted per connection id —
+ * favorites of one cluster never show up on another. The server render sees
+ * an empty list, so render favorites inside <ClientOnly>.
  */
 export function useFavoriteCollections(connectionId: string) {
-  const storageKey = `${STORAGE_PREFIX}:${connectionId}`;
-
-  const favorites = useState<FavoriteCollection[]>(
+  const { items: favorites, persist } = usePersistedList(
     `favorite-collections:${connectionId}`,
-    () => [],
+    `${STORAGE_PREFIX}:${connectionId}`,
+    isFavoriteCollection,
   );
-  const loaded = useState(
-    `favorite-collections:${connectionId}:loaded`,
-    () => false,
-  );
-
-  function persist() {
-    if (!import.meta.client) return;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(favorites.value));
-    } catch {
-      // Storage unavailable (quota exceeded, private mode, cookies blocked) —
-      // keep in-memory state only.
-    }
-  }
-
-  function load() {
-    let raw: string | null = null;
-
-    try {
-      raw = localStorage.getItem(storageKey);
-    } catch {
-      // Storage unavailable — start with an empty in-memory list.
-      return;
-    }
-
-    // Nothing stored yet — the list starts empty.
-    if (raw === null) return;
-
-    let valid: FavoriteCollection[] = [];
-    let dirty = true; // assume corrupt until proven otherwise
-
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        valid = parsed.filter(isFavoriteCollection);
-        dirty = valid.length !== parsed.length;
-      }
-    } catch {
-      // dirty stays true; fall through to an empty list
-    }
-
-    favorites.value = valid;
-    if (dirty) persist(); // self-heal storage only when something was invalid
-  }
-
-  if (import.meta.client && !loaded.value) {
-    loaded.value = true;
-    load();
-  }
 
   function isFavorite(db: string, collection: string): boolean {
     return favorites.value.some(
