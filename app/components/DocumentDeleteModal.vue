@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import type {
+  DeleteDocumentRequest,
+  InsertDocumentRequest,
+} from "#shared/types/database";
 import type { FetchErrorLike } from "~/utils/fetch-error";
 
 const props = defineProps<{
@@ -48,7 +52,7 @@ async function confirmDelete() {
         db: props.db,
         collection: props.collection,
         id: document._id,
-      },
+      } satisfies DeleteDocumentRequest,
     });
 
     open.value = false;
@@ -87,7 +91,7 @@ async function undoDelete(document: Record<string, unknown>) {
         db: props.db,
         collection: props.collection,
         document: documentToShellText(document),
-      },
+      } satisfies InsertDocumentRequest,
     });
 
     emit("changed");

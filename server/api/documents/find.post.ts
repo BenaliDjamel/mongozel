@@ -11,16 +11,7 @@ export default defineEventHandler(async (event): Promise<DocumentsPage> => {
   const body = await readBody(event).catch(() => null);
   const client = await mongoClientFromBody(body);
 
-  const dbName = typeof body?.db === "string" ? body.db : "";
-  const collectionName =
-    typeof body?.collection === "string" ? body.collection : "";
-
-  if (!dbName || !collectionName) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: "Body must include `db` and `collection` names.",
-    });
-  }
+  const { dbName, collectionName } = readCollectionTargetOrBadRequest(body);
 
   const skip = Math.max(0, Math.trunc(Number(body?.skip)) || 0);
   const limit = Math.min(
