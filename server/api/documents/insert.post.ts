@@ -5,16 +5,7 @@ import type { InsertResult } from "#shared/types/database";
 export default defineEventHandler(async (event): Promise<InsertResult> => {
   const body = await readBody(event).catch(() => null);
 
-  const dbName = typeof body?.db === "string" ? body.db : "";
-  const collectionName =
-    typeof body?.collection === "string" ? body.collection : "";
-
-  if (!dbName || !collectionName) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: "Body must include `db` and `collection` names.",
-    });
-  }
+  const { dbName, collectionName } = readCollectionTargetOrBadRequest(body);
 
   const documentText =
     typeof body?.document === "string" ? body.document.trim() : "";
@@ -39,13 +30,6 @@ export default defineEventHandler(async (event): Promise<InsertResult> => {
 
     return { insertedId: String(insertedId) };
   } catch (error) {
-    // 11000 is a duplicate _id — a conflict, not a malformed request.
-    const statusCode = (error as { code?: number }).code === 11000 ? 409 : 400;
-
-    throw createError({
-      statusCode,
-      statusMessage: "Could not insert the document.",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    throw writeErrorToHttpError(error, "Could not insert the document.");
   }
 });

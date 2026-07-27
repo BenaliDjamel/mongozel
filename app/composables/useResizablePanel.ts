@@ -88,14 +88,32 @@ export function useResizablePanel(options: ResizablePanelOptions) {
       startResize(event);
     },
     onDblclick: reset,
+    // Window-splitter keys: arrows nudge, Home/End jump to the bounds (per
+    // the WAI-ARIA pattern). Enter deviates from the pattern's collapse/
+    // restore — this splitter has no collapsed state — and instead restores
+    // the default width, the double-click's keyboard equivalent.
     onKeydown: (event: KeyboardEvent) => {
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        nudge(-keyboardStep);
-      } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        nudge(keyboardStep);
+      switch (event.key) {
+        case "ArrowLeft":
+          nudge(-keyboardStep);
+          break;
+        case "ArrowRight":
+          nudge(keyboardStep);
+          break;
+        case "Home":
+          nudge(min - width.value);
+          break;
+        case "End":
+          nudge(max - width.value);
+          break;
+        case "Enter":
+          reset();
+          break;
+        default:
+          return;
       }
+
+      event.preventDefault();
     },
   }));
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ContextMenuItem } from "@nuxt/ui";
+import type { UpdateDocumentRequest } from "#shared/types/database";
 import type { FetchErrorLike } from "~/utils/fetch-error";
 import type { QueryField } from "~/utils/query-shortcuts";
 
@@ -94,9 +95,26 @@ function beginEditing() {
   session.begin();
 }
 
+const editButton = useTemplateRef("editButton");
+
+/**
+ * Leaving edit mode unmounts the footer with the focused Cancel/Update
+ * button; hand focus back to the Edit button (its action row reveals on
+ * focus-within) instead of letting it drop to <body>. Focus taken by a
+ * click elsewhere is left alone.
+ */
+async function restoreFocusToEditButton() {
+  await nextTick();
+
+  if (document.activeElement !== document.body) return;
+
+  (editButton.value?.$el as HTMLElement | undefined)?.focus();
+}
+
 function cancelEditing() {
   session.end();
   saveError.value = undefined;
+  restoreFocusToEditButton();
 }
 
 // The JSON text is an object literal in the query bar's grammar, so its
@@ -134,10 +152,11 @@ async function saveUpdate() {
         collection: props.collection,
         id: props.document._id,
         document: documentText,
-      },
+      } satisfies UpdateDocumentRequest,
     });
 
     session.end();
+    restoreFocusToEditButton();
     emit("updated");
     toast.add({
       title: "Document updated",
@@ -150,15 +169,6 @@ async function saveUpdate() {
     saveError.value = fetchErrorMessage(error as FetchErrorLike);
   } finally {
     saving.value = false;
-  }
-}
-
-function handleJsonEditorKeydown(event: KeyboardEvent) {
-  if (event.defaultPrevented) return; // autocomplete accepted a suggestion
-
-  if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-    event.preventDefault();
-    saveUpdate();
   }
 }
 
@@ -330,8 +340,8 @@ async function copyToClipboard(text: string, label: string) {
          footer takes over and these stay hidden. -->
     <div v-if="!session.editing.value"
       class="absolute top-2 right-2 z-10 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-      <UButton v-if="!settings.readOnly" icon="i-lucide-pencil" size="xs" color="neutral" variant="subtle"
-        aria-label="Edit document" title="Edit document" @click="beginEditing" />
+      <UButton v-if="!settings.readOnly" ref="editButton" icon="i-lucide-pencil" size="xs" color="neutral"
+        variant="subtle" aria-label="Edit document" title="Edit document" @click="beginEditing" />
       <UButton icon="i-lucide-copy" size="xs" color="neutral" variant="subtle" aria-label="Copy document"
         title="Copy document to clipboard" @click="copyDocument" />
       <UButton v-if="!settings.readOnly" icon="i-lucide-copy-plus" size="xs" color="neutral" variant="subtle"
@@ -346,8 +356,7 @@ async function copyToClipboard(text: string, label: string) {
     <!-- The JSON editor keeps the browser's own textarea context menu. -->
     <div v-if="session.editing.value && activeView === 'json'" class="p-4">
       <ShellObjectEditor v-model="jsonDraftText" :field-paths="fieldPaths" :invalid="!normalizedJsonDraft"
-        :max-height-px="480" ariaLabel="Document" title="Cmd/Ctrl+Enter updates"
-        @keydown="handleJsonEditorKeydown" />
+        :max-height-px="480" ariaLabel="Document" title="Cmd/Ctrl+Enter updates" @submit="saveUpdate" />
     </div>
 
     <UContextMenu v-else :items="contextMenuItems">

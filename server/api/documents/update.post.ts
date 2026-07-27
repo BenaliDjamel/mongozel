@@ -1,4 +1,3 @@
-import { EJSON } from "bson";
 import type { UpdateResult } from "#shared/types/database";
 
 // POST rather than GET: the connection string may carry credentials, which
@@ -6,23 +5,8 @@ import type { UpdateResult } from "#shared/types/database";
 export default defineEventHandler(async (event): Promise<UpdateResult> => {
   const body = await readBody(event).catch(() => null);
 
-  const dbName = typeof body?.db === "string" ? body.db : "";
-  const collectionName =
-    typeof body?.collection === "string" ? body.collection : "";
-
-  if (!dbName || !collectionName) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: "Body must include `db` and `collection` names.",
-    });
-  }
-
-  if (body?.id === undefined) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: "Body must include the `id` of the document to update.",
-    });
-  }
+  const { dbName, collectionName } = readCollectionTargetOrBadRequest(body);
+  const id = readDocumentIdOrBadRequest(body, "update");
 
   const documentText =
     typeof body?.document === "string" ? body.document.trim() : "";
@@ -31,21 +15,6 @@ export default defineEventHandler(async (event): Promise<UpdateResult> => {
     throw createError({
       statusCode: 400,
       statusMessage: "Body must include the replacement `document`.",
-    });
-  }
-
-  // The id arrives as the relaxed EJSON the client got from find, wrapped in
-  // a throwaway object because EJSON only deserializes container roots.
-  // Deserialize before connecting: a malformed id never needs the cluster.
-  let id: unknown;
-
-  try {
-    id = (EJSON.deserialize({ id: body.id }) as { id: unknown }).id;
-  } catch (error) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: "Invalid document id.",
-      message: error instanceof Error ? error.message : String(error),
     });
   }
 
@@ -84,14 +53,7 @@ export default defineEventHandler(async (event): Promise<UpdateResult> => {
       typedReplacement,
     ));
   } catch (error) {
-    // 11000 is a duplicate key — a conflict, not a malformed request.
-    const statusCode = (error as { code?: number }).code === 11000 ? 409 : 400;
-
-    throw createError({
-      statusCode,
-      statusMessage: "Could not update the document.",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    throw writeErrorToHttpError(error, "Could not update the document.");
   }
 
   if (matchedCount === 0) {

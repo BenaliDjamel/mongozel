@@ -3,11 +3,17 @@
  * Self-loads once on the client, validating every stored item — corrupt or
  * foreign entries are dropped and the storage self-heals. The server render
  * always sees an empty list, so render consumers inside <ClientOnly>.
+ *
+ * `migrate` runs on each raw entry before validation: return an upgraded
+ * record for stored shapes from older app versions, or anything that fails
+ * `isItem` (e.g. null) to drop the entry. Any change it makes marks the
+ * storage dirty, so migrations persist their result.
  */
 export function usePersistedList<T>(
   stateKey: string,
   storageKey: string,
   isItem: (value: unknown) => value is T,
+  migrate?: (value: unknown) => unknown,
 ) {
   const items = useState<T[]>(stateKey, () => []);
   const loaded = useState(`${stateKey}:loaded`, () => false);
@@ -43,8 +49,12 @@ export function usePersistedList<T>(
       const parsed: unknown = JSON.parse(raw);
 
       if (Array.isArray(parsed)) {
-        valid = parsed.filter(isItem);
-        dirty = valid.length !== parsed.length;
+        const migrated = migrate ? parsed.map(migrate) : parsed;
+
+        valid = migrated.filter(isItem);
+        dirty =
+          valid.length !== parsed.length ||
+          migrated.some((record, index) => record !== parsed[index]);
       }
     } catch {
       // dirty stays true; fall through to an empty list
@@ -54,6 +64,8 @@ export function usePersistedList<T>(
     if (dirty) persist(); // self-heal storage only when something was invalid
   }
 
+  // Self-initialize once per app on the client. The flag is set before
+  // load() so a failing attempt is never retried in a loop.
   if (import.meta.client && !loaded.value) {
     loaded.value = true;
     load();
