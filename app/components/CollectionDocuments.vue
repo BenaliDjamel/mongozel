@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { FindDocumentsRequest } from "#shared/types/database";
+
 const props = defineProps<{
   uri: string;
   db: string;
@@ -99,7 +101,7 @@ const cacheKey = computed(
 const { data, status, error, refresh } = await useFetch("/api/documents/find", {
   key: cacheKey,
   method: "POST",
-  body: computed(() => ({
+  body: computed<FindDocumentsRequest>(() => ({
     uri: props.uri,
     db: props.db,
     collection: props.collection,

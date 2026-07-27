@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { InsertDocumentRequest } from "#shared/types/database";
 import type { FetchErrorLike } from "~/utils/fetch-error";
 import type { QueryField } from "~/utils/query-shortcuts";
 
@@ -78,7 +79,9 @@ const normalizedDocument = computed(() => normalizeQueryFilter(text.value));
 const canSave = computed(() => !!normalizedDocument.value);
 
 async function save() {
-  if (!canSave.value || saving.value) return;
+  const documentText = normalizedDocument.value;
+
+  if (!documentText || saving.value) return;
 
   saving.value = true;
   saveError.value = undefined;
@@ -90,8 +93,8 @@ async function save() {
         uri: props.uri,
         db: props.db,
         collection: props.collection,
-        document: normalizedDocument.value,
-      },
+        document: documentText,
+      } satisfies InsertDocumentRequest,
     });
 
     open.value = false;

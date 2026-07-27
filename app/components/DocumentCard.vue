@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ContextMenuItem } from "@nuxt/ui";
+import type { UpdateDocumentRequest } from "#shared/types/database";
 import type { FetchErrorLike } from "~/utils/fetch-error";
 import type { QueryField } from "~/utils/query-shortcuts";
 
@@ -130,7 +131,7 @@ async function saveUpdate() {
         collection: props.collection,
         id: props.document._id,
         document: documentText,
-      },
+      } satisfies UpdateDocumentRequest,
     });
 
     session.end();
