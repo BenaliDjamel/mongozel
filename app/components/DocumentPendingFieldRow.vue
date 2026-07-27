@@ -41,6 +41,11 @@ const nameInvalid = computed(
 
 const parsedValue = computed(() => parseShellValue(valueText.value));
 
+/** Live BSON type of the staged value; undefined while it does not parse. */
+const stagedTypeName = computed(() =>
+  parsedValue.value ? ejsonTypeName(parsedValue.value.value) : undefined,
+);
+
 const valueInvalid = computed(
   () => commitAttempted.value && parsedValue.value === undefined,
 );
@@ -96,6 +101,11 @@ function focusValue() {
         :ariaLabel="position.containerIsArray ? 'New item value' : 'New field value'"
         title="Shell syntax: 'text', 42, true, ObjectId('…')" :autofocus="position.containerIsArray"
         :commit-on-blur="false" @commit="commit" @cancel="cancel" @next="commit" />
+
+      <!-- "—" while the value does not parse, so the row never jumps. -->
+      <span title="New value type" class="ml-auto shrink-0 pl-3 font-mono text-[10px] leading-5 text-dimmed">
+        {{ stagedTypeName ?? "—" }}
+      </span>
     </div>
   </div>
 </template>

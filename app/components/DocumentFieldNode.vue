@@ -157,6 +157,21 @@ const parsedValueDraft = computed(() =>
   valueEditing.value ? parseShellValue(valueDraft.value) : undefined,
 );
 
+/**
+ * BSON type shown at the row's end while the session edits this document.
+ * Live while the value editor is open, so retyping 42 as '42' announces the
+ * String before it commits; undefined while the draft does not parse.
+ */
+const editedTypeName = computed(() => {
+  if (valueEditing.value) {
+    const parsed = parsedValueDraft.value;
+
+    return parsed ? ejsonTypeName(parsed.value) : undefined;
+  }
+
+  return ejsonTypeName(props.value);
+});
+
 const valueInvalid = computed(
   () => valueEditing.value && parsedValueDraft.value === undefined,
 );
@@ -352,6 +367,10 @@ const pendingInChildren = computed(() => {
           class="-mx-0.5 min-w-0 cursor-pointer rounded-sm px-0.5 text-left break-all whitespace-pre-wrap hover:bg-elevated hover:ring-1 hover:ring-accented"
           @click="startValueEdit">{{ valueText }}</button>
         <span v-else :class="display.colorClass" class="break-all whitespace-pre-wrap">{{ display.text }}</span>
+
+        <!-- "—" while the draft does not parse, so the row never jumps. -->
+        <span :title="`${name} type`"
+          class="ml-auto shrink-0 pl-3 font-mono text-[10px] leading-5 text-dimmed">{{ editedTypeName ?? "—" }}</span>
       </div>
     </div>
 

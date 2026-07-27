@@ -7,6 +7,9 @@ const props = defineProps<{
    * the autocomplete suggestions and the field picker.
    */
   fields: QueryField[];
+  /** Collection the bar queries; favorites are stored per collection. */
+  db: string;
+  collection: string;
 }>();
 
 const query = defineModel<string>({ required: true });
@@ -114,6 +117,26 @@ function handleOptionKeydown(event: KeyboardEvent) {
 }
 
 /**
+ * A favorite is already normalized: load it into the bar and run it. Not
+ * via submit() — a model write reads back stale until the parent
+ * re-renders, so submit would resurrect the previous query. The options
+ * still get validated and normalized, as they would on a plain Find.
+ */
+function applyFavorite(text: string) {
+  if (
+    normalizedProject.value === undefined ||
+    normalizedSort.value === undefined
+  ) {
+    return;
+  }
+
+  query.value = text;
+  project.value = normalizedProject.value;
+  sort.value = normalizedSort.value;
+  emit("find");
+}
+
+/**
  * Enter runs Find; Cmd/Ctrl+Enter breaks the line for long queries;
  * Option/Alt+Shift+F formats, as in code editors.
  */
@@ -155,6 +178,12 @@ function handleQueryKeydown(event: KeyboardEvent) {
       <UButton type="button" label="Options" :icon="optionsOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
         :color="optionsActive ? 'primary' : 'neutral'" variant="subtle" :aria-expanded="optionsOpen"
         aria-controls="query-options" title="Projection and sort options" @click="toggleOptions" />
+
+      <!-- Favorites live in localStorage, invisible to the server render. -->
+      <ClientOnly>
+        <QueryFavorites :db="db" :collection="collection" :query="normalizedQuery || undefined"
+          @apply="applyFavorite" />
+      </ClientOnly>
     </div>
 
     <div v-if="optionsOpen" id="query-options" class="flex items-start gap-2">
