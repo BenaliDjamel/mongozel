@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import type { ContextMenuItem } from "@nuxt/ui";
+import type { FetchErrorLike } from "~/utils/fetch-error";
+import type { QueryField } from "~/utils/query-shortcuts";
 
 const props = defineProps<{
   /** One document in relaxed EJSON form ({$oid}, {$date}, ...). */
   document: Record<string, unknown>;
   view: "list" | "json";
+  /** Known fields of the collection; autocomplete in the JSON editor. */
+  fields: QueryField[];
+  uri: string;
+  db: string;
+  collection: string;
 }>();
 
 const emit = defineEmits<{
@@ -12,6 +19,8 @@ const emit = defineEmits<{
   clone: [];
   /** The user wants to delete this document (confirmation follows). */
   delete: [];
+  /** The document was updated; the document list is stale. */
+  updated: [];
 }>();
 
 // The expansion channel is provided per card, so the toggle reaches every
@@ -29,6 +38,116 @@ function toggleExpandAll() {
 
 const toast = useToast();
 
+// --- Editing -------------------------------------------------------------
+
+const session = provideDocumentEditSession(() => props.document);
+
+/** The view the session started in — held by the card while editing, so
+ * the global list/JSON toggle cannot desync the staged draft. */
+const editView = ref<"list" | "json">("list");
+
+const activeView = computed(() =>
+  session.editing.value ? editView.value : props.view,
+);
+
+/** Shell text being edited in JSON view, and its starting point. */
+const jsonDraftText = ref("");
+const initialShellText = ref("");
+
+const saving = ref(false);
+const saveError = ref<string>();
+
+const fieldPaths = computed(() => props.fields.map((field) => field.path));
+
+function beginEditing() {
+  editView.value = props.view;
+
+  if (props.view === "json") {
+    initialShellText.value = documentToShellText(props.document);
+    jsonDraftText.value = initialShellText.value;
+  }
+
+  saveError.value = undefined;
+  session.begin();
+}
+
+function cancelEditing() {
+  session.end();
+  saveError.value = undefined;
+}
+
+// The JSON text is an object literal in the query bar's grammar, so its
+// normalizer doubles as the validator; "" (empty input) is not a document.
+const normalizedJsonDraft = computed(() =>
+  activeView.value === "json"
+    ? normalizeQueryFilter(jsonDraftText.value)
+    : undefined,
+);
+
+const canUpdate = computed(() =>
+  activeView.value === "json"
+    ? !!normalizedJsonDraft.value &&
+      jsonDraftText.value !== initialShellText.value
+    : session.dirty.value,
+);
+
+async function saveUpdate() {
+  if (!canUpdate.value || saving.value) return;
+
+  const documentText =
+    activeView.value === "json"
+      ? normalizedJsonDraft.value!
+      : documentToShellText(session.draft.value);
+
+  saving.value = true;
+  saveError.value = undefined;
+
+  try {
+    await $fetch("/api/documents/update", {
+      method: "POST",
+      body: {
+        uri: props.uri,
+        db: props.db,
+        collection: props.collection,
+        id: props.document._id,
+        document: documentText,
+      },
+    });
+
+    session.end();
+    emit("updated");
+    toast.add({
+      title: "Document updated",
+      description: `_id: ${displayEjsonValue(props.document._id).text}`,
+      icon: "i-lucide-check",
+      color: "success",
+    });
+  } catch (error) {
+    // Immutable _id, duplicate keys, connection loss — shown in the card.
+    saveError.value = fetchErrorMessage(error as FetchErrorLike);
+  } finally {
+    saving.value = false;
+  }
+}
+
+function handleJsonEditorKeydown(event: KeyboardEvent) {
+  if (event.defaultPrevented) return; // autocomplete accepted a suggestion
+
+  if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+    event.preventDefault();
+    saveUpdate();
+  }
+}
+
+// --- Context menu --------------------------------------------------------
+
+/** What the field tree shows: the staged draft while editing it. */
+const displayedDocument = computed(() =>
+  session.editing.value && activeView.value === "list"
+    ? session.draft.value
+    : props.document,
+);
+
 /** Field the context menu targets; undefined means the whole document. */
 const contextTarget = ref<{ path: string; value: unknown }>();
 
@@ -43,7 +162,7 @@ function captureContextTarget(event: MouseEvent) {
 
   // "" is the JSON view's root line — the whole document, like no row at all.
   contextTarget.value = path
-    ? { path, value: resolveFieldPath(props.document, path) }
+    ? { path, value: resolveFieldPath(displayedDocument.value, path) }
     : undefined;
 }
 
@@ -68,7 +187,11 @@ const contextMenuItems = computed<ContextMenuItem[]>(() => {
     icon: "i-lucide-braces",
     onSelect: () =>
       copyToClipboard(
-        JSON.stringify(target ? target.value : props.document, null, 2),
+        JSON.stringify(
+          target ? target.value : displayedDocument.value,
+          null,
+          2,
+        ),
         `${label} as JSON`,
       ),
   });
@@ -109,9 +232,12 @@ async function copyToClipboard(text: string, label: string) {
   <article class="group relative rounded-lg border border-default bg-elevated/40">
     <!-- Actions float over the first line; revealed on hover or focus, like
          the connection list's row action. The toggle's label names the
-         action it will perform, so no aria-pressed. -->
-    <div
+         action it will perform, so no aria-pressed. While editing, the
+         footer takes over and these stay hidden. -->
+    <div v-if="!session.editing.value"
       class="absolute top-2 right-2 z-10 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+      <UButton icon="i-lucide-pencil" size="xs" color="neutral" variant="subtle" aria-label="Edit document"
+        title="Edit document" @click="beginEditing" />
       <UButton icon="i-lucide-copy-plus" size="xs" color="neutral" variant="subtle" aria-label="Clone document"
         title="Clone document" @click="emit('clone')" />
       <UButton icon="i-lucide-trash-2" size="xs" color="neutral" variant="subtle" aria-label="Delete document"
@@ -121,11 +247,35 @@ async function copyToClipboard(text: string, label: string) {
         :title="allExpanded ? 'Collapse all fields' : 'Expand all fields'" @click="toggleExpandAll" />
     </div>
 
-    <UContextMenu :items="contextMenuItems">
+    <!-- The JSON editor keeps the browser's own textarea context menu. -->
+    <div v-if="session.editing.value && activeView === 'json'" class="p-4">
+      <ShellObjectEditor v-model="jsonDraftText" :field-paths="fieldPaths" :invalid="!normalizedJsonDraft"
+        :max-height-px="480" ariaLabel="Document" title="Cmd/Ctrl+Enter updates"
+        @keydown="handleJsonEditorKeydown" />
+    </div>
+
+    <UContextMenu v-else :items="contextMenuItems">
       <div @contextmenu.capture="captureContextTarget">
-        <DocumentJson v-if="view === 'json'" :document="document" />
-        <DocumentFields v-else :document="document" />
+        <DocumentJson v-if="activeView === 'json'" :document="document" />
+        <DocumentFields v-else :document="displayedDocument" />
       </div>
     </UContextMenu>
+
+    <footer v-if="session.editing.value" class="space-y-3 border-t border-default p-3">
+      <UAlert v-if="saveError" color="error" variant="subtle" icon="i-lucide-file-x"
+        title="Could not update the document" :description="saveError" />
+
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <p class="mr-auto text-xs text-dimmed">
+          {{
+            activeView === "json"
+              ? "Shell syntax, as in the query bar: ObjectId('…'), ISODate('…')."
+              : "Click a name or value to edit it. Hover a row to add or delete fields."
+          }}
+        </p>
+        <UButton color="neutral" variant="subtle" label="Cancel" @click="cancelEditing" />
+        <UButton label="Update" :loading="saving" :disabled="!canUpdate" @click="saveUpdate" />
+      </div>
+    </footer>
   </article>
 </template>

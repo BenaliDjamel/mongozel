@@ -19,6 +19,10 @@ export interface InsertResult {
   insertedId: string;
 }
 
+export interface UpdateResult {
+  updated: true;
+}
+
 export interface DeleteResult {
   deleted: true;
 }

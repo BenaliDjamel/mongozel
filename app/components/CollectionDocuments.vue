@@ -207,8 +207,9 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 
       <ul v-else class="space-y-3">
         <li v-for="(document, index) in data.documents" :key="documentKey(document, index)">
-          <DocumentCard :document="document" :view="view" @clone="openInsertModal(document)"
-            @delete="documentToDelete = document" />
+          <DocumentCard :document="document" :view="view" :fields="queryFields" :uri="uri" :db="db"
+            :collection="collection" @clone="openInsertModal(document)" @delete="documentToDelete = document"
+            @updated="refresh()" />
         </li>
       </ul>
 

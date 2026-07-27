@@ -9,6 +9,15 @@ const INITIAL_FIELD_COUNT = 25;
 
 const allFieldsShown = ref(false);
 
+const session = useDocumentEditSession();
+
+/** The "new field" row when it targets the document root. */
+const pendingAtRoot = computed(() => {
+  const pending = session?.pendingAdd.value;
+
+  return pending?.containerPath === "" ? pending : undefined;
+});
+
 const fieldEntries = computed(() => Object.entries(props.document));
 
 const visibleFieldEntries = computed(() =>
@@ -24,8 +33,10 @@ const hiddenFieldCount = computed(
 
 <template>
   <div class="p-4 font-mono text-xs leading-relaxed">
-    <DocumentFieldNode v-for="[name, value] in visibleFieldEntries" :key="name" :name="name" :value="value"
-      :path="name" />
+    <template v-for="[name, value] in visibleFieldEntries" :key="name">
+      <DocumentFieldNode :name="name" :value="value" :path="name" container-path="" />
+      <DocumentPendingFieldRow v-if="pendingAtRoot && pendingAtRoot.afterSegment === name" :depth="0" />
+    </template>
 
     <button v-if="hiddenFieldCount > 0" type="button" :aria-expanded="allFieldsShown"
       class="mt-2 flex items-center gap-1 text-primary hover:underline" @click="allFieldsShown = !allFieldsShown">
