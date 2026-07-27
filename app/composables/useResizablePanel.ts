@@ -88,14 +88,31 @@ export function useResizablePanel(options: ResizablePanelOptions) {
       startResize(event);
     },
     onDblclick: reset,
+    // The WAI-ARIA window-splitter keyboard pattern: arrows nudge, Home/End
+    // jump to the bounds, Enter restores the default (the double-click's
+    // keyboard equivalent).
     onKeydown: (event: KeyboardEvent) => {
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        nudge(-keyboardStep);
-      } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        nudge(keyboardStep);
+      switch (event.key) {
+        case "ArrowLeft":
+          nudge(-keyboardStep);
+          break;
+        case "ArrowRight":
+          nudge(keyboardStep);
+          break;
+        case "Home":
+          nudge(min - width.value);
+          break;
+        case "End":
+          nudge(max - width.value);
+          break;
+        case "Enter":
+          reset();
+          break;
+        default:
+          return;
       }
+
+      event.preventDefault();
     },
   }));
 

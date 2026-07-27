@@ -79,14 +79,13 @@ function saveAndConnect() {
         New connection
       </h2>
 
-      <div class="mt-4 flex items-start gap-3">
+      <form class="mt-4 flex items-start gap-3" @submit.prevent="saveAndConnect">
         <UFormField :error="uriError" class="flex-1">
           <UInput v-model="uri" size="xl" placeholder="mongodb+srv://user:pass@cluster0.example.net"
-            aria-label="Connection string" :ui="{ base: 'font-mono' }" class="w-full"
-            @keydown.enter="saveAndConnect" />
+            aria-label="Connection string" :ui="{ base: 'font-mono' }" class="w-full" />
         </UFormField>
-        <UButton size="xl" label="Connect" @click="saveAndConnect" />
-      </div>
+        <UButton type="submit" size="xl" label="Connect" />
+      </form>
     </section>
   </main>
 </template>

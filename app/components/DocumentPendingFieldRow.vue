@@ -80,11 +80,8 @@ function focusValue() {
 <template>
   <div v-if="session && position" class="flex items-start">
     <div class="flex w-11 shrink-0 items-center justify-end pr-1">
-      <button type="button" aria-label="Discard new field" title="Discard new field"
-        class="flex size-5 cursor-pointer items-center justify-center rounded text-dimmed hover:bg-elevated hover:text-highlighted"
-        @click="cancel">
-        <UIcon name="i-lucide-x" class="size-3.5" />
-      </button>
+      <DocumentGutterButton icon="i-lucide-x" aria-label="Discard new field" title="Discard new field"
+        @click="cancel" />
     </div>
 
     <div class="flex min-w-0 flex-1 items-start gap-1.5" :style="{ paddingLeft: `${props.depth}rem` }">
@@ -102,10 +99,7 @@ function focusValue() {
         title="Shell syntax: 'text', 42, true, ObjectId('…')" :autofocus="position.containerIsArray"
         :commit-on-blur="false" @commit="commit" @cancel="cancel" @next="commit" />
 
-      <!-- "—" while the value does not parse, so the row never jumps. -->
-      <span title="New value type" class="ml-auto shrink-0 pl-3 font-mono text-[10px] leading-5 text-dimmed">
-        {{ stagedTypeName ?? "—" }}
-      </span>
+      <DocumentTypeLabel :type-name="stagedTypeName" label="New value type" />
     </div>
   </div>
 </template>

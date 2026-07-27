@@ -22,6 +22,9 @@ export interface DocumentEditSession {
   /** Path whose value editor should open next — set when a rename hands
    * focus on, because the renamed node remounts and loses local state. */
   focusValueAt: Ref<string | undefined>;
+  /** Path whose name control should take focus next — set when a rename
+   * commits, because the renamed node remounts and cannot refocus itself. */
+  focusNameAt: Ref<string | undefined>;
   begin(): void;
   end(): void;
   rename(containerPath: string, name: string, newName: string): void;
@@ -50,6 +53,7 @@ export function provideDocumentEditSession(
   const draft = ref<Record<string, unknown>>({});
   const pendingAdd = ref<PendingFieldPosition>();
   const focusValueAt = ref<string>();
+  const focusNameAt = ref<string>();
 
   /** The document's JSON as editing began; the dirty check compares to it. */
   let originalJson = "";
@@ -65,6 +69,7 @@ export function provideDocumentEditSession(
     draft.value = JSON.parse(originalJson);
     pendingAdd.value = undefined;
     focusValueAt.value = undefined;
+    focusNameAt.value = undefined;
     editing.value = true;
   }
 
@@ -72,6 +77,7 @@ export function provideDocumentEditSession(
     editing.value = false;
     pendingAdd.value = undefined;
     focusValueAt.value = undefined;
+    focusNameAt.value = undefined;
   }
 
   function rename(containerPath: string, name: string, newName: string) {
@@ -140,6 +146,7 @@ export function provideDocumentEditSession(
     dirty,
     pendingAdd,
     focusValueAt,
+    focusNameAt,
     begin,
     end,
     rename,

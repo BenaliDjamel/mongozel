@@ -222,9 +222,9 @@ function documentKey(document: Record<string, unknown>, index: number): string {
           :disabled="!data.documents.length" @click="toggleExpandAllDocuments" />
 
         <UButtonGroup size="sm" class="ml-2">
-          <UButton icon="i-lucide-list" aria-label="Field list view" color="neutral"
+          <UButton icon="i-lucide-list" aria-label="Field list view" :aria-pressed="view === 'list'" color="neutral"
             :variant="view === 'list' ? 'solid' : 'subtle'" @click="setView('list')" />
-          <UButton icon="i-lucide-braces" aria-label="JSON view" color="neutral"
+          <UButton icon="i-lucide-braces" aria-label="JSON view" :aria-pressed="view === 'json'" color="neutral"
             :variant="view === 'json' ? 'solid' : 'subtle'" @click="setView('json')" />
         </UButtonGroup>
       </div>

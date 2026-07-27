@@ -70,8 +70,15 @@ async function closeTab(index: number) {
 
   emit("close", tab);
 
-  // The strip just shrank: keep focus on the tab that took this slot.
+  // The strip just shrank: keep focus on the tab that took this slot —
+  // or, when the last tab went, on the panel, so focus never drops to body.
   await nextTick();
+
+  if (props.tabs.length === 0) {
+    document.getElementById(props.panelId)?.focus();
+    return;
+  }
+
   focusTab(Math.min(index, props.tabs.length - 1));
 }
 
