@@ -162,8 +162,8 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 <template>
   <div>
     <!-- Above the error alert so a rejected query can still be corrected. -->
-    <CollectionQueryBar v-model="queryText" :fields="queryFields" class="mb-3" @find="runFind"
-      @reset="resetQuery" />
+    <CollectionQueryBar v-model="queryText" :fields="queryFields" :db="db" :collection="collection" class="mb-3"
+      @find="runFind" @reset="resetQuery" />
 
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-file-x" title="Could not load documents"
       :description="fetchErrorMessage(error)" />

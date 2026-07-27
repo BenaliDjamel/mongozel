@@ -7,6 +7,9 @@ const props = defineProps<{
    * the autocomplete suggestions and the field picker.
    */
   fields: QueryField[];
+  /** Collection the bar queries; favorites are stored per collection. */
+  db: string;
+  collection: string;
 }>();
 
 const query = defineModel<string>({ required: true });
@@ -79,6 +82,12 @@ async function prettify() {
   textarea.setSelectionRange(pretty.length, pretty.length);
 }
 
+/** A favorite is already normalized: load it into the bar and run it. */
+function applyFavorite(text: string) {
+  query.value = text;
+  emit("find");
+}
+
 /**
  * Enter runs Find; Cmd/Ctrl+Enter breaks the line for long queries;
  * Option/Alt+Shift+F formats, as in code editors.
@@ -116,5 +125,11 @@ function handleQueryKeydown(event: KeyboardEvent) {
 
     <UButton type="submit" label="Find" :disabled="!isValid" />
     <UButton type="button" label="Reset" color="neutral" variant="subtle" @click="emit('reset')" />
+
+    <!-- Favorites live in localStorage, invisible to the server render. -->
+    <ClientOnly>
+      <QueryFavorites :db="db" :collection="collection" :query="normalizedQuery || undefined"
+        @apply="applyFavorite" />
+    </ClientOnly>
   </form>
 </template>
