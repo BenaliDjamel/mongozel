@@ -3,6 +3,7 @@ import type {
   ExportDocumentsRequest,
   FindDocumentsRequest,
 } from "#shared/types/database";
+import type { DocumentsViewMode } from "~/composables/useDocumentsViewPreferences";
 import type { FetchErrorLike } from "~/utils/fetch-error";
 
 const props = defineProps<{
@@ -13,8 +14,7 @@ const props = defineProps<{
 
 const PAGE_SIZES = [25, 100, 500];
 
-// A preference, not per-collection state: shared across collections and tabs.
-const pageSize = useState<number>("documents-page-size", () => 25);
+const { pageSize, view } = useDocumentsViewPreferences();
 const page = ref(1);
 
 // A new size renumbers the pages, so the current index is meaningless.
@@ -183,10 +183,7 @@ function nextPage() {
   if (hasNext.value) page.value += 1;
 }
 
-// Compass-style field list vs raw JSON; shared across collections and tabs.
-const view = useState<"list" | "json">("documents-view-mode", () => "list");
-
-function setView(mode: "list" | "json") {
+function setView(mode: DocumentsViewMode) {
   view.value = mode;
 }
 
