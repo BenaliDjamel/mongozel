@@ -13,6 +13,8 @@ const props = defineProps<{
   active: boolean;
 }>();
 
+const createPipelineStage = createPipelineStageFactory();
+
 const stages = ref<PipelineStage[]>([createPipelineStage()]);
 
 // Every collection starts with a fresh single-stage pipeline, the same way
