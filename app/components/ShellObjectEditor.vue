@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Shell-syntax object editor with autocomplete: field paths in key
 // positions, BSON constructors (ObjectId, ISODate, ...) in value positions.
-// Wraps QueryEditor with the combobox/listbox ARIA wiring; overlay actions
+// Wraps ShellSyntaxEditor with the combobox/listbox ARIA wiring; overlay actions
 // (e.g. the query bar's format button) come through the default slot.
 const props = defineProps<{
   /** Field paths of the collection, suggested in key positions. */
@@ -74,7 +74,7 @@ defineExpose({
 
 <template>
   <div class="relative">
-    <QueryEditor ref="editor" v-model="model" :invalid="invalid" :placeholder="placeholder"
+    <ShellSyntaxEditor ref="editor" v-model="model" :invalid="invalid" :placeholder="placeholder"
       :max-height-px="maxHeightPx" :aria-label="ariaLabel" :title="title" :aria-invalid="invalid" role="combobox"
       aria-autocomplete="list" :aria-controls="listboxId" :aria-expanded="suggestions.length > 0"
       :aria-activedescendant="suggestions.length ? optionId(highlightedIndex) : undefined"

@@ -60,7 +60,7 @@ function selectTab(index: number) {
     <!-- Class-hidden, not v-show: classes patch before slot children mount,
          so a panel revealed and filled in one render mounts its content
          visible — v-show flips display only after children, and editors
-         that self-measure on mount (QueryEditor) would read a 0 height. -->
+         that self-measure on mount (ShellSyntaxEditor) would read a 0 height. -->
     <div v-for="tab in TABS" :id="panelId(tab.value)" :key="tab.value" role="tabpanel"
       :aria-labelledby="tabId(tab.value)" :class="['pt-6', view !== tab.value && 'hidden']">
       <slot v-if="visitedViews.has(tab.value)" :name="tab.value" />

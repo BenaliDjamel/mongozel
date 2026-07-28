@@ -16,10 +16,21 @@ Apply these to every change, unprompted — not only when asked:
 - Extract reusable components and composables when there is a real reuse case or a clear single responsibility — not speculatively.
 - Pure logic lives in `app/utils/` (or `shared/utils/`), not inside components.
 
+## Architecture
+
+- The wire contract's single source of truth is the zod schemas in `shared/api/schemas/`. Request types are `z.input` of those schemas (exported from `shared/api/types.ts`, re-exported via `shared/types/database.ts`); handlers see `z.output`. When adding a request field, change the schema — never a hand-written interface.
+- `app/` may import contract *types* only. Value-importing zod or `shared/api/schemas` under `app/` fails `scripts/check-boundaries.mjs`. In request schemas, never use `.catch()` (it degrades `z.input` to `unknown`); express leniency as `.default()` plus a clamping `.transform()`.
+- New server endpoints go through `defineMongoHandler` (`server/utils/define-mongo-handler.ts`): schema validation before connecting, driver errors mapped by `server/utils/driver-error.ts`. Handler-authored `createError`s (404s, guards) pass through.
+- On the client, every endpoint URL and request body lives in `useDocumentsApi`; the target comes from `useCollectionContext` (provided by `pages/connections/[id].vue`), not props. Write methods refuse in read-only mode.
+- Shared `useState` keys live in `app/composables/`, never inline in components.
+- The raw connection URI may carry credentials: it goes in POST bodies only — never URLs, cache keys, or logs. Cache keys use `connectionId` + `fnv1aHash(uri)`.
+- The relaxed-EJSON wrapper convention (`$`-prefixed first key) is interpreted only by `shared/utils/ejson-introspect.ts` — never re-implement the check.
+- Deferred plan of record: feature directories (connections/documents/query/aggregations/settings) once `app/components/` outgrows the prefix convention (~50+ files). When migrating, note that a `components:` array in `nuxt.config.ts` *replaces* Nuxt's default scan — `~/components` must stay listed or every unmoved component unregisters.
+
 ## Workflow
 
 After each change:
 
-1. Run `npx nuxt typecheck` and make it pass.
+1. Run `npm run check` (typecheck + unit tests + schema-boundary guard) and make it pass.
 2. Self-review the diff against the standards above — fix violations before finishing.
 3. State in the summary that the standards review ran and what it changed or confirmed.
