@@ -3,7 +3,6 @@ import type {
   DeleteDocumentRequest,
   InsertDocumentRequest,
 } from "#shared/types/database";
-import type { FetchErrorLike } from "~/utils/fetch-error";
 
 const props = defineProps<{
   /** Document about to be deleted, in relaxed EJSON form. */
@@ -25,9 +24,6 @@ const toast = useToast();
 /** How long the undo action stays available after a delete. */
 const UNDO_WINDOW_MS = 10_000;
 
-const deleting = ref(false);
-const deleteError = ref<string>();
-
 const idDisplay = computed(() =>
   props.document ? displayEjsonValue(props.document._id) : undefined,
 );
@@ -36,16 +32,15 @@ watch(open, (isOpen) => {
   if (isOpen) deleteError.value = undefined;
 });
 
-async function confirmDelete() {
-  // Captured now: the undo closure must survive the modal moving on.
-  const document = props.document;
-  if (!document || deleting.value) return;
-
-  deleting.value = true;
-  deleteError.value = undefined;
-
-  try {
-    await $fetch("/api/documents/delete", {
+// The document is passed through the run, not read from props inside the
+// callbacks: the undo closure must survive the modal moving on.
+const {
+  pending: deleting,
+  errorMessage: deleteError,
+  run: runDelete,
+} = useApiMutation(
+  (document: Record<string, unknown>) =>
+    $fetch("/api/documents/delete", {
       method: "POST",
       body: {
         uri: props.uri,
@@ -53,38 +48,41 @@ async function confirmDelete() {
         collection: props.collection,
         id: document._id,
       } satisfies DeleteDocumentRequest,
-    });
+    }),
+  {
+    onSuccess: (_result, document) => {
+      open.value = false;
+      emit("changed");
+      toast.add({
+        title: "Document deleted",
+        description: idDisplay.value ? `_id: ${idDisplay.value.text}` : undefined,
+        icon: "i-lucide-trash-2",
+        color: "warning",
+        duration: UNDO_WINDOW_MS,
+        actions: [
+          {
+            label: "Undo",
+            color: "neutral",
+            variant: "outline",
+            onClick: () => restoreDocument(document),
+          },
+        ],
+      });
+    },
+  },
+);
 
-    open.value = false;
-    emit("changed");
-    toast.add({
-      title: "Document deleted",
-      description: idDisplay.value ? `_id: ${idDisplay.value.text}` : undefined,
-      icon: "i-lucide-trash-2",
-      color: "warning",
-      duration: UNDO_WINDOW_MS,
-      actions: [
-        {
-          label: "Undo",
-          color: "neutral",
-          variant: "outline",
-          onClick: () => undoDelete(document),
-        },
-      ],
-    });
-  } catch (error) {
-    // Not found (already gone), connection loss, ... — the modal stays.
-    deleteError.value = fetchErrorMessage(error as FetchErrorLike);
-  } finally {
-    deleting.value = false;
-  }
+function confirmDelete() {
+  if (!props.document) return;
+
+  runDelete(props.document);
 }
 
 /** Compensating insert: the document went out with its original _id, so
  * undo restores it exactly as the client last saw it. */
-async function undoDelete(document: Record<string, unknown>) {
-  try {
-    await $fetch("/api/documents/insert", {
+const { run: restoreDocument } = useApiMutation(
+  (document: Record<string, unknown>) =>
+    $fetch("/api/documents/insert", {
       method: "POST",
       body: {
         uri: props.uri,
@@ -92,23 +90,19 @@ async function undoDelete(document: Record<string, unknown>) {
         collection: props.collection,
         document: documentToShellText(document),
       } satisfies InsertDocumentRequest,
-    });
-
-    emit("changed");
-    toast.add({
-      title: "Document restored",
-      icon: "i-lucide-undo-2",
-      color: "success",
-    });
-  } catch (error) {
-    toast.add({
-      title: "Could not restore the document",
-      description: fetchErrorMessage(error as FetchErrorLike),
-      icon: "i-lucide-file-x",
-      color: "error",
-    });
-  }
-}
+    }),
+  {
+    toastErrorTitle: "Could not restore the document",
+    onSuccess: () => {
+      emit("changed");
+      toast.add({
+        title: "Document restored",
+        icon: "i-lucide-undo-2",
+        color: "success",
+      });
+    },
+  },
+);
 
 function close() {
   open.value = false;
