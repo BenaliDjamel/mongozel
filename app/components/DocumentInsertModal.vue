@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { InsertDocumentRequest } from "#shared/types/database";
-import type { FetchErrorLike } from "~/utils/fetch-error";
 import type { QueryField } from "~/utils/query-shortcuts";
 
 // One dialog for both ways a document is authored: from scratch (no source)
@@ -28,8 +27,6 @@ const toast = useToast();
 const isClone = computed(() => props.sourceDocument !== undefined);
 
 const text = ref("");
-const saveError = ref<string>();
-const saving = ref(false);
 
 const editor = useTemplateRef("editor");
 
@@ -78,16 +75,15 @@ function selectFirstSkeletonValue(textarea: HTMLTextAreaElement) {
 const normalizedDocument = computed(() => normalizeQueryFilter(text.value));
 const canSave = computed(() => !!normalizedDocument.value);
 
-async function save() {
-  const documentText = normalizedDocument.value;
-
-  if (!documentText || saving.value) return;
-
-  saving.value = true;
-  saveError.value = undefined;
-
-  try {
-    const { insertedId } = await $fetch("/api/documents/insert", {
+// Failures — parse errors, duplicate keys, ... — fill saveError and are
+// shown in place; the modal stays open.
+const {
+  pending: saving,
+  errorMessage: saveError,
+  run: runInsert,
+} = useApiMutation(
+  (documentText: string) =>
+    $fetch("/api/documents/insert", {
       method: "POST",
       body: {
         uri: props.uri,
@@ -95,23 +91,28 @@ async function save() {
         collection: props.collection,
         document: documentText,
       } satisfies InsertDocumentRequest,
-    });
+    }),
+  {
+    onSuccess: ({ insertedId }) => {
+      open.value = false;
+      emit("saved");
+      toast.add({
+        title: isClone.value ? "Document cloned" : "Document inserted",
+        description: `_id: ${insertedId}`,
+        icon: isClone.value ? "i-lucide-copy-plus" : "i-lucide-plus",
+        color: "success",
+      });
+    },
+    onError: (message) => selectRejectedField(message),
+  },
+);
 
-    open.value = false;
-    emit("saved");
-    toast.add({
-      title: isClone.value ? "Document cloned" : "Document inserted",
-      description: `_id: ${insertedId}`,
-      icon: isClone.value ? "i-lucide-copy-plus" : "i-lucide-plus",
-      color: "success",
-    });
-  } catch (error) {
-    // Parse errors, duplicate keys, ... — shown in place, the modal stays.
-    saveError.value = fetchErrorMessage(error as FetchErrorLike);
-    selectRejectedField(saveError.value);
-  } finally {
-    saving.value = false;
-  }
+function save() {
+  const documentText = normalizedDocument.value;
+
+  if (!documentText) return;
+
+  runInsert(documentText);
 }
 
 /**
