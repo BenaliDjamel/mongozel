@@ -7,7 +7,8 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "test": "vitest run"
   },
   "dependencies": {
     "@nuxt/ui": "^4.9.0",
@@ -18,11 +19,13 @@
     "nuxt": "^4.4.8",
     "tailwindcss": "^4.3.2",
     "vue": "^3.5.26",
-    "vue-router": "^4.6.4"
+    "vue-router": "^4.6.4",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@iconify-json/lucide": "^1.2.117",
     "@types/node": "^26.1.1",
+    "vitest": "^4.1.10",
     "vue-tsc": "^3.3.7"
   }
 }
