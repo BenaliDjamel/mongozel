@@ -30,7 +30,7 @@ export function withStoredBsonTypes(parsed: unknown, stored: unknown): unknown {
     );
   }
 
-  if (isPlainDocument(parsed) && isPlainDocument(stored)) {
+  if (isLiveBsonDocument(parsed) && isLiveBsonDocument(stored)) {
     return Object.fromEntries(
       Object.entries(parsed).map(([name, value]) => [
         name,
@@ -43,9 +43,11 @@ export function withStoredBsonTypes(parsed: unknown, stored: unknown): unknown {
   return parsed;
 }
 
-/** Plain subdocuments recurse; BSON scalar instances (ObjectId, Long,
- * Binary, ...), Dates and regexes are leaves even though they are objects. */
-function isPlainDocument(value: unknown): value is Record<string, unknown> {
+/** Plain subdocuments of a live BSON tree recurse; BSON scalar instances
+ * (ObjectId, Long, Binary, ...), Dates and regexes are leaves even though
+ * they are objects. Distinct from csv.ts's wrapper check of the same idea:
+ * this one sees driver values, not EJSON. */
+function isLiveBsonDocument(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
   }
