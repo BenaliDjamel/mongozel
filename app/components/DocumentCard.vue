@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { ContextMenuItem } from "@nuxt/ui";
 import type { UpdateDocumentRequest } from "#shared/types/database";
-import type { FetchErrorLike } from "~/utils/fetch-error";
 import type { QueryField } from "~/utils/query-shortcuts";
 
 const props = defineProps<{
@@ -78,9 +77,6 @@ const activeView = computed(() =>
 const jsonDraftText = ref("");
 const initialShellText = ref("");
 
-const saving = ref(false);
-const saveError = ref<string>();
-
 const fieldPaths = computed(() => props.fields.map((field) => field.path));
 
 function beginEditing() {
@@ -132,19 +128,15 @@ const canUpdate = computed(() =>
     : session.dirty.value,
 );
 
-async function saveUpdate() {
-  if (!canUpdate.value || saving.value) return;
-
-  const documentText =
-    activeView.value === "json"
-      ? normalizedJsonDraft.value!
-      : documentToShellText(session.draft.value);
-
-  saving.value = true;
-  saveError.value = undefined;
-
-  try {
-    await $fetch("/api/documents/update", {
+// Failures — immutable _id, duplicate keys, connection loss — fill
+// saveError and are shown in the card.
+const {
+  pending: saving,
+  errorMessage: saveError,
+  run: runUpdate,
+} = useApiMutation(
+  (documentText: string) =>
+    $fetch("/api/documents/update", {
       method: "POST",
       body: {
         uri: props.uri,
@@ -153,23 +145,31 @@ async function saveUpdate() {
         id: props.document._id,
         document: documentText,
       } satisfies UpdateDocumentRequest,
-    });
+    }),
+  {
+    onSuccess: () => {
+      session.end();
+      restoreFocusToEditButton();
+      emit("updated");
+      toast.add({
+        title: "Document updated",
+        description: `_id: ${displayEjsonValue(props.document._id).text}`,
+        icon: "i-lucide-check",
+        color: "success",
+      });
+    },
+  },
+);
 
-    session.end();
-    restoreFocusToEditButton();
-    emit("updated");
-    toast.add({
-      title: "Document updated",
-      description: `_id: ${displayEjsonValue(props.document._id).text}`,
-      icon: "i-lucide-check",
-      color: "success",
-    });
-  } catch (error) {
-    // Immutable _id, duplicate keys, connection loss — shown in the card.
-    saveError.value = fetchErrorMessage(error as FetchErrorLike);
-  } finally {
-    saving.value = false;
-  }
+function saveUpdate() {
+  if (!canUpdate.value) return;
+
+  const documentText =
+    activeView.value === "json"
+      ? normalizedJsonDraft.value!
+      : documentToShellText(session.draft.value);
+
+  runUpdate(documentText);
 }
 
 // --- Context menu --------------------------------------------------------
