@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { UpdateManyRequest } from "#shared/types/database";
-import type { FetchErrorLike } from "~/utils/fetch-error";
 import type { QueryField } from "~/utils/query-shortcuts";
 
 const props = defineProps<{
@@ -28,8 +27,6 @@ const toast = useToast();
 const UPDATE_SEED = "{\n  $set: {\n    \n  },\n}";
 
 const updateText = ref("");
-const updateError = ref<string>();
-const updating = ref(false);
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
@@ -43,42 +40,43 @@ const fieldPaths = computed(() => props.fields.map((field) => field.path));
 const normalizedUpdate = computed(() => normalizeQueryFilter(updateText.value));
 const canUpdate = computed(() => !!normalizedUpdate.value);
 
-async function updateMatching() {
+// Failures — missing operators, bad field paths, connection loss — fill
+// updateError and are shown in place.
+const {
+  pending: updating,
+  errorMessage: updateError,
+  run: runUpdateMatching,
+} = useApiMutation(
+  (update: string) =>
+    $fetch("/api/documents/update-many", {
+      method: "POST",
+      body: {
+        uri: props.uri,
+        db: props.db,
+        collection: props.collection,
+        filter: props.filter || undefined,
+        update,
+      } satisfies UpdateManyRequest,
+    }),
+  {
+    onSuccess: ({ matchedCount, modifiedCount }) => {
+      open.value = false;
+      emit("changed");
+      toast.add({
+        title: `Updated ${formatNumber(modifiedCount)} of ${formatNumber(matchedCount)} matched`,
+        icon: "i-lucide-check",
+        color: "success",
+      });
+    },
+  },
+);
+
+function updateMatching() {
   const update = normalizedUpdate.value;
 
-  if (!update || updating.value) return;
+  if (!update) return;
 
-  updating.value = true;
-  updateError.value = undefined;
-
-  try {
-    const { matchedCount, modifiedCount } = await $fetch(
-      "/api/documents/update-many",
-      {
-        method: "POST",
-        body: {
-          uri: props.uri,
-          db: props.db,
-          collection: props.collection,
-          filter: props.filter || undefined,
-          update,
-        } satisfies UpdateManyRequest,
-      },
-    );
-
-    open.value = false;
-    emit("changed");
-    toast.add({
-      title: `Updated ${formatNumber(modifiedCount)} of ${formatNumber(matchedCount)} matched`,
-      icon: "i-lucide-check",
-      color: "success",
-    });
-  } catch (error) {
-    // Missing operators, bad field paths, connection loss — shown in place.
-    updateError.value = fetchErrorMessage(error as FetchErrorLike);
-  } finally {
-    updating.value = false;
-  }
+  runUpdateMatching(update);
 }
 
 function close() {
