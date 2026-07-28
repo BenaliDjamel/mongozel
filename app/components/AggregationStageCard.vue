@@ -58,6 +58,16 @@ function toggleCollapsed() {
   collapsed.value = !collapsed.value;
 }
 
+const rootSection = useTemplateRef<HTMLElement>("rootSection");
+
+/** The pipeline summary's chips jump here: focusing also scrolls the card
+ * into view, and screen readers announce the stage they landed on. */
+function focusCard() {
+  rootSection.value?.focus();
+}
+
+defineExpose({ focusCard });
+
 const { documents, status, errorMessage } = useAggregationPreview(
   () => props.previewRequest,
   { debounceMs: STAGE_PREVIEW_DEBOUNCE_MS },
@@ -107,7 +117,8 @@ const menuItems = computed(() => [
 </script>
 
 <template>
-  <section :aria-label="`Stage ${stageNumber}`" class="rounded-lg border border-default bg-default">
+  <section ref="rootSection" :aria-label="`Stage ${stageNumber}`" tabindex="-1"
+    class="rounded-lg border border-default bg-default focus:outline-none">
     <header class="flex items-center gap-2 px-3 py-2">
       <UButton :icon="collapsed ? 'i-lucide-chevron-right' : 'i-lucide-chevron-down'" size="xs" color="neutral"
         variant="ghost" :aria-expanded="!collapsed" :aria-controls="bodyId"

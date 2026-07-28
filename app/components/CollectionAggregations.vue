@@ -94,10 +94,35 @@ function setStageOperator(stage: PipelineStage, operator: string | undefined) {
   stage.text = stageTextForOperator(stage.text, stage.operator, operator);
   stage.operator = operator;
 }
+
+// Template refs land here by index, so summary chips can focus their card.
+const stageCardComponents = ref<({ focusCard: () => void } | undefined)[]>([]);
+
+onBeforeUpdate(() => {
+  stageCardComponents.value = [];
+});
+
+function setStageCardRef(index: number, component: unknown) {
+  stageCardComponents.value[index] =
+    (component as { focusCard: () => void } | null) ?? undefined;
+}
+
+/** A summary chip was clicked: reveal the stage and land focus on it. */
+async function jumpToStage(index: number) {
+  const stage = stages.value[index];
+  if (!stage) return;
+
+  stage.collapsed = false;
+
+  await nextTick();
+  stageCardComponents.value[index]?.focusCard();
+}
 </script>
 
 <template>
   <div ref="panelRoot" tabindex="-1" class="focus:outline-none">
+    <AggregationPipelineSummary v-if="stages.length" :stages="stages" class="mb-4" @select="jumpToStage" />
+
     <section class="rounded-lg border border-default">
       <button type="button" :aria-expanded="inputPreviewOpen" :aria-controls="inputPreviewId"
         class="flex w-full cursor-pointer items-center gap-2 px-4 py-3 text-left"
@@ -126,8 +151,9 @@ function setStageOperator(stage: PipelineStage, operator: string | undefined) {
             @click="insertStageAt(index)" />
         </div>
 
-        <AggregationStageCard v-model:text="stage.text" v-model:enabled="stage.enabled"
-          v-model:collapsed="stage.collapsed" :stage-number="index + 1" :operator="stage.operator"
+        <AggregationStageCard :ref="(component) => setStageCardRef(index, component)" v-model:text="stage.text"
+          v-model:enabled="stage.enabled" v-model:collapsed="stage.collapsed" :stage-number="index + 1"
+          :operator="stage.operator"
           :plan="previewPlans[index]" :preview-request="previewRequests[index]" :field-paths="fieldPaths"
           @update:operator="setStageOperator(stage, $event)" @add-before="insertStageAt(index)"
           @add-after="insertStageAt(index + 1)" @remove="removeStageAt(index)" />
