@@ -4,7 +4,6 @@ import type {
   FindDocumentsRequest,
 } from "#shared/types/database";
 import type { DocumentsViewMode } from "~/composables/useDocumentsViewPreferences";
-import type { FetchErrorLike } from "~/utils/fetch-error";
 
 const props = defineProps<{
   uri: string;
@@ -225,16 +224,11 @@ const bulkMenuItems = computed(() => [
 // --- Export ----------------------------------------------------------------
 
 const toast = useToast();
-const exporting = ref(false);
 
 /** Everything the current filter matches (not just this page), as a file. */
-async function exportDocuments(format: "json" | "csv") {
-  if (exporting.value) return;
-
-  exporting.value = true;
-
-  try {
-    const text = await $fetch<string>("/api/documents/export", {
+const { pending: exporting, run: exportDocuments } = useApiMutation(
+  (format: "json" | "csv") =>
+    $fetch<string>("/api/documents/export", {
       method: "POST",
       responseType: "text",
       body: {
@@ -246,25 +240,19 @@ async function exportDocuments(format: "json" | "csv") {
         sort: effectiveSort.value || undefined,
         format,
       } satisfies ExportDocumentsRequest,
-    });
-
-    downloadTextFile(text, `${props.collection}.${format}`, format);
-    toast.add({
-      title: `Exported ${props.collection}.${format}`,
-      icon: "i-lucide-download",
-      color: "success",
-    });
-  } catch (error) {
-    toast.add({
-      title: "Could not export the documents",
-      description: fetchErrorMessage(error as FetchErrorLike),
-      icon: "i-lucide-file-x",
-      color: "error",
-    });
-  } finally {
-    exporting.value = false;
-  }
-}
+    }),
+  {
+    toastErrorTitle: "Could not export the documents",
+    onSuccess: (text, format) => {
+      downloadTextFile(text, `${props.collection}.${format}`, format);
+      toast.add({
+        title: `Exported ${props.collection}.${format}`,
+        icon: "i-lucide-download",
+        color: "success",
+      });
+    },
+  },
+);
 
 const exportMenuItems = [
   {
