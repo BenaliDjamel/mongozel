@@ -206,7 +206,7 @@ function isSelected(db: string, collection: string): boolean {
 
         <ul class="space-y-0.5">
           <SidebarFavoriteQueryRow v-for="favorite in favoriteQueryEntries" :key="favorite.id"
-            :favorite="favorite" @run="runFavoriteQuery(favorite)" />
+            :favorite="favorite" @run="runFavoriteQuery" />
         </ul>
       </section>
 
