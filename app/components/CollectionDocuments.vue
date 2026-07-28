@@ -12,8 +12,6 @@ const props = defineProps<{
   collection: string;
 }>();
 
-const PAGE_SIZES = [25, 100, 500];
-
 const { pageSize, view } = useDocumentsViewPreferences();
 const page = ref(1);
 
@@ -328,7 +326,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
         <p v-if="data.documents.length" class="text-sm text-muted">
           {{ formatNumber(rangeStart) }}–{{ formatNumber(rangeEnd) }} of {{ formatNumber(data.total) }}
         </p>
-        <USelect v-model="pageSize" :items="PAGE_SIZES" size="sm" color="neutral" variant="subtle"
+        <USelect v-model="pageSize" :items="DOCUMENTS_PAGE_SIZES" size="sm" color="neutral" variant="subtle"
           aria-label="Documents per page" title="Documents per page" class="w-20" />
         <UButton icon="i-lucide-refresh-cw" size="sm" color="neutral" variant="subtle" aria-label="Refresh"
           title="Reload from the database" @click="refresh()" />
