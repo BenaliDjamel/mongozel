@@ -8,7 +8,8 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check": "nuxt typecheck && vitest run && node scripts/check-boundaries.mjs"
   },
   "dependencies": {
     "@nuxt/ui": "^4.9.0",
