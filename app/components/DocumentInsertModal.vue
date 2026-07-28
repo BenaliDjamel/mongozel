@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { InsertDocumentRequest } from "#shared/types/database";
 import type { QueryField } from "~/utils/query-shortcuts";
 
 // One dialog for both ways a document is authored: from scratch (no source)
@@ -10,9 +9,6 @@ const props = defineProps<{
   sourceDocument?: Record<string, unknown>;
   /** Known fields of the collection: autocomplete, and the insert skeleton. */
   fields: QueryField[];
-  uri: string;
-  db: string;
-  collection: string;
 }>();
 
 const open = defineModel<boolean>("open", { required: true });
@@ -77,21 +73,14 @@ const canSave = computed(() => !!normalizedDocument.value);
 
 // Failures — parse errors, duplicate keys, ... — fill saveError and are
 // shown in place; the modal stays open.
+const documentsApi = useDocumentsApi();
+
 const {
   pending: saving,
   errorMessage: saveError,
   run: runInsert,
 } = useApiMutation(
-  (documentText: string) =>
-    $fetch("/api/documents/insert", {
-      method: "POST",
-      body: {
-        uri: props.uri,
-        db: props.db,
-        collection: props.collection,
-        document: documentText,
-      } satisfies InsertDocumentRequest,
-    }),
+  (documentText: string) => documentsApi.insertDocument(documentText),
   {
     onSuccess: ({ insertedId }) => {
       open.value = false;

@@ -351,23 +351,22 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 
       <ul v-else class="space-y-3">
         <li v-for="(document, index) in data.documents" :key="documentKey(document, index)">
-          <DocumentCard :document="document" :view="view" :fields="queryFields" :uri="uri" :db="db"
-            :collection="collection" @clone="openInsertModal(document)" @delete="documentToDelete = document"
+          <DocumentCard :document="document" :view="view" :fields="queryFields"
+            @clone="openInsertModal(document)" @delete="documentToDelete = document"
             @updated="refresh()" @add-to-query="addFieldToQuery" />
         </li>
       </ul>
 
       <DocumentInsertModal v-model:open="insertModalOpen" :source-document="insertModalState?.source"
-        :fields="queryFields" :uri="uri" :db="db" :collection="collection" @saved="refresh()" />
+        :fields="queryFields" @saved="refresh()" />
 
-      <DocumentDeleteModal v-model:open="deleteModalOpen" :document="documentToDelete" :uri="uri" :db="db"
-        :collection="collection" @changed="refresh()" />
+      <DocumentDeleteModal v-model:open="deleteModalOpen" :document="documentToDelete" @changed="refresh()" />
 
       <DocumentsBulkUpdateModal v-model:open="bulkUpdateOpen" :filter="activeFilter" :matched-total="data.total"
-        :fields="queryFields" :uri="uri" :db="db" :collection="collection" @changed="refresh()" />
+        :fields="queryFields" @changed="refresh()" />
 
       <DocumentsBulkDeleteModal v-model:open="bulkDeleteOpen" :filter="activeFilter" :matched-total="data.total"
-        :uri="uri" :db="db" :collection="collection" @changed="refresh()" />
+        @changed="refresh()" />
     </template>
   </div>
 </template>

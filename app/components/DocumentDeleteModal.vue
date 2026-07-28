@@ -1,15 +1,7 @@
 <script setup lang="ts">
-import type {
-  DeleteDocumentRequest,
-  InsertDocumentRequest,
-} from "#shared/types/database";
-
 const props = defineProps<{
   /** Document about to be deleted, in relaxed EJSON form. */
   document?: Record<string, unknown>;
-  uri: string;
-  db: string;
-  collection: string;
 }>();
 
 const open = defineModel<boolean>("open", { required: true });
@@ -32,6 +24,11 @@ watch(open, (isOpen) => {
   if (isOpen) deleteError.value = undefined;
 });
 
+/** Collection name, shown in the dialog copy. */
+const { collection } = useCollectionContext();
+
+const documentsApi = useDocumentsApi();
+
 // The document is passed through the run, not read from props inside the
 // callbacks: the undo closure must survive the modal moving on.
 const {
@@ -40,15 +37,7 @@ const {
   run: runDelete,
 } = useApiMutation(
   (document: Record<string, unknown>) =>
-    $fetch("/api/documents/delete", {
-      method: "POST",
-      body: {
-        uri: props.uri,
-        db: props.db,
-        collection: props.collection,
-        id: document._id,
-      } satisfies DeleteDocumentRequest,
-    }),
+    documentsApi.deleteDocument(document._id),
   {
     onSuccess: (_result, document) => {
       open.value = false;
@@ -82,15 +71,7 @@ function confirmDelete() {
  * undo restores it exactly as the client last saw it. */
 const { run: restoreDocument } = useApiMutation(
   (document: Record<string, unknown>) =>
-    $fetch("/api/documents/insert", {
-      method: "POST",
-      body: {
-        uri: props.uri,
-        db: props.db,
-        collection: props.collection,
-        document: documentToShellText(document),
-      } satisfies InsertDocumentRequest,
-    }),
+    documentsApi.insertDocument(documentToShellText(document)),
   {
     toastErrorTitle: "Could not restore the document",
     onSuccess: () => {

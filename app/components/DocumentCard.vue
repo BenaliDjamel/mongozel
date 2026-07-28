@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { ContextMenuItem } from "@nuxt/ui";
-import type { UpdateDocumentRequest } from "#shared/types/database";
 import type { QueryField } from "~/utils/query-shortcuts";
 
 const props = defineProps<{
@@ -9,9 +8,6 @@ const props = defineProps<{
   view: "list" | "json";
   /** Known fields of the collection; autocomplete in the JSON editor. */
   fields: QueryField[];
-  uri: string;
-  db: string;
-  collection: string;
 }>();
 
 const emit = defineEmits<{
@@ -128,6 +124,8 @@ const canUpdate = computed(() =>
     : session.dirty.value,
 );
 
+const documentsApi = useDocumentsApi();
+
 // Failures — immutable _id, duplicate keys, connection loss — fill
 // saveError and are shown in the card.
 const {
@@ -136,16 +134,7 @@ const {
   run: runUpdate,
 } = useApiMutation(
   (documentText: string) =>
-    $fetch("/api/documents/update", {
-      method: "POST",
-      body: {
-        uri: props.uri,
-        db: props.db,
-        collection: props.collection,
-        id: props.document._id,
-        document: documentText,
-      } satisfies UpdateDocumentRequest,
-    }),
+    documentsApi.updateDocument(props.document._id, documentText),
   {
     onSuccess: () => {
       session.end();

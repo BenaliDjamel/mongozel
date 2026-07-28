@@ -1,14 +1,9 @@
 <script setup lang="ts">
-import type { DeleteManyRequest } from "#shared/types/database";
-
 const props = defineProps<{
   /** Active shell-syntax filter; "" targets every document. */
   filter: string;
   /** How many documents the filter currently matches. */
   matchedTotal: number;
-  uri: string;
-  db: string;
-  collection: string;
 }>();
 
 const open = defineModel<boolean>("open", { required: true });
@@ -26,21 +21,17 @@ watch(open, (isOpen) => {
 
 // Failures — connection loss, permissions, ... — fill deleteError and are
 // shown in place; the modal stays open.
+/** Collection name, shown in the dialog copy. */
+const { collection } = useCollectionContext();
+
+const documentsApi = useDocumentsApi();
+
 const {
   pending: deleting,
   errorMessage: deleteError,
   run: deleteMatching,
 } = useApiMutation(
-  () =>
-    $fetch("/api/documents/delete-many", {
-      method: "POST",
-      body: {
-        uri: props.uri,
-        db: props.db,
-        collection: props.collection,
-        filter: props.filter || undefined,
-      } satisfies DeleteManyRequest,
-    }),
+  () => documentsApi.deleteMany(props.filter),
   {
     onSuccess: ({ deletedCount }) => {
       open.value = false;

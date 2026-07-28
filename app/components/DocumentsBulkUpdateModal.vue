@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { UpdateManyRequest } from "#shared/types/database";
 import type { QueryField } from "~/utils/query-shortcuts";
 
 const props = defineProps<{
@@ -9,9 +8,6 @@ const props = defineProps<{
   matchedTotal: number;
   /** Known fields of the collection; autocomplete inside the operators. */
   fields: QueryField[];
-  uri: string;
-  db: string;
-  collection: string;
 }>();
 
 const open = defineModel<boolean>("open", { required: true });
@@ -42,22 +38,17 @@ const canUpdate = computed(() => !!normalizedUpdate.value);
 
 // Failures — missing operators, bad field paths, connection loss — fill
 // updateError and are shown in place.
+/** Collection name, shown in the dialog copy. */
+const { collection } = useCollectionContext();
+
+const documentsApi = useDocumentsApi();
+
 const {
   pending: updating,
   errorMessage: updateError,
   run: runUpdateMatching,
 } = useApiMutation(
-  (update: string) =>
-    $fetch("/api/documents/update-many", {
-      method: "POST",
-      body: {
-        uri: props.uri,
-        db: props.db,
-        collection: props.collection,
-        filter: props.filter || undefined,
-        update,
-      } satisfies UpdateManyRequest,
-    }),
+  (update: string) => documentsApi.updateMany(props.filter, update),
   {
     onSuccess: ({ matchedCount, modifiedCount }) => {
       open.value = false;
