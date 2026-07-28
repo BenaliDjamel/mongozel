@@ -47,6 +47,11 @@ function resizeToContent() {
   const maxHeight = props.maxHeightPx ?? DEFAULT_MAX_HEIGHT_PX;
 
   element.style.height = "auto";
+
+  // A hidden editor (mounted inside a display:none subtree) measures 0 —
+  // keep the natural height instead of locking in a squashed box.
+  if (element.scrollHeight === 0) return;
+
   element.style.height = `${Math.min(element.scrollHeight, maxHeight)}px`;
 }
 
