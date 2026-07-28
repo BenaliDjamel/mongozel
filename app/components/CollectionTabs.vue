@@ -40,28 +40,17 @@ function tabindexFor(index: number): number {
   return index === reachableIndex ? 0 : -1;
 }
 
-// Template refs land here by index, so keyboard moves can focus their target.
-const tabElements = ref<(HTMLElement | undefined)[]>([]);
-
-onBeforeUpdate(() => {
-  tabElements.value = [];
+const { setTabElement, focusTab, handleTabKeydown } = useRovingTablist({
+  tabCount: () => props.tabs.length,
+  onSelect: selectTab,
+  onDelete: closeTab,
 });
-
-function setTabElement(index: number, element: unknown) {
-  tabElements.value[index] = (element as HTMLElement | null) ?? undefined;
-}
-
-async function focusTab(index: number) {
-  await nextTick();
-  tabElements.value[index]?.focus();
-}
 
 function selectTab(index: number) {
   const tab = props.tabs[index];
   if (!tab) return;
 
   emit("select", tab);
-  focusTab(index);
 }
 
 async function closeTab(index: number) {
@@ -80,39 +69,6 @@ async function closeTab(index: number) {
   }
 
   focusTab(Math.min(index, props.tabs.length - 1));
-}
-
-function handleTabKeydown(event: KeyboardEvent, index: number) {
-  const lastIndex = props.tabs.length - 1;
-  let targetIndex: number;
-
-  switch (event.key) {
-    case "ArrowRight":
-      targetIndex = index === lastIndex ? 0 : index + 1;
-      break;
-    case "ArrowLeft":
-      targetIndex = index === 0 ? lastIndex : index - 1;
-      break;
-    case "Home":
-      targetIndex = 0;
-      break;
-    case "End":
-      targetIndex = lastIndex;
-      break;
-    case "Delete":
-      event.preventDefault();
-      closeTab(index);
-      return;
-    case "Enter":
-    case " ":
-      targetIndex = index;
-      break;
-    default:
-      return;
-  }
-
-  event.preventDefault();
-  selectTab(targetIndex);
 }
 </script>
 

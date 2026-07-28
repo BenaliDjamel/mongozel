@@ -65,9 +65,10 @@ function toggleExpandAllDocuments() {
 }
 
 // Every collection starts fresh: the query state resets like the Reset
-// button's, plus no known fields and no expand-all regime.
+// button's, plus no known fields and no expand-all regime. The uri is part
+// of the key — two clusters can share a db/collection name.
 watch(
-  () => [props.db, props.collection],
+  () => [props.uri, props.db, props.collection],
   () => {
     resetQuery();
     knownFieldSamples.value = new Map();
@@ -165,12 +166,7 @@ watch(
 );
 
 const queryFields = computed<QueryField[]>(() =>
-  sortQueryFields(
-    [...knownFieldSamples.value.entries()].map(([path, sample]) => ({
-      path,
-      sample,
-    })),
-  ),
+  queryFieldsFromSamples(knownFieldSamples.value),
 );
 
 const rangeStart = computed(() => (page.value - 1) * pageSize.value + 1);
@@ -300,12 +296,7 @@ const deleteModalOpen = computed({
 
 /** Stable v-for key: the document's ObjectId when it has one. */
 function documentKey(document: Record<string, unknown>, index: number): string {
-  const id = document._id as { $oid?: string } | string | undefined;
-
-  if (typeof id === "object" && typeof id?.$oid === "string") return id.$oid;
-  if (id !== undefined) return JSON.stringify(id);
-
-  return String(rangeStart.value + index);
+  return documentIdentityKey(document, rangeStart.value + index);
 }
 </script>
 

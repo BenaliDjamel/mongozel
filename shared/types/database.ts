@@ -67,6 +67,25 @@ export interface ExportDocumentsRequest extends CollectionRequest {
   format: "json" | "csv";
 }
 
+/** One pipeline stage as the client sends it: operator plus value text. */
+export interface AggregationStageInput {
+  /** Stage operator name, e.g. "$match". */
+  operator: string;
+  /** Shell-syntax text of the operator's value. */
+  text: string;
+}
+
+export interface AggregatePreviewRequest extends CollectionRequest {
+  /** The enabled, parseable stages forming the pipeline prefix to preview. */
+  stages: AggregationStageInput[];
+  /** How many documents to sample; the server clamps it. */
+  sampleSize?: number;
+}
+
+export interface AggregatePreviewResult {
+  documents: Record<string, unknown>[];
+}
+
 export interface CollectionInfo {
   name: string;
   count: number;

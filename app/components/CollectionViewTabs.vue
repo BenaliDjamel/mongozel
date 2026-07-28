@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import type { CollectionView } from "~/composables/useCollectionView";
+
+// Documents / Aggregations switcher for one collection, wired as a full
+// ARIA tablist: roving tabindex, arrow keys with selection following focus.
+// Panels mount on first visit and then stay mounted, so query bar text and
+// pipeline drafts survive switching back and forth.
+const view = defineModel<CollectionView>({ required: true });
+
+const TABS: { value: CollectionView; label: string; icon: string }[] = [
+  { value: "documents", label: "Documents", icon: "i-lucide-file-text" },
+  { value: "aggregations", label: "Aggregations", icon: "i-lucide-workflow" },
+];
+
+/** Unique per instance, so ids never collide across connection pages. */
+const baseId = useId();
+
+function tabId(value: CollectionView): string {
+  return `${baseId}-tab-${value}`;
+}
+
+function panelId(value: CollectionView): string {
+  return `${baseId}-panel-${value}`;
+}
+
+const visitedViews = reactive(new Set<CollectionView>([view.value]));
+
+watch(view, (current) => visitedViews.add(current));
+
+const { setTabElement, handleTabKeydown } = useRovingTablist({
+  tabCount: () => TABS.length,
+  onSelect: selectTab,
+});
+
+function selectTab(index: number) {
+  const tab = TABS[index];
+  if (!tab) return;
+
+  view.value = tab.value;
+}
+</script>
+
+<template>
+  <div>
+    <div role="tablist" aria-label="Collection views" class="flex items-center border-b border-default">
+      <button v-for="(tab, index) in TABS" :id="tabId(tab.value)" :key="tab.value"
+        :ref="(element) => setTabElement(index, element)" type="button" role="tab"
+        :aria-selected="view === tab.value" :aria-controls="panelId(tab.value)"
+        :tabindex="view === tab.value ? 0 : -1" :class="[
+          'flex cursor-pointer items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
+          view === tab.value
+            ? 'border-primary text-highlighted'
+            : 'border-transparent text-muted hover:text-highlighted',
+        ]" @click="selectTab(index)" @keydown="handleTabKeydown($event, index)">
+        <UIcon :name="tab.icon" class="size-4" aria-hidden="true" />
+        {{ tab.label }}
+      </button>
+    </div>
+
+    <div v-for="tab in TABS" v-show="view === tab.value" :id="panelId(tab.value)" :key="tab.value" role="tabpanel"
+      :aria-labelledby="tabId(tab.value)" class="pt-6">
+      <slot v-if="visitedViews.has(tab.value)" :name="tab.value" />
+    </div>
+  </div>
+</template>

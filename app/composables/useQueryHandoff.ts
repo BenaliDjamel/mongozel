@@ -19,8 +19,15 @@ export function useQueryHandoff() {
     () => undefined,
   );
 
+  const collectionView = useCollectionView();
+
   function send(target: QueryHandoff) {
     handoff.value = target;
+
+    // A handoff targets the documents view by definition — the query bar
+    // lives there. Without this, a query picked while the aggregations view
+    // is showing would run invisibly (or sit pending) in the hidden panel.
+    collectionView.value = "documents";
   }
 
   /** The pending query for this collection, if any; taking it clears it. */

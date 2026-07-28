@@ -39,6 +39,8 @@ const { selectedDb, selectedCollection, selected, tabs, openTab, closeTab } =
 
 const { settings } = useSettings();
 
+const collectionView = useCollectionView();
+
 const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
   useResizablePanel({
     storageKey: "mongozel:sidebar-width",
@@ -110,8 +112,18 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
                 </UBadge>
               </div>
 
-              <CollectionDocuments :uri="connection.uri" :db="selected.db.name" :collection="selected.collection.name"
-                class="mt-6" />
+              <CollectionViewTabs v-model="collectionView" class="mt-6">
+                <template #documents>
+                  <CollectionDocuments :uri="connection.uri" :db="selected.db.name"
+                    :collection="selected.collection.name" />
+                </template>
+
+                <template #aggregations>
+                  <CollectionAggregations :uri="connection.uri" :db="selected.db.name"
+                    :collection="selected.collection.name" :document-count="selected.collection.count"
+                    :active="collectionView === 'aggregations'" />
+                </template>
+              </CollectionViewTabs>
             </template>
 
             <div v-else class="flex h-full items-center justify-center">

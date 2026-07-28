@@ -74,6 +74,24 @@ function collectChildFieldSamples(
   }
 }
 
+/**
+ * Stable list identity of a relaxed-EJSON document: its ObjectId when it has
+ * one, any other `_id` as JSON, else the caller's fallback (typically the
+ * list position). Keeps per-card state (tree expansion) from bleeding onto a
+ * different document reusing the same v-for slot.
+ */
+export function documentIdentityKey(
+  document: Record<string, unknown>,
+  fallback: string | number,
+): string {
+  const id = document._id as { $oid?: string } | string | undefined;
+
+  if (typeof id === "object" && typeof id?.$oid === "string") return id.$oid;
+  if (id !== undefined) return JSON.stringify(id);
+
+  return String(fallback);
+}
+
 /** Compass-like display for one relaxed-EJSON value. */
 export function displayEjsonValue(value: unknown): EjsonDisplay {
   if (value === null) return { text: "null", colorClass: styles.null };

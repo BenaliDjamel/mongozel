@@ -1,4 +1,4 @@
-import { bsonTypeOf } from "./ejson";
+import { bsonTypeOf, collectFieldSamples } from "./ejson";
 
 /** A queryable field of the collection: its path and a value seen there. */
 export interface QueryField {
@@ -99,6 +99,28 @@ function compareFieldPaths(
 
   // Same prefix: the parent object comes right before its fields.
   return a.length - b.length;
+}
+
+/** Field samples of a whole document batch, e.g. an aggregation preview. */
+export function collectDocumentsFieldSamples(
+  documents: Record<string, unknown>[],
+): Map<string, unknown> {
+  const samples = new Map<string, unknown>();
+
+  for (const document of documents) {
+    collectFieldSamples(document, "", samples);
+  }
+
+  return samples;
+}
+
+/** A samples map as picker-ordered fields — the shape the query bars consume. */
+export function queryFieldsFromSamples(
+  samples: Map<string, unknown>,
+): QueryField[] {
+  return sortQueryFields(
+    [...samples.entries()].map(([path, sample]) => ({ path, sample })),
+  );
 }
 
 interface ValueTemplate {
