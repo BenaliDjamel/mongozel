@@ -124,13 +124,11 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
 
               <CollectionViewTabs v-model="collectionView" class="mt-6">
                 <template #documents>
-                  <CollectionDocuments :uri="connection.uri" :db="selected.db.name"
-                    :collection="selected.collection.name" />
+                  <CollectionDocuments />
                 </template>
 
                 <template #aggregations>
-                  <CollectionAggregations :uri="connection.uri" :db="selected.db.name"
-                    :collection="selected.collection.name" :document-count="selected.collection.count"
+                  <CollectionAggregations :document-count="selected.collection.count"
                     :active="collectionView === 'aggregations'" />
                 </template>
               </CollectionViewTabs>

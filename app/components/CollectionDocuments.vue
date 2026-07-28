@@ -1,15 +1,10 @@
 <script setup lang="ts">
-import type {
-  ExportDocumentsRequest,
-  FindDocumentsRequest,
-} from "#shared/types/database";
+import type { FindDocumentsRequest } from "#shared/types/database";
 import type { DocumentsViewMode } from "~/composables/useDocumentsViewPreferences";
 
-const props = defineProps<{
-  uri: string;
-  db: string;
-  collection: string;
-}>();
+const { connectionId, uri, db, collection } = useCollectionContext();
+
+const documentsApi = useDocumentsApi();
 
 const { pageSize, view } = useDocumentsViewPreferences();
 const page = ref(1);
@@ -65,7 +60,7 @@ function toggleExpandAllDocuments() {
 // button's, plus no known fields and no expand-all regime. The uri is part
 // of the key — two clusters can share a db/collection name.
 watch(
-  () => [props.uri, props.db, props.collection],
+  [uri, db, collection],
   () => {
     resetQuery();
     knownFieldSamples.value = new Map();
@@ -89,9 +84,9 @@ const { handoff: queryHandoff, take: takeQueryHandoff } = useQueryHandoff();
 // (handoff change). Registered after the reset watcher, so a collection
 // switch resets first and the handed-over query lands on a clean slate.
 watch(
-  [() => props.db, () => props.collection, queryHandoff],
+  [db, collection, queryHandoff],
   () => {
-    const handedText = takeQueryHandoff(props.db, props.collection);
+    const handedText = takeQueryHandoff(db.value, collection.value);
 
     if (handedText === undefined) return;
 
@@ -123,25 +118,31 @@ function addFieldToQuery(path: string, value: unknown) {
 
 // One cache entry per collection page and filter: coming back to an already-
 // browsed key serves the in-memory payload cache instead of re-querying.
+// The connection is keyed by its id plus a hash of the uri (credentials or
+// options may change under the same id) — the raw uri may carry credentials
+// and must not sit in the payload cache.
 const cacheKey = computed(
   () =>
-    `documents:${props.uri}:${props.db}/${props.collection}?${activeFilter.value}|${activeProject.value}|${effectiveSort.value}#${page.value}x${pageSize.value}`,
+    `documents:${connectionId.value}:${fnv1aHash(uri.value).toString(16)}:${db.value}/${collection.value}?${activeFilter.value}|${activeProject.value}|${effectiveSort.value}#${page.value}x${pageSize.value}`,
 );
 
 // The body is reactive: paging, filtering or switching collections refetches.
 const { data, status, error, refresh } = await useFetch("/api/documents/find", {
   key: cacheKey,
   method: "POST",
-  body: computed<FindDocumentsRequest>(() => ({
-    uri: props.uri,
-    db: props.db,
-    collection: props.collection,
-    filter: activeFilter.value || undefined,
-    project: activeProject.value || undefined,
-    sort: effectiveSort.value || undefined,
-    skip: (page.value - 1) * pageSize.value,
-    limit: pageSize.value,
-  })),
+  body: computed<FindDocumentsRequest>(() =>
+    documentsApi.findDocumentsBody(
+      {
+        filter: activeFilter.value,
+        project: activeProject.value,
+        sort: effectiveSort.value,
+      },
+      {
+        skip: (page.value - 1) * pageSize.value,
+        limit: pageSize.value,
+      },
+    ),
+  ),
   server: false,
   default: () => ({ documents: [], total: 0 }),
   // The refresh button must reach the db; everything else may hit the cache.
@@ -228,25 +229,17 @@ const toast = useToast();
 /** Everything the current filter matches (not just this page), as a file. */
 const { pending: exporting, run: exportDocuments } = useApiMutation(
   (format: "json" | "csv") =>
-    $fetch<string>("/api/documents/export", {
-      method: "POST",
-      responseType: "text",
-      body: {
-        uri: props.uri,
-        db: props.db,
-        collection: props.collection,
-        filter: activeFilter.value || undefined,
-        project: activeProject.value || undefined,
-        sort: effectiveSort.value || undefined,
-        format,
-      } satisfies ExportDocumentsRequest,
+    documentsApi.exportDocuments(format, {
+      filter: activeFilter.value,
+      project: activeProject.value,
+      sort: effectiveSort.value,
     }),
   {
     toastErrorTitle: "Could not export the documents",
     onSuccess: (text, format) => {
-      downloadTextFile(text, `${props.collection}.${format}`, format);
+      downloadTextFile(text, `${collection.value}.${format}`, format);
       toast.add({
-        title: `Exported ${props.collection}.${format}`,
+        title: `Exported ${collection.value}.${format}`,
         icon: "i-lucide-download",
         color: "success",
       });
