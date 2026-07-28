@@ -1,4 +1,5 @@
-import { bsonTypeOf, collectFieldSamples } from "./ejson";
+import { bsonTypeOf } from "#shared/utils/ejson-introspect";
+import { collectFieldSamples } from "./ejson";
 
 /** A queryable field of the collection: its path and a value seen there. */
 export interface QueryField {

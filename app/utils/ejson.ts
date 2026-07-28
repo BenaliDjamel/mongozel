@@ -1,3 +1,5 @@
+import { bsonTypeOf } from "#shared/utils/ejson-introspect";
+
 /** What the document tree shows for one field value. */
 export interface EjsonDisplay {
   text: string;
@@ -14,17 +16,6 @@ const styles = {
   container: "italic text-dimmed",
   other: "text-toned",
 } as const;
-
-/**
- * Relaxed EJSON represents BSON scalars that JSON lacks as single-key,
- * "$"-prefixed wrapper objects, e.g. {$oid: "..."} or {$date: "..."}.
- * Returns that key ("$oid", ...), or undefined for a plain document.
- */
-export function bsonTypeOf(value: object): string | undefined {
-  const firstKey = Object.keys(value)[0];
-
-  return firstKey?.startsWith("$") ? firstKey : undefined;
-}
 
 /** Plain objects and arrays expand into child rows; everything else is a leaf. */
 export function isExpandableEjson(value: unknown): boolean {

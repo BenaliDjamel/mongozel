@@ -1,3 +1,8 @@
+import {
+  ejsonScalarText,
+  isEjsonWrapperDocument,
+} from "#shared/utils/ejson-introspect";
+
 /**
  * CSV for relaxed-EJSON documents: one column per leaf dot-path, columns in
  * first-seen order across all documents. Nested plain objects flatten into
@@ -50,9 +55,7 @@ function isPlainDocument(value: unknown): boolean {
     return false;
   }
 
-  const firstKey = Object.keys(value)[0];
-
-  return firstKey === undefined || !firstKey.startsWith("$");
+  return !isEjsonWrapperDocument(value);
 }
 
 function cellText(value: unknown): string {
@@ -66,14 +69,7 @@ function cellText(value: unknown): string {
       return String(value);
   }
 
-  if (typeof value === "object" && !Array.isArray(value)) {
-    const wrapper = value as Record<string, unknown>;
-
-    if (typeof wrapper.$oid === "string") return wrapper.$oid;
-    if (typeof wrapper.$date === "string") return wrapper.$date;
-  }
-
-  return JSON.stringify(value);
+  return ejsonScalarText(value) ?? JSON.stringify(value);
 }
 
 /** RFC 4180: quote when the cell holds a comma, quote or line break. */
