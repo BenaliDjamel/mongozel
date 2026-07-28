@@ -37,6 +37,16 @@ useHead({
 const { selectedDb, selectedCollection, selected, tabs, openTab, closeTab } =
   useCollectionTabs(() => databases.value);
 
+// The workspace subtree reads its target from this context instead of a
+// uri/db/collection prop chain. Components under it only render while a
+// connection and collection are selected, so the fallbacks never surface.
+provideCollectionContext({
+  connectionId: computed(() => connection.value?.id ?? ""),
+  uri: computed(() => connection.value?.uri ?? ""),
+  db: computed(() => selected.value?.db.name ?? ""),
+  collection: computed(() => selected.value?.collection.name ?? ""),
+});
+
 const { settings } = useSettings();
 
 const collectionView = useCollectionView();
