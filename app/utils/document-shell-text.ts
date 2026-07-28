@@ -1,7 +1,7 @@
 import { EJSON, ObjectId } from "bson";
 import { toJSString } from "mongodb-query-parser";
 import { documentSkeleton } from "./document-skeleton";
-import type { QueryField } from "./query-shortcuts";
+import type { QueryField } from "./query-fields";
 
 /** BSON values rendered as shell constructors (ObjectId('...'), ISODate('...')),
  * so the text round-trips through the same parser the server uses. */

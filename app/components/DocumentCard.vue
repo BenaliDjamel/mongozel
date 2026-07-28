@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ContextMenuItem } from "@nuxt/ui";
-import type { QueryField } from "~/utils/query-shortcuts";
+import type { QueryField } from "~/utils/query-fields";
 
 const props = defineProps<{
   /** One document in relaxed EJSON form ({$oid}, {$date}, ...). */

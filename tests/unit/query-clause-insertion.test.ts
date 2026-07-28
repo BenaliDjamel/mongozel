@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   insertQueryClause,
   insertQueryValueClause,
-  queryFieldTypeOf,
   type QueryClauseInsertion,
-} from "~/utils/query-shortcuts";
+} from "~/utils/query-clause-insertion";
+import { queryFieldTypeOf } from "~/utils/query-fields";
 
 function selectedText(insertion: QueryClauseInsertion): string {
   return insertion.query.slice(

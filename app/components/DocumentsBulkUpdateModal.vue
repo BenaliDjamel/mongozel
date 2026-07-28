@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { QueryField } from "~/utils/query-shortcuts";
+import type { QueryField } from "~/utils/query-fields";
 
 const props = defineProps<{
   /** Active shell-syntax filter; "" targets every document. */

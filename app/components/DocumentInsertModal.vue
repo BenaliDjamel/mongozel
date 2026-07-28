@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { QueryField } from "~/utils/query-shortcuts";
+import type { QueryField } from "~/utils/query-fields";
 
 // One dialog for both ways a document is authored: from scratch (no source)
 // or as an adjusted copy of an existing one. Either way the result is an
