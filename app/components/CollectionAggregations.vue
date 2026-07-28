@@ -4,14 +4,15 @@ import { AGGREGATION_SAMPLE_SIZE } from "#shared/utils/aggregation-stages";
 import type { PipelineStage, StagePreviewPlan } from "~/utils/aggregation";
 
 const props = defineProps<{
-  uri: string;
-  db: string;
-  collection: string;
   /** Listed collection count; 0 when unknown (MongoDB views report none). */
   documentCount: number;
   /** Whether this panel is the visible view; a hidden panel stops fetching. */
   active: boolean;
 }>();
+
+const { uri, db, collection } = useCollectionContext();
+
+const documentsApi = useDocumentsApi();
 
 const createPipelineStage = createPipelineStageFactory();
 
@@ -22,7 +23,7 @@ const stages = ref<PipelineStage[]>([createPipelineStage()]);
 // clusters can share a db/collection name, and a pipeline drafted against
 // one must not silently run against the other.
 watch(
-  () => [props.uri, props.db, props.collection],
+  [uri, db, collection],
   () => {
     stages.value = [createPipelineStage()];
   },
@@ -37,13 +38,10 @@ const previewPlans = computed<StagePreviewPlan[]>(() =>
 const previewRequests = computed<(AggregatePreviewRequest | undefined)[]>(() =>
   previewPlans.value.map((plan) =>
     plan.kind === "run"
-      ? {
-          uri: props.uri,
-          db: props.db,
-          collection: props.collection,
-          stages: plan.requestStages,
-          sampleSize: AGGREGATION_SAMPLE_SIZE,
-        }
+      ? documentsApi.aggregatePreviewBody(
+          plan.requestStages,
+          AGGREGATION_SAMPLE_SIZE,
+        )
       : undefined,
   ),
 );
@@ -52,13 +50,7 @@ const previewRequests = computed<(AggregatePreviewRequest | undefined)[]>(() =>
 
 const inputPreviewRequest = computed<AggregatePreviewRequest | undefined>(() =>
   props.active
-    ? {
-        uri: props.uri,
-        db: props.db,
-        collection: props.collection,
-        stages: [],
-        sampleSize: AGGREGATION_SAMPLE_SIZE,
-      }
+    ? documentsApi.aggregatePreviewBody([], AGGREGATION_SAMPLE_SIZE)
     : undefined,
 );
 

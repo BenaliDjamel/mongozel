@@ -1,7 +1,4 @@
-import type {
-  AggregatePreviewRequest,
-  AggregatePreviewResult,
-} from "#shared/types/database";
+import type { AggregatePreviewRequest } from "#shared/types/database";
 import type { FetchErrorLike } from "~/utils/fetch-error";
 
 export type AggregationPreviewStatus = "idle" | "pending" | "success" | "error";
@@ -46,16 +43,23 @@ export function useAggregationPreview(
   request: () => AggregatePreviewRequest | undefined,
   options: { debounceMs?: number } = {},
 ) {
+  const documentsApi = useDocumentsApi();
+
   const debounceMs = options.debounceMs ?? 0;
 
   const documents = ref<Record<string, unknown>[]>([]);
   const status = ref<AggregationPreviewStatus>("idle");
   const errorMessage = ref<string>();
 
+  // The uri may carry credentials: cache under its hash, never its text.
   const requestKey = computed(() => {
     const current = request();
 
-    return current === undefined ? undefined : JSON.stringify(current);
+    if (current === undefined) return undefined;
+
+    const { uri, ...rest } = current;
+
+    return JSON.stringify({ ...rest, connection: fnv1aHash(uri) });
   });
 
   let latestFetchId = 0;
@@ -98,26 +102,34 @@ export function useAggregationPreview(
         return;
       }
 
+      // Snapshotted while the watcher runs: the key no longer carries the
+      // body (it holds a uri hash), and by fetch time request() may already
+      // describe the next pipeline.
+      const body = request();
+
+      if (body === undefined) return;
+
       status.value = "pending";
-      debounceTimer = setTimeout(() => runPreview(key, fetchId), debounceMs);
+      debounceTimer = setTimeout(
+        () => runPreview(body, key, fetchId),
+        debounceMs,
+      );
     },
     { immediate: true },
   );
 
-  async function runPreview(key: string, fetchId: number) {
+  async function runPreview(
+    body: AggregatePreviewRequest,
+    key: string,
+    fetchId: number,
+  ) {
     const controller = new AbortController();
     inFlight = controller;
 
     try {
-      // The body is the snapshot that keyed this fetch, not a fresh read
-      // of request() — which may already describe the next pipeline.
-      const result = await $fetch<AggregatePreviewResult>(
-        "/api/documents/aggregate",
-        {
-          method: "POST",
-          body: JSON.parse(key) as AggregatePreviewRequest,
-          signal: controller.signal,
-        },
+      const result = await documentsApi.aggregatePreview(
+        body,
+        controller.signal,
       );
 
       if (fetchId !== latestFetchId) return;
