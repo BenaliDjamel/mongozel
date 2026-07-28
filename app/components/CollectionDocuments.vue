@@ -248,7 +248,7 @@ async function exportDocuments(format: "json" | "csv") {
         collection: props.collection,
         filter: activeFilter.value || undefined,
         project: activeProject.value || undefined,
-        sort: activeSort.value || undefined,
+        sort: effectiveSort.value || undefined,
         format,
       } satisfies ExportDocumentsRequest,
     });
