@@ -1,15 +1,9 @@
 <script setup lang="ts">
-import type { DeleteManyRequest } from "#shared/types/database";
-import type { FetchErrorLike } from "~/utils/fetch-error";
-
 const props = defineProps<{
   /** Active shell-syntax filter; "" targets every document. */
   filter: string;
   /** How many documents the filter currently matches. */
   matchedTotal: number;
-  uri: string;
-  db: string;
-  collection: string;
 }>();
 
 const open = defineModel<boolean>("open", { required: true });
@@ -21,44 +15,35 @@ const emit = defineEmits<{
 
 const toast = useToast();
 
-const deleteError = ref<string>();
-const deleting = ref(false);
-
 watch(open, (isOpen) => {
   if (isOpen) deleteError.value = undefined;
 });
 
-async function deleteMatching() {
-  if (deleting.value) return;
+/** Collection name, shown in the dialog copy. */
+const { collection } = useCollectionContext();
 
-  deleting.value = true;
-  deleteError.value = undefined;
+const documentsApi = useDocumentsApi();
 
-  try {
-    const { deletedCount } = await $fetch("/api/documents/delete-many", {
-      method: "POST",
-      body: {
-        uri: props.uri,
-        db: props.db,
-        collection: props.collection,
-        filter: props.filter || undefined,
-      } satisfies DeleteManyRequest,
-    });
-
-    open.value = false;
-    emit("changed");
-    toast.add({
-      title: `Deleted ${formatNumber(deletedCount)} ${deletedCount === 1 ? "document" : "documents"}`,
-      icon: "i-lucide-trash-2",
-      color: "warning",
-    });
-  } catch (error) {
-    // Connection loss, permissions, ... — shown in place, the modal stays.
-    deleteError.value = fetchErrorMessage(error as FetchErrorLike);
-  } finally {
-    deleting.value = false;
-  }
-}
+// Failures — connection loss, permissions, ... — fill deleteError and are
+// shown in place; the modal stays open.
+const {
+  pending: deleting,
+  errorMessage: deleteError,
+  run: deleteMatching,
+} = useApiMutation(
+  () => documentsApi.deleteMany(props.filter),
+  {
+    onSuccess: ({ deletedCount }) => {
+      open.value = false;
+      emit("changed");
+      toast.add({
+        title: `Deleted ${formatNumber(deletedCount)} ${deletedCount === 1 ? "document" : "documents"}`,
+        icon: "i-lucide-trash-2",
+        color: "warning",
+      });
+    },
+  },
+);
 
 function close() {
   open.value = false;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CommandPaletteGroup, CommandPaletteItem } from "@nuxt/ui";
-import type { QueryField, QueryFieldType } from "~/utils/query-shortcuts";
+import type { QueryField, QueryFieldType } from "~/utils/query-fields";
 
 // A searchable dropdown of the collection's fields, typed by their sample
 // values, so a query clause is one pick away instead of typed by hand.

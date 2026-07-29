@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { ContextMenuItem } from "@nuxt/ui";
-import type { UpdateDocumentRequest } from "#shared/types/database";
-import type { FetchErrorLike } from "~/utils/fetch-error";
-import type { QueryField } from "~/utils/query-shortcuts";
+import type { QueryField } from "~/utils/query-fields";
 
 const props = defineProps<{
   /** One document in relaxed EJSON form ({$oid}, {$date}, ...). */
@@ -10,9 +8,6 @@ const props = defineProps<{
   view: "list" | "json";
   /** Known fields of the collection; autocomplete in the JSON editor. */
   fields: QueryField[];
-  uri: string;
-  db: string;
-  collection: string;
 }>();
 
 const emit = defineEmits<{
@@ -78,9 +73,6 @@ const activeView = computed(() =>
 const jsonDraftText = ref("");
 const initialShellText = ref("");
 
-const saving = ref(false);
-const saveError = ref<string>();
-
 const fieldPaths = computed(() => props.fields.map((field) => field.path));
 
 function beginEditing() {
@@ -132,44 +124,41 @@ const canUpdate = computed(() =>
     : session.dirty.value,
 );
 
-async function saveUpdate() {
-  if (!canUpdate.value || saving.value) return;
+const documentsApi = useDocumentsApi();
+
+// Failures — immutable _id, duplicate keys, connection loss — fill
+// saveError and are shown in the card.
+const {
+  pending: saving,
+  errorMessage: saveError,
+  run: runUpdate,
+} = useApiMutation(
+  (documentText: string) =>
+    documentsApi.updateDocument(props.document._id, documentText),
+  {
+    onSuccess: () => {
+      session.end();
+      restoreFocusToEditButton();
+      emit("updated");
+      toast.add({
+        title: "Document updated",
+        description: `_id: ${displayEjsonValue(props.document._id).text}`,
+        icon: "i-lucide-check",
+        color: "success",
+      });
+    },
+  },
+);
+
+function saveUpdate() {
+  if (!canUpdate.value) return;
 
   const documentText =
     activeView.value === "json"
       ? normalizedJsonDraft.value!
       : documentToShellText(session.draft.value);
 
-  saving.value = true;
-  saveError.value = undefined;
-
-  try {
-    await $fetch("/api/documents/update", {
-      method: "POST",
-      body: {
-        uri: props.uri,
-        db: props.db,
-        collection: props.collection,
-        id: props.document._id,
-        document: documentText,
-      } satisfies UpdateDocumentRequest,
-    });
-
-    session.end();
-    restoreFocusToEditButton();
-    emit("updated");
-    toast.add({
-      title: "Document updated",
-      description: `_id: ${displayEjsonValue(props.document._id).text}`,
-      icon: "i-lucide-check",
-      color: "success",
-    });
-  } catch (error) {
-    // Immutable _id, duplicate keys, connection loss — shown in the card.
-    saveError.value = fetchErrorMessage(error as FetchErrorLike);
-  } finally {
-    saving.value = false;
-  }
+  runUpdate(documentText);
 }
 
 // --- Context menu --------------------------------------------------------

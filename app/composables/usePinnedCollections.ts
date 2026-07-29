@@ -1,4 +1,4 @@
-import type { DatabaseInfo } from "#shared/types/database";
+import type { DatabaseInfo } from "#shared/api/types";
 
 /** A collection the user pinned, addressed by database and collection name. */
 export interface PinnedCollection {

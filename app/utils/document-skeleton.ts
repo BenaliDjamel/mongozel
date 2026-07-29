@@ -1,6 +1,6 @@
 import { ObjectId, UUID } from "bson";
-import { queryFieldTypeOf } from "./query-shortcuts";
-import type { QueryField } from "./query-shortcuts";
+import { queryFieldTypeOf } from "./query-fields";
+import type { QueryField } from "./query-fields";
 
 interface SkeletonNode {
   /** Dot path of this field, used to look up its sample. */

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { DatabasesRequest } from "#shared/api/types";
+
 const route = useRoute();
 const { connections } = useConnections();
 
@@ -7,7 +9,8 @@ const connection = computed(() =>
 );
 
 // Cluster contents of the opened connection. Client-only: the URI lives in
-// localStorage, so the server render can't know it.
+// localStorage, so the server render can't know it. The empty-uri fallback
+// only exists before `immediate` allows the first fetch.
 const {
   data: databases,
   status: databasesStatus,
@@ -16,7 +19,9 @@ const {
 } = await useFetch("/api/databases", {
   key: `databases:${route.params.id}`,
   method: "POST",
-  body: computed(() => ({ uri: connection.value?.uri })),
+  body: computed(
+    () => ({ uri: connection.value?.uri ?? "" }) satisfies DatabasesRequest,
+  ),
   server: false,
   immediate: !!connection.value,
   default: () => [],
@@ -36,6 +41,16 @@ useHead({
 
 const { selectedDb, selectedCollection, selected, tabs, openTab, closeTab } =
   useCollectionTabs(() => databases.value);
+
+// The workspace subtree reads its target from this context instead of a
+// uri/db/collection prop chain. Components under it only render while a
+// connection and collection are selected, so the fallbacks never surface.
+provideCollectionContext({
+  connectionId: computed(() => connection.value?.id ?? ""),
+  uri: computed(() => connection.value?.uri ?? ""),
+  db: computed(() => selected.value?.db.name ?? ""),
+  collection: computed(() => selected.value?.collection.name ?? ""),
+});
 
 const { settings } = useSettings();
 
@@ -114,13 +129,11 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
 
               <CollectionViewTabs v-model="collectionView" class="mt-6">
                 <template #documents>
-                  <CollectionDocuments :uri="connection.uri" :db="selected.db.name"
-                    :collection="selected.collection.name" />
+                  <CollectionDocuments />
                 </template>
 
                 <template #aggregations>
-                  <CollectionAggregations :uri="connection.uri" :db="selected.db.name"
-                    :collection="selected.collection.name" :document-count="selected.collection.count"
+                  <CollectionAggregations :document-count="selected.collection.count"
                     :active="collectionView === 'aggregations'" />
                 </template>
               </CollectionViewTabs>

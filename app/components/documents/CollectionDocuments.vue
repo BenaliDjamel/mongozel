@@ -1,20 +1,12 @@
 <script setup lang="ts">
-import type {
-  ExportDocumentsRequest,
-  FindDocumentsRequest,
-} from "#shared/types/database";
-import type { FetchErrorLike } from "~/utils/fetch-error";
+import type { FindDocumentsRequest } from "#shared/api/types";
+import type { DocumentsViewMode } from "~/composables/useDocumentsViewPreferences";
 
-const props = defineProps<{
-  uri: string;
-  db: string;
-  collection: string;
-}>();
+const { connectionId, uri, db, collection } = useCollectionContext();
 
-const PAGE_SIZES = [25, 100, 500];
+const documentsApi = useDocumentsApi();
 
-// A preference, not per-collection state: shared across collections and tabs.
-const pageSize = useState<number>("documents-page-size", () => 25);
+const { pageSize, view } = useDocumentsViewPreferences();
 const page = ref(1);
 
 // A new size renumbers the pages, so the current index is meaningless.
@@ -68,7 +60,7 @@ function toggleExpandAllDocuments() {
 // button's, plus no known fields and no expand-all regime. The uri is part
 // of the key — two clusters can share a db/collection name.
 watch(
-  () => [props.uri, props.db, props.collection],
+  [uri, db, collection],
   () => {
     resetQuery();
     knownFieldSamples.value = new Map();
@@ -92,9 +84,9 @@ const { handoff: queryHandoff, take: takeQueryHandoff } = useQueryHandoff();
 // (handoff change). Registered after the reset watcher, so a collection
 // switch resets first and the handed-over query lands on a clean slate.
 watch(
-  [() => props.db, () => props.collection, queryHandoff],
+  [db, collection, queryHandoff],
   () => {
-    const handedText = takeQueryHandoff(props.db, props.collection);
+    const handedText = takeQueryHandoff(db.value, collection.value);
 
     if (handedText === undefined) return;
 
@@ -126,25 +118,31 @@ function addFieldToQuery(path: string, value: unknown) {
 
 // One cache entry per collection page and filter: coming back to an already-
 // browsed key serves the in-memory payload cache instead of re-querying.
+// The connection is keyed by its id plus a hash of the uri (credentials or
+// options may change under the same id) — the raw uri may carry credentials
+// and must not sit in the payload cache.
 const cacheKey = computed(
   () =>
-    `documents:${props.uri}:${props.db}/${props.collection}?${activeFilter.value}|${activeProject.value}|${effectiveSort.value}#${page.value}x${pageSize.value}`,
+    `documents:${connectionId.value}:${fnv1aHash(uri.value).toString(16)}:${db.value}/${collection.value}?${activeFilter.value}|${activeProject.value}|${effectiveSort.value}#${page.value}x${pageSize.value}`,
 );
 
 // The body is reactive: paging, filtering or switching collections refetches.
 const { data, status, error, refresh } = await useFetch("/api/documents/find", {
   key: cacheKey,
   method: "POST",
-  body: computed<FindDocumentsRequest>(() => ({
-    uri: props.uri,
-    db: props.db,
-    collection: props.collection,
-    filter: activeFilter.value || undefined,
-    project: activeProject.value || undefined,
-    sort: effectiveSort.value || undefined,
-    skip: (page.value - 1) * pageSize.value,
-    limit: pageSize.value,
-  })),
+  body: computed<FindDocumentsRequest>(() =>
+    documentsApi.findDocumentsBody(
+      {
+        filter: activeFilter.value,
+        project: activeProject.value,
+        sort: effectiveSort.value,
+      },
+      {
+        skip: (page.value - 1) * pageSize.value,
+        limit: pageSize.value,
+      },
+    ),
+  ),
   server: false,
   default: () => ({ documents: [], total: 0 }),
   // The refresh button must reach the db; everything else may hit the cache.
@@ -183,10 +181,7 @@ function nextPage() {
   if (hasNext.value) page.value += 1;
 }
 
-// Compass-style field list vs raw JSON; shared across collections and tabs.
-const view = useState<"list" | "json">("documents-view-mode", () => "list");
-
-function setView(mode: "list" | "json") {
+function setView(mode: DocumentsViewMode) {
   view.value = mode;
 }
 
@@ -230,46 +225,27 @@ const bulkMenuItems = computed(() => [
 // --- Export ----------------------------------------------------------------
 
 const toast = useToast();
-const exporting = ref(false);
 
 /** Everything the current filter matches (not just this page), as a file. */
-async function exportDocuments(format: "json" | "csv") {
-  if (exporting.value) return;
-
-  exporting.value = true;
-
-  try {
-    const text = await $fetch<string>("/api/documents/export", {
-      method: "POST",
-      responseType: "text",
-      body: {
-        uri: props.uri,
-        db: props.db,
-        collection: props.collection,
-        filter: activeFilter.value || undefined,
-        project: activeProject.value || undefined,
-        sort: activeSort.value || undefined,
-        format,
-      } satisfies ExportDocumentsRequest,
-    });
-
-    downloadTextFile(text, `${props.collection}.${format}`, format);
-    toast.add({
-      title: `Exported ${props.collection}.${format}`,
-      icon: "i-lucide-download",
-      color: "success",
-    });
-  } catch (error) {
-    toast.add({
-      title: "Could not export the documents",
-      description: fetchErrorMessage(error as FetchErrorLike),
-      icon: "i-lucide-file-x",
-      color: "error",
-    });
-  } finally {
-    exporting.value = false;
-  }
-}
+const { pending: exporting, run: exportDocuments } = useApiMutation(
+  (format: "json" | "csv") =>
+    documentsApi.exportDocuments(format, {
+      filter: activeFilter.value,
+      project: activeProject.value,
+      sort: effectiveSort.value,
+    }),
+  {
+    toastErrorTitle: "Could not export the documents",
+    onSuccess: (text, format) => {
+      downloadTextFile(text, `${collection.value}.${format}`, format);
+      toast.add({
+        title: `Exported ${collection.value}.${format}`,
+        icon: "i-lucide-download",
+        color: "success",
+      });
+    },
+  },
+);
 
 const exportMenuItems = [
   {
@@ -331,7 +307,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
         <p v-if="data.documents.length" class="text-sm text-muted">
           {{ formatNumber(rangeStart) }}–{{ formatNumber(rangeEnd) }} of {{ formatNumber(data.total) }}
         </p>
-        <USelect v-model="pageSize" :items="PAGE_SIZES" size="sm" color="neutral" variant="subtle"
+        <USelect v-model="pageSize" :items="DOCUMENTS_PAGE_SIZES" size="sm" color="neutral" variant="subtle"
           aria-label="Documents per page" title="Documents per page" class="w-20" />
         <UButton icon="i-lucide-refresh-cw" size="sm" color="neutral" variant="subtle" aria-label="Refresh"
           title="Reload from the database" @click="refresh()" />
@@ -368,23 +344,22 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 
       <ul v-else class="space-y-3">
         <li v-for="(document, index) in data.documents" :key="documentKey(document, index)">
-          <DocumentCard :document="document" :view="view" :fields="queryFields" :uri="uri" :db="db"
-            :collection="collection" @clone="openInsertModal(document)" @delete="documentToDelete = document"
+          <DocumentCard :document="document" :view="view" :fields="queryFields"
+            @clone="openInsertModal(document)" @delete="documentToDelete = document"
             @updated="refresh()" @add-to-query="addFieldToQuery" />
         </li>
       </ul>
 
       <DocumentInsertModal v-model:open="insertModalOpen" :source-document="insertModalState?.source"
-        :fields="queryFields" :uri="uri" :db="db" :collection="collection" @saved="refresh()" />
+        :fields="queryFields" @saved="refresh()" />
 
-      <DocumentDeleteModal v-model:open="deleteModalOpen" :document="documentToDelete" :uri="uri" :db="db"
-        :collection="collection" @changed="refresh()" />
+      <DocumentDeleteModal v-model:open="deleteModalOpen" :document="documentToDelete" @changed="refresh()" />
 
       <DocumentsBulkUpdateModal v-model:open="bulkUpdateOpen" :filter="activeFilter" :matched-total="data.total"
-        :fields="queryFields" :uri="uri" :db="db" :collection="collection" @changed="refresh()" />
+        :fields="queryFields" @changed="refresh()" />
 
       <DocumentsBulkDeleteModal v-model:open="bulkDeleteOpen" :filter="activeFilter" :matched-total="data.total"
-        :uri="uri" :db="db" :collection="collection" @changed="refresh()" />
+        @changed="refresh()" />
     </template>
   </div>
 </template>

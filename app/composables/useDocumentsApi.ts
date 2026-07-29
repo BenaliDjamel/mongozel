@@ -1,0 +1,170 @@
+import type {
+  AggregatePreviewRequest,
+  AggregatePreviewResult,
+  AggregationStageInput,
+  DeleteDocumentRequest,
+  DeleteManyRequest,
+  DeleteManyResult,
+  ExportDocumentsRequest,
+  FindDocumentsRequest,
+  InsertDocumentRequest,
+  InsertResult,
+  UpdateDocumentRequest,
+  UpdateManyRequest,
+  UpdateManyResult,
+} from "#shared/api/types";
+
+export interface FindQueryOptions {
+  /** Shell-syntax texts; "" means "not set" and is omitted from the wire. */
+  filter: string;
+  project: string;
+  sort: string;
+}
+
+/**
+ * The document endpoints for the current collection context. Every endpoint
+ * URL and request body lives here and only here — components express intent
+ * (insertDocument(text)), this layer owns the wire. Write methods refuse in
+ * read-only mode: one enforcement point behind the hidden affordances.
+ */
+export function useDocumentsApi() {
+  const { uri, db, collection } = useCollectionContext();
+  const { settings } = useSettings();
+
+  function target() {
+    return {
+      uri: uri.value,
+      db: db.value,
+      collection: collection.value,
+    };
+  }
+
+  function assertWritable() {
+    if (settings.value.readOnly) {
+      throw new Error("Read-only mode is on — turn it off in Settings to write.");
+    }
+  }
+
+  function findDocumentsBody(
+    query: FindQueryOptions,
+    page: { skip: number; limit: number },
+  ): FindDocumentsRequest {
+    return {
+      ...target(),
+      filter: query.filter || undefined,
+      project: query.project || undefined,
+      sort: query.sort || undefined,
+      skip: page.skip,
+      limit: page.limit,
+    };
+  }
+
+  async function insertDocument(documentText: string): Promise<InsertResult> {
+    assertWritable();
+
+    return await $fetch("/api/documents/insert", {
+      method: "POST",
+      body: {
+        ...target(),
+        document: documentText,
+      } satisfies InsertDocumentRequest,
+    });
+  }
+
+  async function updateDocument(id: unknown, documentText: string) {
+    assertWritable();
+
+    return await $fetch("/api/documents/update", {
+      method: "POST",
+      body: {
+        ...target(),
+        id,
+        document: documentText,
+      } satisfies UpdateDocumentRequest,
+    });
+  }
+
+  async function deleteDocument(id: unknown) {
+    assertWritable();
+
+    return await $fetch("/api/documents/delete", {
+      method: "POST",
+      body: { ...target(), id } satisfies DeleteDocumentRequest,
+    });
+  }
+
+  async function updateMany(
+    filter: string,
+    updateText: string,
+  ): Promise<UpdateManyResult> {
+    assertWritable();
+
+    return await $fetch("/api/documents/update-many", {
+      method: "POST",
+      body: {
+        ...target(),
+        filter: filter || undefined,
+        update: updateText,
+      } satisfies UpdateManyRequest,
+    });
+  }
+
+  async function deleteMany(filter: string): Promise<DeleteManyResult> {
+    assertWritable();
+
+    return await $fetch("/api/documents/delete-many", {
+      method: "POST",
+      body: {
+        ...target(),
+        filter: filter || undefined,
+      } satisfies DeleteManyRequest,
+    });
+  }
+
+  async function exportDocuments(
+    format: "json" | "csv",
+    query: FindQueryOptions,
+  ): Promise<string> {
+    return await $fetch<string>("/api/documents/export", {
+      method: "POST",
+      responseType: "text",
+      body: {
+        ...target(),
+        filter: query.filter || undefined,
+        project: query.project || undefined,
+        sort: query.sort || undefined,
+        format,
+      } satisfies ExportDocumentsRequest,
+    });
+  }
+
+  function aggregatePreviewBody(
+    stages: AggregationStageInput[],
+    sampleSize: number,
+  ): AggregatePreviewRequest {
+    return { ...target(), stages, sampleSize };
+  }
+
+  async function aggregatePreview(
+    body: AggregatePreviewRequest,
+    signal: AbortSignal,
+  ): Promise<AggregatePreviewResult> {
+    return await $fetch("/api/documents/aggregate", {
+      method: "POST",
+      body,
+      signal,
+    });
+  }
+
+  return {
+    findDocumentsBody,
+    insertDocument,
+    updateDocument,
+    deleteDocument,
+    updateMany,
+    deleteMany,
+    exportDocuments,
+    aggregatePreviewBody,
+    aggregatePreview,
+  };
+}

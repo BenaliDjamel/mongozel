@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import type { UpdateManyRequest } from "#shared/types/database";
-import type { FetchErrorLike } from "~/utils/fetch-error";
-import type { QueryField } from "~/utils/query-shortcuts";
+import type { QueryField } from "~/utils/query-fields";
 
 const props = defineProps<{
   /** Active shell-syntax filter; "" targets every document. */
@@ -10,9 +8,6 @@ const props = defineProps<{
   matchedTotal: number;
   /** Known fields of the collection; autocomplete inside the operators. */
   fields: QueryField[];
-  uri: string;
-  db: string;
-  collection: string;
 }>();
 
 const open = defineModel<boolean>("open", { required: true });
@@ -28,8 +23,6 @@ const toast = useToast();
 const UPDATE_SEED = "{\n  $set: {\n    \n  },\n}";
 
 const updateText = ref("");
-const updateError = ref<string>();
-const updating = ref(false);
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
@@ -43,42 +36,38 @@ const fieldPaths = computed(() => props.fields.map((field) => field.path));
 const normalizedUpdate = computed(() => normalizeQueryFilter(updateText.value));
 const canUpdate = computed(() => !!normalizedUpdate.value);
 
-async function updateMatching() {
+/** Collection name, shown in the dialog copy. */
+const { collection } = useCollectionContext();
+
+const documentsApi = useDocumentsApi();
+
+// Failures — missing operators, bad field paths, connection loss — fill
+// updateError and are shown in place.
+const {
+  pending: updating,
+  errorMessage: updateError,
+  run: runUpdateMatching,
+} = useApiMutation(
+  (update: string) => documentsApi.updateMany(props.filter, update),
+  {
+    onSuccess: ({ matchedCount, modifiedCount }) => {
+      open.value = false;
+      emit("changed");
+      toast.add({
+        title: `Updated ${formatNumber(modifiedCount)} of ${formatNumber(matchedCount)} matched`,
+        icon: "i-lucide-check",
+        color: "success",
+      });
+    },
+  },
+);
+
+function updateMatching() {
   const update = normalizedUpdate.value;
 
-  if (!update || updating.value) return;
+  if (!update) return;
 
-  updating.value = true;
-  updateError.value = undefined;
-
-  try {
-    const { matchedCount, modifiedCount } = await $fetch(
-      "/api/documents/update-many",
-      {
-        method: "POST",
-        body: {
-          uri: props.uri,
-          db: props.db,
-          collection: props.collection,
-          filter: props.filter || undefined,
-          update,
-        } satisfies UpdateManyRequest,
-      },
-    );
-
-    open.value = false;
-    emit("changed");
-    toast.add({
-      title: `Updated ${formatNumber(modifiedCount)} of ${formatNumber(matchedCount)} matched`,
-      icon: "i-lucide-check",
-      color: "success",
-    });
-  } catch (error) {
-    // Missing operators, bad field paths, connection loss — shown in place.
-    updateError.value = fetchErrorMessage(error as FetchErrorLike);
-  } finally {
-    updating.value = false;
-  }
+  runUpdateMatching(update);
 }
 
 function close() {

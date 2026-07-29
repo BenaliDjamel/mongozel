@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CollectionInfo, DatabaseInfo } from "#shared/types/database";
+import type { CollectionInfo, DatabaseInfo } from "#shared/api/types";
 import type { FavoriteQuery } from "~/composables/useFavoriteQueries";
 
 const props = defineProps<{
@@ -205,16 +205,8 @@ function isSelected(db: string, collection: string): boolean {
         <p class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-widest text-dimmed uppercase">My queries</p>
 
         <ul class="space-y-0.5">
-          <li v-for="favorite in favoriteQueryEntries" :key="favorite.id">
-            <button type="button"
-              :title="`Run ${favorite.name} on ${favorite.db}/${favorite.collection}`"
-              class="flex w-full cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2 pl-3 text-sm text-toned hover:bg-elevated/60 hover:text-highlighted"
-              @click="runFavoriteQuery(favorite)">
-              <UIcon name="i-lucide-bookmark" class="size-3.5 shrink-0 text-dimmed" />
-              <span class="min-w-0 flex-1 truncate text-left">{{ favorite.name }}</span>
-              <span class="max-w-24 shrink-0 truncate font-mono text-[10px] text-dimmed">{{ favorite.collection }}</span>
-            </button>
-          </li>
+          <SidebarFavoriteQueryRow v-for="favorite in favoriteQueryEntries" :key="favorite.id"
+            :favorite="favorite" @run="runFavoriteQuery" />
         </ul>
       </section>
 

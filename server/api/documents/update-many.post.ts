@@ -1,55 +1,38 @@
-import type { UpdateFilter, Document } from "mongodb";
-import type { UpdateManyResult } from "#shared/types/database";
+import type { Document, UpdateFilter } from "mongodb";
+import { updateManySchema } from "#shared/api/schemas/documents";
+import type { UpdateManyResult } from "#shared/api/types";
 
-// POST rather than GET: the connection string may carry credentials, which
-// must not end up in URLs (access logs, browser history).
-export default defineEventHandler(async (event): Promise<UpdateManyResult> => {
-  const body = await readBody(event).catch(() => null);
+export default defineMongoHandler({
+  schema: updateManySchema,
+  failure: "Could not update the documents.",
+  run: async ({ client, body }): Promise<UpdateManyResult> => {
+    const update = parseShellObjectOrBadRequest(body.update, "update document");
 
-  const { dbName, collectionName } = readCollectionTargetOrBadRequest(body);
+    // updateMany takes only atomic operators; a plain document here would be
+    // a replace-shaped mistake that MongoDB rejects with a cryptic error.
+    const operatorKeys = Object.keys(update);
 
-  const updateText = typeof body?.update === "string" ? body.update.trim() : "";
+    if (
+      operatorKeys.length === 0 ||
+      operatorKeys.some((key) => !key.startsWith("$"))
+    ) {
+      throw createError({
+        statusCode: 400,
+        statusMessage:
+          "The update must use atomic operators, e.g. { $set: { field: value } }.",
+      });
+    }
 
-  if (!updateText) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: "Body must include the `update` document.",
-    });
-  }
+    // Shell-syntax query string; empty means "all documents".
+    const filter = body.filter
+      ? parseShellObjectOrBadRequest(body.filter, "query filter")
+      : {};
 
-  const update = parseShellObjectOrBadRequest(updateText, "update document");
-
-  // updateMany takes only atomic operators; a plain document here would be
-  // a replace-shaped mistake that MongoDB rejects with a cryptic error.
-  const operatorKeys = Object.keys(update);
-
-  if (
-    operatorKeys.length === 0 ||
-    operatorKeys.some((key) => !key.startsWith("$"))
-  ) {
-    throw createError({
-      statusCode: 400,
-      statusMessage:
-        "The update must use atomic operators, e.g. { $set: { field: value } }.",
-    });
-  }
-
-  // Shell-syntax query string; empty means "all documents".
-  const filterText = typeof body?.filter === "string" ? body.filter.trim() : "";
-  const filter = filterText
-    ? parseShellObjectOrBadRequest(filterText, "query filter")
-    : {};
-
-  const client = await mongoClientFromBody(body);
-
-  try {
     const { matchedCount, modifiedCount } = await client
-      .db(dbName)
-      .collection(collectionName)
+      .db(body.db)
+      .collection(body.collection)
       .updateMany(filter, update as UpdateFilter<Document>);
 
     return { matchedCount, modifiedCount };
-  } catch (error) {
-    throw writeErrorToHttpError(error, "Could not update the documents.");
-  }
+  },
 });
