@@ -4,7 +4,6 @@ import type { SavedQuery } from "~/utils/saved-query";
 
 const props = defineProps<{
   connectionId: string;
-  connectionName: string;
   databases: DatabaseInfo[];
   selectedDb?: string;
   selectedCollection?: string;
@@ -148,30 +147,6 @@ function isSelected(db: string, collection: string): boolean {
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <div class="flex items-center gap-2.5 px-3 pt-3">
-      <span aria-hidden="true"
-        class="flex size-7 shrink-0 items-center justify-center rounded-lg border border-accented bg-elevated font-mono text-[10px] font-bold text-primary">
-        { }
-      </span>
-
-      <span class="flex min-w-0 flex-1 flex-col">
-        <span class="truncate text-sm font-semibold text-highlighted">{{ connectionName }}</span>
-        <span class="flex items-center gap-1.5 text-xs text-dimmed">
-          <span aria-hidden="true" class="size-1.5 rounded-full bg-success" />
-          connected
-        </span>
-      </span>
-
-      <!-- Filtering forces every database open, so the toggle pauses then. -->
-      <UButton :icon="allDatabasesCollapsed ? 'i-lucide-chevrons-up-down' : 'i-lucide-chevrons-down-up'" size="xs"
-        color="neutral" variant="ghost"
-        :aria-label="allDatabasesCollapsed ? 'Expand all databases' : 'Collapse all databases'"
-        :title="allDatabasesCollapsed ? 'Expand all databases' : 'Collapse all databases'"
-        :disabled="databases.length === 0 || !!normalizedFilter" @click="toggleAllDatabases" />
-      <UButton icon="i-lucide-refresh-cw" size="xs" color="neutral" variant="ghost" aria-label="Refresh databases"
-        title="Refresh databases" @click="emit('refresh')" />
-    </div>
-
     <UInput ref="filterInput" v-model="filterText" size="sm" icon="i-lucide-search" placeholder="Filter collections"
       aria-label="Filter collections" :ui="{ base: 'font-mono' }" class="mx-3 mt-2.5">
       <template #trailing>
@@ -206,32 +181,51 @@ function isSelected(db: string, collection: string): boolean {
         </ul>
       </section>
 
-      <ul class="space-y-0.5">
-        <li v-for="database in filteredDatabases" :key="database.name">
-          <button type="button" :title="database.name" :aria-expanded="isDatabaseOpen(database.name)"
-            class="mt-1.5 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-semibold text-highlighted hover:bg-elevated/60"
-            @click="toggleDatabase(database.name)">
-            <UIcon name="i-lucide-chevron-right"
-              :class="['size-3.5 shrink-0 text-dimmed transition-transform', isDatabaseOpen(database.name) && 'rotate-90']" />
-            <UIcon name="i-lucide-database" class="size-3.5 shrink-0 text-dimmed" />
-            <span class="truncate">{{ database.name }}</span>
-            <span aria-hidden="true" :class="['size-1.5 shrink-0 rounded-full', databaseColor(database.name)]" />
-            <span class="flex-1" />
-            <span class="rounded-full border border-default bg-elevated/60 px-1.5 py-px font-mono text-[10px] text-dimmed">
-              {{ database.collections.length }}
-            </span>
-          </button>
+      <section aria-label="Databases">
+        <!-- Section header of the tree below, so its two actions sit with what
+             they act on. Filtering forces every database open, so the collapse
+             toggle pauses then. -->
+        <div class="flex items-center gap-0.5 px-3 pt-2 pb-1">
+          <p class="text-[10px] font-bold tracking-widest text-dimmed uppercase">Databases</p>
 
-          <ul v-if="isDatabaseOpen(database.name)" class="space-y-0.5">
-            <SidebarCollectionRow v-for="collection in database.collections" :key="collection.name"
-              :db="database.name" :name="collection.name" :count="collection.count"
-              :active="isSelected(database.name, collection.name)"
-              :pinned="isPinned(database.name, collection.name)" indented :filter="normalizedFilter"
-              @select="emit('select', database.name, collection.name)"
-              @toggle-pin="togglePin(database.name, collection.name)" />
-          </ul>
-        </li>
-      </ul>
+          <span class="flex-1" />
+
+          <UButton :icon="allDatabasesCollapsed ? 'i-lucide-chevrons-up-down' : 'i-lucide-chevrons-down-up'"
+            size="xs" color="neutral" variant="ghost"
+            :aria-label="allDatabasesCollapsed ? 'Expand all databases' : 'Collapse all databases'"
+            :title="allDatabasesCollapsed ? 'Expand all databases' : 'Collapse all databases'"
+            :disabled="databases.length === 0 || !!normalizedFilter" @click="toggleAllDatabases" />
+          <UButton icon="i-lucide-refresh-cw" size="xs" color="neutral" variant="ghost"
+            aria-label="Refresh databases" title="Refresh databases" @click="emit('refresh')" />
+        </div>
+
+        <ul class="space-y-0.5">
+          <li v-for="database in filteredDatabases" :key="database.name">
+            <button type="button" :title="database.name" :aria-expanded="isDatabaseOpen(database.name)"
+              class="mt-1.5 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-semibold text-highlighted hover:bg-elevated/60"
+              @click="toggleDatabase(database.name)">
+              <UIcon name="i-lucide-chevron-right"
+                :class="['size-3.5 shrink-0 text-dimmed transition-transform', isDatabaseOpen(database.name) && 'rotate-90']" />
+              <UIcon name="i-lucide-database" class="size-3.5 shrink-0 text-dimmed" />
+              <span class="truncate">{{ database.name }}</span>
+              <span aria-hidden="true" :class="['size-1.5 shrink-0 rounded-full', databaseColor(database.name)]" />
+              <span class="flex-1" />
+              <span class="rounded-full border border-default bg-elevated/60 px-1.5 py-px font-mono text-[10px] text-dimmed">
+                {{ database.collections.length }}
+              </span>
+            </button>
+
+            <ul v-if="isDatabaseOpen(database.name)" class="space-y-0.5">
+              <SidebarCollectionRow v-for="collection in database.collections" :key="collection.name"
+                :db="database.name" :name="collection.name" :count="collection.count"
+                :active="isSelected(database.name, collection.name)"
+                :pinned="isPinned(database.name, collection.name)" indented :filter="normalizedFilter"
+                @select="emit('select', database.name, collection.name)"
+                @toggle-pin="togglePin(database.name, collection.name)" />
+            </ul>
+          </li>
+        </ul>
+      </section>
 
       <!-- role="status" announces the empty result to screen readers as the filter is typed. -->
       <div v-if="normalizedFilter && filteredDatabases.length === 0" role="status" class="px-3 py-6 text-center">
