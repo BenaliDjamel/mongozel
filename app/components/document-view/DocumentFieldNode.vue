@@ -37,6 +37,15 @@ const VALUE_PREVIEW_LENGTH = 120;
 
 const fullValueShown = ref(false);
 
+/** Expanded in full, a value stays within a few rows of the card and
+ * scrolls the rest — one long field cannot push the others off screen. */
+const EXPANDED_VALUE_CLASS =
+  "inline-block max-h-34 overflow-y-auto align-bottom";
+
+const expandedValueClass = computed(() =>
+  fullValueShown.value ? EXPANDED_VALUE_CLASS : undefined,
+);
+
 const valueIsTruncatable = computed(
   () => !expandable.value && display.value.text.length > VALUE_PREVIEW_LENGTH,
 );
@@ -375,9 +384,9 @@ const pendingInChildren = computed(() => {
              last character instead of floating at the card's right edge. -->
         <span :class="display.colorClass" class="min-w-0 break-all whitespace-pre-wrap"><button v-if="valueEditable"
             ref="valueButton" type="button" :title="`Edit ${name} value`"
-            :class="[EDIT_TRIGGER_CLASS, 'text-left break-all whitespace-pre-wrap']"
-            @click="startValueEdit">{{ valueText }}</button><template v-else>{{ valueText
-            }}</template><button v-if="valueIsTruncatable" type="button" :aria-expanded="fullValueShown"
+            :class="[EDIT_TRIGGER_CLASS, expandedValueClass, 'text-left break-all whitespace-pre-wrap']"
+            @click="startValueEdit">{{ valueText }}</button><span v-else :class="expandedValueClass">{{ valueText
+            }}</span><button v-if="valueIsTruncatable" type="button" :aria-expanded="fullValueShown"
             :aria-label="`${fullValueShown ? 'Show less of' : 'Show full'} ${name} value`"
             :title="fullValueShown ? 'Show less' : `Show all ${formatNumber(display.text.length)} characters`"
             class="ms-1.5 inline-flex h-4 items-center rounded-sm bg-elevated px-1.5 align-text-bottom text-dimmed transition-colors hover:bg-accented hover:text-highlighted"

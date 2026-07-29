@@ -1,8 +1,13 @@
 <script setup lang="ts">
-// One-line editor for a field name or shell-syntax value inside the
-// document tree. Enter commits, Escape cancels, Tab asks the caller to
-// commit and move on. The caller decides whether a commit is accepted —
-// while invalid, it simply keeps this editor mounted.
+// Editor for a field name or shell-syntax value inside the document tree.
+// Enter commits, Escape cancels, Tab asks the caller to commit and move on.
+// The caller decides whether a commit is accepted — while invalid, it simply
+// keeps this editor mounted.
+//
+// A textarea, not an input: a long value wraps over as many rows as it needs
+// instead of hiding itself in a single sideways-scrolling line. The draft is
+// still one logical line — Enter commits, and newlines inside a string arrive
+// escaped from the shell text.
 const props = withDefaults(
   defineProps<{
     ariaLabel: string;
@@ -44,7 +49,7 @@ onMounted(() => {
   input.value?.select();
 });
 
-/** Grows with the content like static text; capped so huge values scroll. */
+/** Grows with the content like static text, then wraps at the cap. */
 const width = computed(() => {
   const contentLength = Math.max(
     text.value.length,
@@ -54,6 +59,26 @@ const width = computed(() => {
 
   return `${Math.min(contentLength + 2, 80)}ch`;
 });
+
+/** Borders sit outside scrollHeight, and the box measures border-box. */
+const BORDER_HEIGHT_PX = 2;
+
+/** Matches the wrapped text row for row; past the CSS max height the
+ * textarea keeps its own scrollbar. */
+function fitHeightToContent() {
+  const element = input.value;
+
+  if (!element) return;
+
+  element.style.height = "auto";
+  element.style.height = `${element.scrollHeight + BORDER_HEIGHT_PX}px`;
+}
+
+// Post-flush: the width bound above is already on the element, so the
+// measured height reflects how the text actually wraps.
+watch(text, fitHeightToContent, { flush: "post" });
+
+onMounted(fitHeightToContent);
 
 function handleKeydown(event: KeyboardEvent) {
   if (event.key === "Enter") {
@@ -81,9 +106,9 @@ defineExpose({
 </script>
 
 <template>
-  <input ref="input" v-model="text" type="text" spellcheck="false" autocomplete="off" :aria-label="ariaLabel"
+  <textarea ref="input" v-model="text" rows="1" spellcheck="false" autocomplete="off" :aria-label="ariaLabel"
     :aria-invalid="invalid || undefined" :placeholder="placeholder" :title="title" :style="{ width }" :class="[
-      'h-5 rounded-sm border bg-default px-1 font-mono text-xs text-highlighted outline-none',
+      'min-h-5 max-h-34 max-w-full resize-none overflow-y-auto rounded-sm border bg-default px-1 py-px font-mono text-xs/4 text-highlighted outline-none',
       invalid
         ? 'border-error focus:ring-1 focus:ring-error'
         : 'border-accented focus:ring-1 focus:ring-primary',
