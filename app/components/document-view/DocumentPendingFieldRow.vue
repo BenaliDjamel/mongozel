@@ -39,7 +39,9 @@ const nameInvalid = computed(
     nameTaken.value || (commitAttempted.value && trimmedName.value === ""),
 );
 
-const parsedValue = computed(() => parseShellValue(valueText.value));
+const parsedValue = computed(() =>
+  parseShellValue(escapeShellNewlines(valueText.value)),
+);
 
 /** Live BSON type of the staged value; undefined while it does not parse. */
 const stagedTypeName = computed(() =>
@@ -94,10 +96,10 @@ function focusValue() {
         <span class="shrink-0 text-doc-key">:</span>
       </template>
 
-      <DocumentInlineEdit ref="valueEditor" v-model="valueText" :invalid="valueInvalid"
-        :ariaLabel="position.containerIsArray ? 'New item value' : 'New field value'"
-        title="Shell syntax: 'text', 42, true, ObjectId('…')" :autofocus="position.containerIsArray"
-        :commit-on-blur="false" @commit="commit" @cancel="cancel" @next="commit" />
+      <DocumentInlineEdit ref="valueEditor" v-model="valueText" :invalid="valueInvalid" multiline
+        :ariaLabel="position.containerIsArray ? 'New item value' : 'New field value'" :title="VALUE_EDITOR_HINT"
+        :autofocus="position.containerIsArray" :commit-on-blur="false" @commit="commit" @cancel="cancel"
+        @next="commit" />
 
       <DocumentTypeLabel :type-name="stagedTypeName" label="New value type" />
     </div>

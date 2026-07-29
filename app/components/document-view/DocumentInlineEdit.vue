@@ -14,6 +14,9 @@ const props = withDefaults(
     invalid?: boolean;
     placeholder?: string;
     title?: string;
+    /** Shift+Enter opens a new line. Values may legitimately span several;
+     * field names may not, so they leave this off. */
+    multiline?: boolean;
     /** Focus (and select) the input when it appears. */
     autofocus?: boolean;
     /** Losing focus commits; the new-field row opts out so moving between
@@ -24,6 +27,7 @@ const props = withDefaults(
     invalid: false,
     placeholder: undefined,
     title: undefined,
+    multiline: false,
     autofocus: true,
     commitOnBlur: true,
   },
@@ -49,10 +53,15 @@ onMounted(() => {
   input.value?.select();
 });
 
-/** Grows with the content like static text, then wraps at the cap. */
+/** The longest line sets the width, as static text would; capped so the rest
+ * wraps instead of running off the card. */
 const width = computed(() => {
+  const longestLineLength = text.value
+    .split("\n")
+    .reduce((longest, line) => Math.max(longest, line.length), 0);
+
   const contentLength = Math.max(
-    text.value.length,
+    longestLineLength,
     props.placeholder?.length ?? 0,
     2,
   );
@@ -82,6 +91,9 @@ onMounted(fitHeightToContent);
 
 function handleKeydown(event: KeyboardEvent) {
   if (event.key === "Enter") {
+    // The one keystroke that types instead of committing.
+    if (props.multiline && event.shiftKey) return;
+
     event.preventDefault();
     emit("commit");
   } else if (event.key === "Escape") {

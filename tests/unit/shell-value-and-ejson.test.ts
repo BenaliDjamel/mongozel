@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import { parseShellValueText } from "#shared/utils/shell-value-text";
-import { collectFieldSamples, documentIdentityKey } from "~/utils/ejson";
+import {
+  escapeShellNewlines,
+  unescapeShellNewlines,
+  valueToShellText,
+} from "~/utils/document-shell-text";
+import {
+  collectFieldSamples,
+  displayEjsonJsonLeaf,
+  displayEjsonValue,
+  documentIdentityKey,
+  LONG_VALUE_LENGTH,
+} from "~/utils/ejson";
+import { parseShellValue } from "~/utils/shell-value";
 
 /**
  * Characterization tests: these pin the behavior the modules have today,
@@ -313,5 +325,90 @@ describe("documentIdentityKey", () => {
     );
 
     expect(key).toBe('{"$date":"2024-01-01T00:00:00Z"}');
+  });
+});
+
+describe("shell newline escapes", () => {
+  it("shows an escaped newline as a real line break", () => {
+    expect(unescapeShellNewlines("'first\\nsecond'")).toBe("'first\nsecond'");
+  });
+
+  it("leaves a literal backslash-then-n escaped", () => {
+    expect(unescapeShellNewlines("'a\\\\nb'")).toBe("'a\\\\nb'");
+  });
+
+  it("keeps other escapes as they are", () => {
+    expect(unescapeShellNewlines("'a\\tb\\'c'")).toBe("'a\\tb\\'c'");
+  });
+
+  it("tolerates a trailing backslash", () => {
+    expect(unescapeShellNewlines("'a\\")).toBe("'a\\");
+  });
+
+  it("puts every line break back for the parser", () => {
+    expect(escapeShellNewlines("'first\nsecond\n'")).toBe(
+      "'first\\nsecond\\n'",
+    );
+  });
+
+  it("round-trips a multi-line string through the editor's text", () => {
+    const value = "first\nsecond\n\nfourth";
+
+    const draft = unescapeShellNewlines(valueToShellText(value));
+
+    expect(draft).toBe("'first\nsecond\n\nfourth'");
+    expect(parseShellValue(escapeShellNewlines(draft))).toEqual({ value });
+  });
+
+  it("round-trips a string holding a literal backslash-n", () => {
+    const value = "first\\nsecond";
+
+    const draft = unescapeShellNewlines(valueToShellText(value));
+
+    expect(parseShellValue(escapeShellNewlines(draft))).toEqual({ value });
+  });
+
+  it("accepts a line break typed into a draft", () => {
+    expect(parseShellValue(escapeShellNewlines("'typed\nhere'"))).toEqual({
+      value: "typed\nhere",
+    });
+  });
+});
+
+describe("string display colors", () => {
+  const longText = "x".repeat(LONG_VALUE_LENGTH);
+
+  it("paints a short string with the token color", () => {
+    expect(displayEjsonValue("hello").colorClass).toBe("text-doc-string");
+  });
+
+  it("tones a string past the long-value length down", () => {
+    expect(displayEjsonValue(longText).colorClass).toBe(
+      "text-doc-string-long",
+    );
+  });
+
+  it("counts the quotes, so the color and the truncation agree", () => {
+    // 119 characters — the quotes push the display text past the threshold.
+    const borderline = "x".repeat(LONG_VALUE_LENGTH - 1);
+
+    expect(displayEjsonValue(borderline).text.length).toBe(
+      LONG_VALUE_LENGTH + 1,
+    );
+    expect(displayEjsonValue(borderline).colorClass).toBe(
+      "text-doc-string-long",
+    );
+  });
+
+  it("applies the same rule in the JSON view", () => {
+    expect(displayEjsonJsonLeaf("hello").colorClass).toBe("text-doc-string");
+    expect(displayEjsonJsonLeaf(longText).colorClass).toBe(
+      "text-doc-string-long",
+    );
+  });
+
+  it("leaves non-string values on their own colors", () => {
+    expect(displayEjsonValue(42).colorClass).toBe("text-doc-number");
+    expect(displayEjsonValue(true).colorClass).toBe("text-doc-boolean");
   });
 });

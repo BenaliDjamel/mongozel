@@ -28,6 +28,46 @@ export function valueToShellText(value: unknown): string {
   return toJSString(bsonValue, 2) ?? "null";
 }
 
+/** What every value editor in the document tree accepts, for its tooltip. */
+export const VALUE_EDITOR_HINT =
+  "Shell syntax: 'text', 42, true, ObjectId('…') — Shift+Enter for a line break";
+
+/**
+ * Shell text with its `\n` escapes turned into real line breaks, so a
+ * multi-line string reads as its own lines in the editor instead of one
+ * unbroken run. A backslash consumes the character after it, which keeps a
+ * literal backslash-then-n (`\\n` in the text) out of the substitution.
+ */
+export function unescapeShellNewlines(shellText: string): string {
+  let readable = "";
+
+  for (let index = 0; index < shellText.length; index += 1) {
+    const character = shellText[index];
+
+    if (character !== "\\") {
+      readable += character;
+      continue;
+    }
+
+    const escaped = shellText[index + 1];
+
+    readable += escaped === "n" ? "\n" : `\\${escaped ?? ""}`;
+    index += 1;
+  }
+
+  return readable;
+}
+
+/**
+ * The inverse, applied before parsing an edited draft: a raw line break
+ * cannot appear inside a shell string literal, so every one of them — ours
+ * from {@link unescapeShellNewlines} and any the user typed — goes back to
+ * the `\n` escape the parser expects.
+ */
+export function escapeShellNewlines(draftText: string): string {
+  return draftText.replaceAll("\n", "\\n");
+}
+
 /** Seed for a blank insert: a fresh, visible _id first, then the
  * collection's known fields with empty values — only values left to set. */
 export function newDocumentText(fields: QueryField[]): string {

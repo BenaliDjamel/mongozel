@@ -10,12 +10,26 @@ export interface EjsonDisplay {
 const styles = {
   null: "text-dimmed",
   string: "text-doc-string",
+  stringLong: "text-doc-string-long",
   number: "text-doc-number",
   boolean: "text-doc-boolean",
   objectId: "text-doc-object-id",
   container: "italic text-dimmed",
   other: "text-toned",
 } as const;
+
+/**
+ * Where a displayed value stops being a token and starts being prose. Past
+ * it the field tree previews the value truncated, and a string switches to
+ * the calmer of the two string colors.
+ */
+export const LONG_VALUE_LENGTH = 120;
+
+/** Measured on the displayed text, quotes included, so the color and the
+ * truncation agree on which values are long. */
+function stringColorClass(text: string): string {
+  return text.length > LONG_VALUE_LENGTH ? styles.stringLong : styles.string;
+}
 
 /** Plain objects and arrays expand into child rows; everything else is a leaf. */
 export function isExpandableEjson(value: unknown): boolean {
@@ -88,8 +102,11 @@ export function displayEjsonValue(value: unknown): EjsonDisplay {
   if (value === null) return { text: "null", colorClass: styles.null };
 
   switch (typeof value) {
-    case "string":
-      return { text: `"${value}"`, colorClass: styles.string };
+    case "string": {
+      const text = `"${value}"`;
+
+      return { text, colorClass: stringColorClass(text) };
+    }
     case "number":
       return { text: String(value), colorClass: styles.number };
     case "boolean":
@@ -117,9 +134,12 @@ export function displayEjsonJsonLeaf(value: unknown): EjsonDisplay {
   if (value === null) return { text: "null", colorClass: styles.null };
 
   switch (typeof value) {
-    case "string":
+    case "string": {
       // JSON.stringify escapes quotes and control characters properly.
-      return { text: JSON.stringify(value), colorClass: styles.string };
+      const text = JSON.stringify(value);
+
+      return { text, colorClass: stringColorClass(text) };
+    }
     case "number":
       return { text: String(value), colorClass: styles.number };
     case "boolean":

@@ -32,9 +32,6 @@ const expandable = computed(() => isExpandableEjson(props.value));
 const valueIsArray = computed(() => Array.isArray(props.value));
 const display = computed(() => displayEjsonValue(props.value));
 
-/** Long scalar values collapse to this many characters, as in Compass. */
-const VALUE_PREVIEW_LENGTH = 120;
-
 const fullValueShown = ref(false);
 
 /** Expanded in full, a value stays within a few rows of the card and
@@ -47,7 +44,7 @@ const expandedValueClass = computed(() =>
 );
 
 const valueIsTruncatable = computed(
-  () => !expandable.value && display.value.text.length > VALUE_PREVIEW_LENGTH,
+  () => !expandable.value && display.value.text.length > LONG_VALUE_LENGTH,
 );
 
 const valueText = computed(() => {
@@ -55,7 +52,7 @@ const valueText = computed(() => {
     return display.value.text;
   }
 
-  const preview = display.value.text.slice(0, VALUE_PREVIEW_LENGTH);
+  const preview = display.value.text.slice(0, LONG_VALUE_LENGTH);
 
   // A truncated string keeps its closing quote, so it still reads as one.
   return display.value.text.startsWith('"') ? `${preview}…"` : `${preview}…`;
@@ -201,7 +198,9 @@ const valueEditing = ref(false);
 const valueDraft = ref("");
 
 const parsedValueDraft = computed(() =>
-  valueEditing.value ? parseShellValue(valueDraft.value) : undefined,
+  valueEditing.value
+    ? parseShellValue(escapeShellNewlines(valueDraft.value))
+    : undefined,
 );
 
 /**
@@ -229,7 +228,7 @@ function startValueEdit() {
   // Clicking a property in browse mode starts the edit session right away.
   if (!session.editing.value) session.begin();
 
-  valueDraft.value = valueToShellText(props.value);
+  valueDraft.value = unescapeShellNewlines(valueToShellText(props.value));
   valueEditing.value = true;
 }
 
@@ -414,9 +413,9 @@ const pendingInChildren = computed(() => {
 
         <span class="shrink-0 text-doc-key">:</span>
 
-        <DocumentInlineEdit v-if="valueEditing" v-model="valueDraft" :invalid="valueInvalid"
-          :ariaLabel="`Edit ${name} value`" title="Shell syntax: 'text', 42, true, ObjectId('…')" @commit="commitValue"
-          @cancel="cancelValueEdit" @next="commitValue" />
+        <DocumentInlineEdit v-if="valueEditing" v-model="valueDraft" :invalid="valueInvalid" multiline
+          :ariaLabel="`Edit ${name} value`" :title="VALUE_EDITOR_HINT" @commit="commitValue" @cancel="cancelValueEdit"
+          @next="commitValue" />
         <button v-else-if="valueEditable" ref="valueButton" type="button"
           :class="[display.colorClass, EDIT_TRIGGER_CLASS, 'min-w-0 text-left break-all whitespace-pre-wrap']"
           :title="`Edit ${name} value`" @click="startValueEdit">{{ valueText }}</button>

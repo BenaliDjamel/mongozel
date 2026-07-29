@@ -18,6 +18,10 @@
 @theme {
   --color-doc-key: #9cdcfe;
   --color-doc-string: #98c379;
+  /* A long string is prose, not a token: same green hue at 40% of the chroma
+     and a little lighter (9.97:1 on the card, against 8.25:1), so paragraphs
+     read without the halation full-strength green causes over many lines. */
+  --color-doc-string-long: #bcceb0;
   --color-doc-number: #d19a66;
   --color-doc-boolean: #c678dd;
   --color-doc-object-id: #e06c75;
