@@ -19,13 +19,13 @@ watch(open, (isOpen) => {
   if (isOpen) deleteError.value = undefined;
 });
 
-// Failures — connection loss, permissions, ... — fill deleteError and are
-// shown in place; the modal stays open.
 /** Collection name, shown in the dialog copy. */
 const { collection } = useCollectionContext();
 
 const documentsApi = useDocumentsApi();
 
+// Failures — connection loss, permissions, ... — fill deleteError and are
+// shown in place; the modal stays open.
 const {
   pending: deleting,
   errorMessage: deleteError,

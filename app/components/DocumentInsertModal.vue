@@ -71,10 +71,10 @@ function selectFirstSkeletonValue(textarea: HTMLTextAreaElement) {
 const normalizedDocument = computed(() => normalizeQueryFilter(text.value));
 const canSave = computed(() => !!normalizedDocument.value);
 
-// Failures — parse errors, duplicate keys, ... — fill saveError and are
-// shown in place; the modal stays open.
 const documentsApi = useDocumentsApi();
 
+// Failures — parse errors, duplicate keys, ... — fill saveError and are
+// shown in place; the modal stays open.
 const {
   pending: saving,
   errorMessage: saveError,

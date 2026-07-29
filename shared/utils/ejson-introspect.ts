@@ -5,18 +5,6 @@
 // "$"-prefix check in place.
 
 /**
- * One relaxed-EJSON value as it crosses the wire: JSON scalars and
- * containers only — BSON scalars are wrapper documents, not instances.
- */
-export type EjsonValue =
-  | null
-  | string
-  | number
-  | boolean
-  | EjsonValue[]
-  | { [key: string]: EjsonValue };
-
-/**
  * The wrapper key of a BSON-scalar wrapper object ("$oid", "$date", ...),
  * or undefined for a plain document.
  */

@@ -36,13 +36,13 @@ const fieldPaths = computed(() => props.fields.map((field) => field.path));
 const normalizedUpdate = computed(() => normalizeQueryFilter(updateText.value));
 const canUpdate = computed(() => !!normalizedUpdate.value);
 
-// Failures — missing operators, bad field paths, connection loss — fill
-// updateError and are shown in place.
 /** Collection name, shown in the dialog copy. */
 const { collection } = useCollectionContext();
 
 const documentsApi = useDocumentsApi();
 
+// Failures — missing operators, bad field paths, connection loss — fill
+// updateError and are shown in place.
 const {
   pending: updating,
   errorMessage: updateError,

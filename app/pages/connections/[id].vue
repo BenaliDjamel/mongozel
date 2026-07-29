@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { DatabasesRequest } from "#shared/types/database";
+
 const route = useRoute();
 const { connections } = useConnections();
 
@@ -7,7 +9,8 @@ const connection = computed(() =>
 );
 
 // Cluster contents of the opened connection. Client-only: the URI lives in
-// localStorage, so the server render can't know it.
+// localStorage, so the server render can't know it. The empty-uri fallback
+// only exists before `immediate` allows the first fetch.
 const {
   data: databases,
   status: databasesStatus,
@@ -16,7 +19,9 @@ const {
 } = await useFetch("/api/databases", {
   key: `databases:${route.params.id}`,
   method: "POST",
-  body: computed(() => ({ uri: connection.value?.uri })),
+  body: computed(
+    () => ({ uri: connection.value?.uri ?? "" }) satisfies DatabasesRequest,
+  ),
   server: false,
   immediate: !!connection.value,
   default: () => [],

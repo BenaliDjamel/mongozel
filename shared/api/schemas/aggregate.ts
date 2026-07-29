@@ -86,10 +86,6 @@ export const aggregatePreviewSchema = collectionRequestSchema.extend({
   /** A number is clamped to [1, max]; omitted means the shared default. */
   sampleSize: z
     .number()
-    .optional()
-    .transform((value) =>
-      value === undefined || !Number.isFinite(value)
-        ? AGGREGATION_SAMPLE_SIZE
-        : Math.min(SAMPLE_SIZE_MAX, Math.max(1, Math.trunc(value))),
-    ),
+    .default(AGGREGATION_SAMPLE_SIZE)
+    .transform((value) => Math.min(SAMPLE_SIZE_MAX, Math.max(1, Math.trunc(value)))),
 });

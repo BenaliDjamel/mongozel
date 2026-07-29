@@ -1,6 +1,5 @@
 import type { z } from "zod";
 import type { aggregatePreviewSchema, stageInputSchema } from "./schemas/aggregate";
-import type { collectionRequestSchema } from "./schemas/collection";
 import type { databasesRequestSchema } from "./schemas/databases";
 import type {
   deleteDocumentSchema,
@@ -14,8 +13,6 @@ import type {
 
 // Request types are what the CLIENT sends — z.input, before defaults and
 // transforms apply. The handlers see z.output; only the schemas know both.
-
-export type CollectionRequest = z.input<typeof collectionRequestSchema>;
 
 export type DatabasesRequest = z.input<typeof databasesRequestSchema>;
 
@@ -31,7 +28,8 @@ export type UpdateManyRequest = z.input<typeof updateManySchema>;
 
 export type DeleteManyRequest = z.input<typeof deleteManySchema>;
 
-/** Response is the raw file text, typed by the format. */
+// The export endpoint answers with raw file text — JSON or CSV per `format` —
+// so it has no response interface in the block below.
 export type ExportDocumentsRequest = z.input<typeof exportDocumentsSchema>;
 
 /** One pipeline stage as the client sends it: operator plus value text. */
