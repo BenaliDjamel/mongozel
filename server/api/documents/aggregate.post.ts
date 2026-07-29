@@ -28,13 +28,23 @@ export default defineMongoHandler({
       if (!event.node.res.writableEnded) abort.abort();
     });
 
-    const documents = await collection
-      .aggregate(pipeline, {
-        maxTimeMS: PREVIEW_TIMEOUT_MS,
-        allowDiskUse: true,
-        signal: abort.signal,
-      })
-      .toArray();
+    let documents: Document[];
+
+    try {
+      documents = await collection
+        .aggregate(pipeline, {
+          maxTimeMS: PREVIEW_TIMEOUT_MS,
+          allowDiskUse: true,
+          signal: abort.signal,
+        })
+        .toArray();
+    } catch (error) {
+      // The client is gone when the abort fires: answer nothing instead of
+      // classifying a cancelled preview as anyone's fault.
+      if (abort.signal.aborted) return { documents: [] };
+
+      throw error;
+    }
 
     return {
       // Relaxed EJSON keeps BSON types distinguishable on the client

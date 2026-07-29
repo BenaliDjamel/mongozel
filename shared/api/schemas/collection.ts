@@ -13,9 +13,16 @@ export const mongoUriSchema = z
     "Body must include a mongodb:// or mongodb+srv:// connection string as `uri`.",
   );
 
+// Control characters never appear in legitimate names, and letting them
+// through would carry them into response headers (the export filename).
+const namespaceNameSchema = z
+  .string()
+  .min(1, "Body must include `db` and `collection` names.")
+  .regex(/^[^\u0000-\u001f]+$/, "Names cannot contain control characters.");
+
 /** Base of every document endpoint: connection plus target collection. */
 export const collectionRequestSchema = z.object({
   uri: mongoUriSchema,
-  db: z.string().min(1, "Body must include `db` and `collection` names."),
-  collection: z.string().min(1, "Body must include `db` and `collection` names."),
+  db: namespaceNameSchema,
+  collection: namespaceNameSchema,
 });

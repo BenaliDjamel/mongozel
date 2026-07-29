@@ -1,6 +1,7 @@
 import type { H3Event } from "h3";
 import { isError } from "h3";
 import type { MongoClient } from "mongodb";
+import { MongoError } from "mongodb";
 import type { z, ZodError, ZodType } from "zod";
 
 interface MongoHandlerContext<Body> {
@@ -25,18 +26,18 @@ interface MongoHandlerOptions<Schema extends ZodType, Result> {
  * carry credentials, which must not end up in URLs (access logs, browser
  * history).
  */
-export function defineMongoHandler<
-  Schema extends ZodType & { safeParse: (input: unknown) => z.ZodSafeParseResult<z.output<Schema>> },
-  Result,
->(options: MongoHandlerOptions<Schema, Result>) {
+export function defineMongoHandler<Schema extends ZodType, Result>(
+  options: MongoHandlerOptions<Schema, Result>,
+) {
   return defineEventHandler(async (event): Promise<Result> => {
     const body = await readValidatedBody(event, (raw) => {
       const result = options.schema.safeParse(raw ?? {});
 
       if (!result.success) {
+        // h3 rewrites any thrown statusMessage to "Validation Error";
+        // only `message` survives to the client.
         throw createError({
           statusCode: 400,
-          statusMessage: "Invalid request body.",
           message: validationMessage(result.error),
         });
       }
@@ -51,6 +52,15 @@ export function defineMongoHandler<
     } catch (error) {
       // Handler-authored HTTP errors (404s, guards) pass through untouched.
       if (isError(error)) throw error;
+
+      // Only driver rejections are the request's fault. Anything else is a
+      // bug in the handler and must stay a logged 500, not a 400 wearing
+      // Node internals as its message.
+      const isDriverError =
+        error instanceof MongoError ||
+        !!(error as { name?: string }).name?.startsWith("Mongo");
+
+      if (!isDriverError) throw error;
 
       throw driverErrorToHttpError(error, {
         failure: options.failure,
