@@ -1,1 +1,89 @@
-Mongozel is a Mongodb Client
+# Mongozel
+
+MongoDB client for the web. Query your data directly from your browser. You can host it locally, or anywhere else, for you and your team.
+
+Built with Nuxt 4, Vue 3, Nuxt UI 4, and Tailwind CSS 4. Connections are stored in your browser and MongoDB is reached server-side, so it also works for databases that are only reachable from the host Mongozel runs on.
+
+## Installation & Usage
+
+### Install globally
+
+The easiest way to use Mongozel:
+
+```bash
+# Install globally
+npm install -g mongozel
+
+# Start the server (http://localhost:3000)
+mongozel
+
+# Start on a custom port
+mongozel --port 8080
+
+# Protect the instance behind a login page
+mongozel --password change-me
+```
+
+### Using the Docker image
+
+```bash
+docker run -d --name mongozel -p 3000:3000 \
+  --env MONGOZEL_PASSWORD=change-me \
+  ghcr.io/benalidjamel/mongozel
+```
+
+### Using docker compose
+
+```bash
+MONGOZEL_PASSWORD=change-me docker compose up -d --build
+```
+
+To also start a local MongoDB to play with, enable the `with-mongodb` profile and connect to `mongodb://mongodb:27017` from the UI (the driver runs inside the Mongozel container, so the compose service name resolves):
+
+```bash
+MONGOZEL_PASSWORD=change-me docker compose --profile with-mongodb up -d --build
+```
+
+## Configuration
+
+Everything is configured through environment variables (the CLI flags above are shortcuts for them):
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `MONGOZEL_PASSWORD` | *(empty)* | When set, the whole app sits behind a login page; sessions last 7 days. When empty, there is no authentication. |
+| `PORT` / `NITRO_PORT` | `3000` | Port the server listens on. |
+| `HOST` / `NITRO_HOST` | *(all interfaces)* | Address the server binds to. |
+
+## Security notes
+
+- **Set `MONGOZEL_PASSWORD` for anything beyond localhost.** Without it, anyone who can reach the port can proxy through Mongozel to any MongoDB the host can reach.
+- Terminate TLS in front of Mongozel (Caddy, nginx, Traefik) when exposing it beyond your machine — the login password and connection strings travel in request bodies.
+- Connection strings are kept in your browser's storage and sent in POST bodies only; the server stores nothing.
+- `GET /api/health` is unauthenticated and suits container health checks and reverse-proxy probes.
+- Changing `MONGOZEL_PASSWORD` invalidates all existing sessions.
+
+## Local development
+
+Requires Node.js 20+:
+
+```bash
+npm install
+npm run dev    # http://localhost:3000
+npm run check  # typecheck + unit tests + schema-boundary guard
+```
+
+## Releasing
+
+Releases are cut from the *Publish* GitHub Actions workflow (manual dispatch, pick a patch/minor/major bump). It runs the checks, bumps and tags the version, publishes `mongozel` to npm, and pushes the Docker image to GHCR as `:latest` and `:<version>`. It needs a repository secret `NPM_TOKEN` (npm automation token); GHCR authentication is built in.
+
+To dry-run the npm package locally:
+
+```bash
+npm run build
+npm run package:npm   # assembles dist-npm/
+cd dist-npm && npm pack --dry-run
+```
+
+## License
+
+MIT
