@@ -11,7 +11,7 @@ All three judge lenses ranked **Sealed Contract** first (8 / 8 / 8.5), for the s
 | Steal | Source | Where it lands |
 |---|---|---|
 | Characterization tests **before** any refactor (vitest, node env, `#shared` alias) for `withStoredBsonTypes`, `documentsToCsv`, `insertQueryClause`/`splitBeforeClosingBrace`, `parseShellValueText` | Domain Kernel | Phase 1 — flagged by all three judges as the single best risk-reduction idea |
-| `EjsonValue` union type as the one narrowing point for relaxed-EJSON payloads | Domain Kernel | Folded into `shared/utils/ejson-introspect.ts` (Phase 5) |
+| `EjsonValue` union type as the one narrowing point for relaxed-EJSON payloads | Domain Kernel | ~~Folded into `shared/utils/ejson-introspect.ts` (Phase 5)~~ Dropped in the final review — no consumer materialized; reintroduce it in the same commit as its first real consumer |
 | `createPipelineStageIds()` factory replacing the module-global `nextPipelineStageId` counter (`app/utils/aggregation.ts:21` — verified) | Domain Kernel | Phase 0 |
 | Stop `time.ts` mutating the global dayjs `en` locale at import time (verified at lines 9–25) | Domain Kernel | Phase 0 |
 | Rename the two same-named `isPlainDocument` helpers (`bson-types.ts` live-BSON check vs `csv.ts` wrapper check) | Domain Kernel | Phase 0 (rename) + Phase 5 (the csv copy is deleted outright) |
