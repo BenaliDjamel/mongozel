@@ -21,15 +21,18 @@ export function useSavedQueryHandoff() {
     () => undefined,
   );
 
-  const collectionView = useCollectionView();
+  const { setView } = useCollectionViews();
 
-  function send(query: SavedQuery) {
+  function send(connectionId: string, query: SavedQuery) {
     handoff.value = query;
 
     // Exactly one view replays each kind. Without this switch, an entry
-    // picked while the other view is showing would load invisibly (or sit
-    // pending) in the hidden panel.
-    collectionView.value = query.kind === "find" ? "documents" : "aggregations";
+    // picked while its collection sits on the other view would load
+    // invisibly (or sit pending) in the hidden panel.
+    setView(
+      { connectionId, db: query.db, collection: query.collection },
+      query.kind === "find" ? "documents" : "aggregations",
+    );
   }
 
   /** The pending filter for this collection, if any; taking it clears it. */

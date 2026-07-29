@@ -81,7 +81,7 @@ const savedQueryEntries = computed(() => {
 
 /** Queue the entry for the view that replays it, then navigate to it. */
 function runSavedQuery(query: SavedQuery) {
-  sendSavedQuery(query);
+  sendSavedQuery(props.connectionId, query);
   emit("select", query.db, query.collection);
 }
 
