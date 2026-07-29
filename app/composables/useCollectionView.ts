@@ -1,12 +1,44 @@
 export type CollectionView = "documents" | "aggregations";
 
+/** The collection a view selection belongs to. */
+export interface CollectionViewTarget {
+  connectionId: string;
+  db: string;
+  collection: string;
+}
+
+const DEFAULT_VIEW: CollectionView = "documents";
+
+function targetKey(target: CollectionViewTarget): string {
+  return `${target.connectionId}/${target.db}/${target.collection}`;
+}
+
 /**
- * Which view of the open collection is showing — Documents or Aggregations.
- * A view preference like the documents' list/json mode: shared app-wide via
- * useState rather than reset per collection, and owned here so every
- * consumer (the page's tabs, the sidebar's favorite handoff) agrees on one
- * key and default.
+ * Which view each open collection is showing — Documents or Aggregations.
+ * Kept per collection so opening another one starts on Documents instead of
+ * inheriting the previous collection's tab, and coming back restores what it
+ * was left on. The map is owned here so every consumer (the page's tabs, the
+ * sidebar's saved-query handoff) agrees on one key and default.
  */
-export function useCollectionView() {
-  return useState<CollectionView>("collection-view", () => "documents");
+export function useCollectionViews() {
+  const views = useState<Record<string, CollectionView>>(
+    "collection-views",
+    () => ({}),
+  );
+
+  /** One collection's selected view, writable and following a live target. */
+  function viewFor(target: MaybeRefOrGetter<CollectionViewTarget>) {
+    return computed<CollectionView>({
+      get: () => views.value[targetKey(toValue(target))] ?? DEFAULT_VIEW,
+      set: (view) => {
+        views.value[targetKey(toValue(target))] = view;
+      },
+    });
+  }
+
+  function setView(target: CollectionViewTarget, view: CollectionView) {
+    views.value[targetKey(target)] = view;
+  }
+
+  return { viewFor, setView };
 }

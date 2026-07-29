@@ -76,21 +76,21 @@ function runFind() {
   page.value = 1;
 }
 
-const { handoff: queryHandoff, take: takeQueryHandoff } = useQueryHandoff();
+const { handoff: savedQueryHandoff, takeFindQuery } = useSavedQueryHandoff();
 
-// A favorite picked in the sidebar's "My queries": load and run it as soon
+// A query picked in the sidebar's "My queries": load and run it as soon
 // as this component shows its collection — whether that tab was just
 // opened (mount), switched to (prop change), or is already active
 // (handoff change). Registered after the reset watcher, so a collection
 // switch resets first and the handed-over query lands on a clean slate.
 watch(
-  [db, collection, queryHandoff],
+  [db, collection, savedQueryHandoff],
   () => {
-    const handedText = takeQueryHandoff(db.value, collection.value);
+    const handed = takeFindQuery(db.value, collection.value);
 
-    if (handedText === undefined) return;
+    if (!handed) return;
 
-    queryText.value = handedText;
+    queryText.value = handed.text;
     runFind();
   },
   { immediate: true },
@@ -280,7 +280,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
   <div>
     <!-- Above the error alert so a rejected query can still be corrected. -->
     <CollectionQueryBar v-model="queryText" v-model:project="projectText" v-model:sort="sortText"
-      :fields="queryFields" :db="db" :collection="collection" class="mb-3" @find="runFind" @reset="resetQuery" />
+      :fields="queryFields" class="mb-3" @find="runFind" @reset="resetQuery" />
 
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-file-x" title="Could not load documents"
       :description="fetchErrorMessage(error)" />

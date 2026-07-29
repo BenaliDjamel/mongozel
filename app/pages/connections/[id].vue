@@ -54,7 +54,12 @@ provideCollectionContext({
 
 const { settings } = useSettings();
 
-const collectionView = useCollectionView();
+// Each open collection keeps its own Documents/Aggregations tab.
+const collectionView = useCollectionViews().viewFor(() => ({
+  connectionId: connection.value?.id ?? "",
+  db: selected.value?.db.name ?? "",
+  collection: selected.value?.collection.name ?? "",
+}));
 
 const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
   useResizablePanel({

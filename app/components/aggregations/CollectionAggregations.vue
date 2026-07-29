@@ -2,6 +2,7 @@
 import type { AggregatePreviewRequest } from "#shared/api/types";
 import { AGGREGATION_SAMPLE_SIZE } from "#shared/utils/aggregation-stages";
 import type { PipelineStage, StagePreviewPlan } from "~/utils/aggregation";
+import type { SavedAggregationStage } from "~/utils/saved-query";
 
 const props = defineProps<{
   /** Listed collection count; 0 when unknown (MongoDB views report none). */
@@ -27,6 +28,35 @@ watch(
   () => {
     stages.value = [createPipelineStage()];
   },
+);
+
+/** Replace the draft with a stored pipeline, every stage open for editing. */
+function loadSavedStages(savedStages: SavedAggregationStage[]) {
+  stages.value = savedStages.map((saved) => ({
+    ...createPipelineStage(),
+    operator: saved.operator,
+    text: saved.text,
+    enabled: saved.enabled,
+  }));
+}
+
+const { handoff: savedQueryHandoff, takeAggregation } = useSavedQueryHandoff();
+
+// A pipeline picked in the sidebar's "My queries": load it as soon as this
+// component shows its collection — whether this panel was just mounted, its
+// collection just switched, or it is already showing the target (handoff
+// change). Registered after the reset watcher, so a collection switch resets
+// first and the handed-over pipeline lands on a clean slate.
+watch(
+  [db, collection, savedQueryHandoff],
+  () => {
+    const handed = takeAggregation(db.value, collection.value);
+
+    if (!handed) return;
+
+    loadSavedStages(handed.stages);
+  },
+  { immediate: true },
 );
 
 /** What each stage's preview pane should do, index-aligned with `stages`. */
@@ -115,7 +145,14 @@ async function jumpToStage(index: number) {
 
 <template>
   <div ref="panelRoot" tabindex="-1" class="focus:outline-none">
-    <AggregationPipelineSummary v-if="stages.length" :stages="stages" class="mb-4" @select="jumpToStage" />
+    <div class="mb-4 flex flex-wrap items-start gap-3">
+      <AggregationPipelineSummary v-if="stages.length" :stages="stages" @select="jumpToStage" />
+
+      <!-- Saved pipelines live in localStorage, invisible to the server render. -->
+      <ClientOnly>
+        <SavedAggregations :stages="stages" class="ml-auto" @apply="loadSavedStages" />
+      </ClientOnly>
+    </div>
 
     <section class="rounded-lg border border-default">
       <button type="button" :aria-expanded="inputPreviewOpen" :aria-controls="inputPreviewId"
