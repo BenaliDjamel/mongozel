@@ -1,9 +1,13 @@
 import type { CollectionInfo, DatabaseInfo } from "#shared/api/types";
-
-export interface CollectionTab {
-  db: string;
-  collection: string;
-}
+import type { CollectionTab } from "~/utils/collection-tabs";
+import {
+  findTabIndex,
+  isSameTab,
+  tabAfterClose,
+  withPinToggled,
+  withoutTab,
+  withoutUnpinnedTabs,
+} from "~/utils/collection-tabs";
 
 export interface SelectedCollection {
   db: DatabaseInfo;
@@ -49,18 +53,16 @@ export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
     (current) => {
       if (!current) return;
 
-      const tab = { db: current.db.name, collection: current.collection.name };
+      const tab = {
+        db: current.db.name,
+        collection: current.collection.name,
+        pinned: false,
+      };
 
-      if (!tabs.value.some((candidate) => isSameTab(candidate, tab))) {
-        tabs.value.push(tab);
-      }
+      if (findTabIndex(tabs.value, tab) === -1) tabs.value.push(tab);
     },
     { immediate: true },
   );
-
-  function isSameTab(a: CollectionTab, b: CollectionTab): boolean {
-    return a.db === b.db && a.collection === b.collection;
-  }
 
   function isActive(tab: CollectionTab): boolean {
     return (
@@ -72,22 +74,38 @@ export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
     router.replace({ query: { db, collection } });
   }
 
+  function clearSelection() {
+    router.replace({ query: {} });
+  }
+
+  function activate(tab: CollectionTab | undefined) {
+    if (tab) openTab(tab.db, tab.collection);
+    else clearSelection();
+  }
+
+  function togglePin(tab: CollectionTab) {
+    tabs.value = withPinToggled(tabs.value, tab);
+  }
+
   function closeTab(tab: CollectionTab) {
-    const index = tabs.value.findIndex((candidate) =>
-      isSameTab(candidate, tab),
-    );
+    const index = findTabIndex(tabs.value, tab);
     if (index === -1) return;
 
     const wasActive = isActive(tab);
-    tabs.value.splice(index, 1);
+    tabs.value = withoutTab(tabs.value, tab);
 
-    if (!wasActive) return;
+    if (wasActive) activate(tabAfterClose(tabs.value, index));
+  }
 
-    // Activate the right-hand neighbor, else the left one, else nothing.
-    const next = tabs.value[index] ?? tabs.value[index - 1];
+  /** Closes every unpinned tab; pinned ones stay open. */
+  function closeAllTabs() {
+    const activeTab = tabs.value.find(isActive);
+    tabs.value = withoutUnpinnedTabs(tabs.value);
 
-    if (next) openTab(next.db, next.collection);
-    else router.replace({ query: {} });
+    const activeSurvived =
+      activeTab && tabs.value.some((tab) => isSameTab(tab, activeTab));
+
+    if (!activeSurvived) activate(tabs.value[0]);
   }
 
   return {
@@ -97,6 +115,8 @@ export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
     tabs,
     isActive,
     openTab,
+    togglePin,
     closeTab,
+    closeAllTabs,
   };
 }

@@ -39,8 +39,16 @@ useHead({
   ),
 });
 
-const { selectedDb, selectedCollection, selected, tabs, openTab, closeTab } =
-  useCollectionTabs(() => databases.value);
+const {
+  selectedDb,
+  selectedCollection,
+  selected,
+  tabs,
+  openTab,
+  togglePin,
+  closeTab,
+  closeAllTabs,
+} = useCollectionTabs(() => databases.value);
 
 // The workspace subtree reads its target from this context instead of a
 // uri/db/collection prop chain. Components under it only render while a
@@ -116,7 +124,8 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
 
         <div class="flex min-w-0 flex-1 flex-col">
           <CollectionTabs :tabs="tabs" :selected-db="selectedDb" :selected-collection="selectedCollection"
-            panel-id="collection-panel" @select="openTab($event.db, $event.collection)" @close="closeTab" />
+            panel-id="collection-panel" @select="openTab($event.db, $event.collection)" @toggle-pin="togglePin"
+            @close="closeTab" @close-all="closeAllTabs" />
 
           <!-- tabindex="-1": closing the last tab hands the panel focus. -->
           <main id="collection-panel" tabindex="-1" :role="tabs.length ? 'tabpanel' : undefined"

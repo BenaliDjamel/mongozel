@@ -5,12 +5,14 @@ export interface RovingTablistOptions {
   onSelect: (index: number) => void;
   /** Delete closes the tab, for tablists whose tabs are closable. */
   onDelete?: (index: number) => void;
+  /** P toggles the pin, for tablists whose tabs are pinnable. */
+  onTogglePin?: (index: number) => void;
 }
 
 /**
  * Roving-tabindex keyboard machinery shared by the app's tablists: element
  * registration by index, focus moves, and the ArrowLeft/ArrowRight (with
- * wrap-around), Home/End, Enter/Space — and optionally Delete — keydown
+ * wrap-around), Home/End, Enter/Space — and optionally Delete and P — keydown
  * protocol. Selection state stays with the caller; the caller decides each
  * tab's tabindex from it.
  */
@@ -53,6 +55,13 @@ export function useRovingTablist(options: RovingTablistOptions) {
 
         event.preventDefault();
         options.onDelete(index);
+        return;
+      case "p":
+      case "P":
+        if (!options.onTogglePin) return;
+
+        event.preventDefault();
+        options.onTogglePin(index);
         return;
       case "Enter":
       case " ":
