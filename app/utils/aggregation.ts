@@ -1,4 +1,4 @@
-import type { AggregationStageInput } from "#shared/types/database";
+import type { AggregationStageInput } from "#shared/api/types";
 import {
   AGGREGATION_STAGE_OPERATORS,
   isWriteStageOperator,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FindDocumentsRequest } from "#shared/types/database";
+import type { FindDocumentsRequest } from "#shared/api/types";
 import type { DocumentsViewMode } from "~/composables/useDocumentsViewPreferences";
 
 const { connectionId, uri, db, collection } = useCollectionContext();

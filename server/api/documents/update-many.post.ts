@@ -1,6 +1,6 @@
 import type { Document, UpdateFilter } from "mongodb";
 import { updateManySchema } from "#shared/api/schemas/documents";
-import type { UpdateManyResult } from "#shared/types/database";
+import type { UpdateManyResult } from "#shared/api/types";
 
 export default defineMongoHandler({
   schema: updateManySchema,

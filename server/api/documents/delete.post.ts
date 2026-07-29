@@ -1,5 +1,5 @@
 import { deleteDocumentSchema } from "#shared/api/schemas/documents";
-import type { DeleteResult } from "#shared/types/database";
+import type { DeleteResult } from "#shared/api/types";
 
 export default defineMongoHandler({
   schema: deleteDocumentSchema,

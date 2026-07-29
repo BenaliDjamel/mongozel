@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CollectionInfo, DatabaseInfo } from "#shared/types/database";
+import type { CollectionInfo, DatabaseInfo } from "#shared/api/types";
 import type { FavoriteQuery } from "~/composables/useFavoriteQueries";
 
 const props = defineProps<{

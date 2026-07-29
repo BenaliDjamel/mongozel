@@ -1,4 +1,4 @@
-import type { CollectionInfo, DatabaseInfo } from "#shared/types/database";
+import type { CollectionInfo, DatabaseInfo } from "#shared/api/types";
 
 export interface CollectionTab {
   db: string;

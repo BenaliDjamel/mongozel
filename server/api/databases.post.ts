@@ -1,5 +1,5 @@
 import { databasesRequestSchema } from "#shared/api/schemas/databases";
-import type { DatabaseInfo } from "#shared/types/database";
+import type { DatabaseInfo } from "#shared/api/types";
 
 /** MongoDB's own databases, not part of the user's data. */
 const SYSTEM_DBS = new Set(["admin", "local", "config"]);

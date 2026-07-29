@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AggregatePreviewRequest } from "#shared/types/database";
+import type { AggregatePreviewRequest } from "#shared/api/types";
 import { AGGREGATION_STAGE_OPERATORS } from "#shared/utils/aggregation-stages";
 import type { StagePreviewPlan } from "~/utils/aggregation";
 

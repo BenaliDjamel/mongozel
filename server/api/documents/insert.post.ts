@@ -1,5 +1,5 @@
 import { insertDocumentSchema } from "#shared/api/schemas/documents";
-import type { InsertResult } from "#shared/types/database";
+import type { InsertResult } from "#shared/api/types";
 
 export default defineMongoHandler({
   schema: insertDocumentSchema,

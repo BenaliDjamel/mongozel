@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AggregatePreviewRequest } from "#shared/types/database";
+import type { AggregatePreviewRequest } from "#shared/api/types";
 import { AGGREGATION_SAMPLE_SIZE } from "#shared/utils/aggregation-stages";
 import type { PipelineStage, StagePreviewPlan } from "~/utils/aggregation";
 

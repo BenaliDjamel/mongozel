@@ -18,7 +18,7 @@ Apply these to every change, unprompted — not only when asked:
 
 ## Architecture
 
-- The wire contract's single source of truth is the zod schemas in `shared/api/schemas/`. Request types are `z.input` of those schemas (exported from `shared/api/types.ts`, re-exported via `shared/types/database.ts`); handlers see `z.output`. When adding a request field, change the schema — never a hand-written interface.
+- The wire contract's single source of truth is the zod schemas in `shared/api/schemas/`. Request types are `z.input` of those schemas (exported from `shared/api/types.ts`, the one import path for contract types — `#shared/api/types`); handlers see `z.output`. When adding a request field, change the schema — never a hand-written interface.
 - `app/` may import contract *types* only. Value-importing zod or `shared/api/schemas` under `app/` fails `scripts/check-boundaries.mjs`. In request schemas, never use `.catch()` (it degrades `z.input` to `unknown`); express leniency as `.default()` plus a clamping `.transform()`.
 - New server endpoints go through `defineMongoHandler` (`server/utils/define-mongo-handler.ts`): schema validation before connecting, driver errors mapped by `server/utils/driver-error.ts`. Handler-authored `createError`s (404s, guards) pass through.
 - On the client, every endpoint URL and request body lives in `useDocumentsApi`; the target comes from `useCollectionContext` (provided by `pages/connections/[id].vue`), not props. Write methods refuse in read-only mode.

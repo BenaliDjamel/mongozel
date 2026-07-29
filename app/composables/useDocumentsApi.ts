@@ -12,7 +12,7 @@ import type {
   UpdateDocumentRequest,
   UpdateManyRequest,
   UpdateManyResult,
-} from "#shared/types/database";
+} from "#shared/api/types";
 
 export interface FindQueryOptions {
   /** Shell-syntax texts; "" means "not set" and is omitted from the wire. */

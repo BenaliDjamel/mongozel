@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DatabasesRequest } from "#shared/types/database";
+import type { DatabasesRequest } from "#shared/api/types";
 
 const route = useRoute();
 const { connections } = useConnections();

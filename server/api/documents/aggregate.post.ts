@@ -1,7 +1,7 @@
 import { EJSON } from "bson";
 import type { Document } from "mongodb";
 import { aggregatePreviewSchema } from "#shared/api/schemas/aggregate";
-import type { AggregatePreviewResult } from "#shared/types/database";
+import type { AggregatePreviewResult } from "#shared/api/types";
 
 // A preview must never hang the UI behind a runaway $group or $sort.
 const PREVIEW_TIMEOUT_MS = 10_000;

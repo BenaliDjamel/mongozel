@@ -1,5 +1,5 @@
 import { deleteManySchema } from "#shared/api/schemas/documents";
-import type { DeleteManyResult } from "#shared/types/database";
+import type { DeleteManyResult } from "#shared/api/types";
 
 export default defineMongoHandler({
   schema: deleteManySchema,

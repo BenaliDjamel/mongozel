@@ -1,6 +1,6 @@
 import { EJSON } from "bson";
 import { findDocumentsSchema } from "#shared/api/schemas/documents";
-import type { DocumentsPage } from "#shared/types/database";
+import type { DocumentsPage } from "#shared/api/types";
 
 export default defineMongoHandler({
   schema: findDocumentsSchema,

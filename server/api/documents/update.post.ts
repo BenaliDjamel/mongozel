@@ -1,5 +1,5 @@
 import { updateDocumentSchema } from "#shared/api/schemas/documents";
-import type { UpdateResult } from "#shared/types/database";
+import type { UpdateResult } from "#shared/api/types";
 
 export default defineMongoHandler({
   schema: updateDocumentSchema,

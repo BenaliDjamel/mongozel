@@ -1,4 +1,4 @@
-import type { AggregatePreviewRequest } from "#shared/types/database";
+import type { AggregatePreviewRequest } from "#shared/api/types";
 import type { FetchErrorLike } from "~/utils/fetch-error";
 
 export type AggregationPreviewStatus = "idle" | "pending" | "success" | "error";
