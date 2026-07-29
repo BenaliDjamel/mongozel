@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CollectionInfo, DatabaseInfo } from "#shared/api/types";
-import type { FavoriteQuery } from "~/composables/useFavoriteQueries";
+import type { SavedQuery } from "~/utils/saved-query";
 
 const props = defineProps<{
   connectionId: string;
@@ -57,36 +57,32 @@ watch(
   { immediate: true },
 );
 
-const { favorites: allFavoriteQueries } = useAllFavoriteQueries();
-const { send: sendQueryHandoff } = useQueryHandoff();
+const { savedQueries } = useAllSavedQueries();
+const { send: sendSavedQuery } = useSavedQueryHandoff();
 
 /**
- * Favorite queries whose collection exists in this cluster; ones saved on
+ * Saved queries whose collection exists in this cluster; ones saved on
  * another cluster stay hidden rather than leading nowhere. Hidden while
  * filtering, like the pinned rows.
  */
-const favoriteQueryEntries = computed(() => {
+const savedQueryEntries = computed(() => {
   if (normalizedFilter.value) return [];
 
-  return allFavoriteQueries.value.filter((favorite) =>
+  return savedQueries.value.filter((query) =>
     props.databases.some(
       (database) =>
-        database.name === favorite.db &&
+        database.name === query.db &&
         database.collections.some(
-          (collection) => collection.name === favorite.collection,
+          (collection) => collection.name === query.collection,
         ),
     ),
   );
 });
 
-/** Queue the query for the collection's bar, then navigate to it. */
-function runFavoriteQuery(favorite: FavoriteQuery) {
-  sendQueryHandoff({
-    db: favorite.db,
-    collection: favorite.collection,
-    text: favorite.text,
-  });
-  emit("select", favorite.db, favorite.collection);
+/** Queue the entry for the view that replays it, then navigate to it. */
+function runSavedQuery(query: SavedQuery) {
+  sendSavedQuery(query);
+  emit("select", query.db, query.collection);
 }
 
 /**
@@ -201,12 +197,12 @@ function isSelected(db: string, collection: string): boolean {
         </ul>
       </section>
 
-      <section v-if="favoriteQueryEntries.length > 0" aria-label="My queries">
+      <section v-if="savedQueryEntries.length > 0" aria-label="My queries">
         <p class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-widest text-dimmed uppercase">My queries</p>
 
         <ul class="space-y-0.5">
-          <SidebarFavoriteQueryRow v-for="favorite in favoriteQueryEntries" :key="favorite.id"
-            :favorite="favorite" @run="runFavoriteQuery" />
+          <SidebarSavedQueryRow v-for="query in savedQueryEntries" :key="query.id" :query="query"
+            @run="runSavedQuery" />
         </ul>
       </section>
 
