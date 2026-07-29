@@ -1,42 +1,13 @@
 <script setup lang="ts">
-import type { SavedConnection } from "~/composables/useConnections";
-
 useHead({
   title: "Mongozel — MongoDB client",
 });
 
-const { sortedConnections, save, touch, remove } = useConnections();
+const { sortedConnections, remove } = useConnections();
 
-const uri = ref("");
-const uriError = ref<string | undefined>(undefined);
-
-// The details page does the actual connecting and reports errors there.
-function connectTo(connection: SavedConnection) {
-  touch(connection.id);
-
-  navigateTo(`/connections/${connection.id}`);
-}
-
-function saveAndConnect() {
-  uriError.value = undefined;
-
-  if (!uri.value.trim()) {
-    uriError.value = "Enter a connection string.";
-
-    return;
-  }
-
-  const result = save(uri.value);
-
-  if (!result.ok) {
-    uriError.value = result.error;
-
-    return;
-  }
-
-  uri.value = "";
-  connectTo(result.connection);
-}
+// The connection page does the actual connecting and reports errors there.
+const { uri, uriError, open: openConnection, saveAndOpen } =
+  useConnectionLauncher();
 </script>
 
 <template>
@@ -65,7 +36,7 @@ function saveAndConnect() {
         <ul v-if="sortedConnections.length"
           class="mt-4 divide-y divide-default rounded-lg border border-default bg-elevated/40">
           <ConnectionRow v-for="connection in sortedConnections" :key="connection.id" :connection="connection"
-            @connect="connectTo(connection)" @remove="remove(connection.id)" />
+            @connect="openConnection(connection.id)" @remove="remove(connection.id)" />
         </ul>
 
         <EmptyState v-else icon="i-lucide-database-zap" title="No recent connections"
@@ -85,7 +56,7 @@ function saveAndConnect() {
         New connection
       </h2>
 
-      <form class="mt-4 flex items-start gap-3" @submit.prevent="saveAndConnect">
+      <form class="mt-4 flex items-start gap-3" @submit.prevent="saveAndOpen">
         <UFormField :error="uriError" class="flex-1">
           <UInput v-model="uri" size="xl" placeholder="mongodb+srv://user:pass@cluster0.example.net"
             aria-label="Connection string" :ui="{ base: 'font-mono' }" class="w-full" />

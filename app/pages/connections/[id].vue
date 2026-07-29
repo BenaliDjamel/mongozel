@@ -106,6 +106,10 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
 
       <div class="flex min-h-0 flex-1">
         <aside :style="sidebarStyle" class="flex shrink-0 flex-col overflow-hidden border-r border-default">
+          <!-- Outside the branches below: an unreachable cluster is exactly
+               when switching connections matters most. -->
+          <ConnectionSwitcher :connection-id="connection.id" class="shrink-0 px-2 pt-2" />
+
           <div v-if="databasesError" class="p-3">
             <UAlert color="error" variant="subtle" icon="i-lucide-plug-zap" title="Could not reach the cluster"
               :description="fetchErrorMessage(databasesError)" />
@@ -114,9 +118,9 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
             class="space-y-2 p-3">
             <USkeleton v-for="i in 8" :key="i" class="h-7 w-full rounded-md" />
           </div>
-          <CollectionsSidebar v-else class="min-h-0 flex-1" :connection-id="connection.id"
-            :connection-name="connection.name" :databases="databases" :selected-db="selectedDb"
-            :selected-collection="selectedCollection" @select="openTab" @refresh="refreshDatabases()" />
+          <CollectionsSidebar v-else class="min-h-0 flex-1" :connection-id="connection.id" :databases="databases"
+            :selected-db="selectedDb" :selected-collection="selectedCollection" @select="openTab"
+            @refresh="refreshDatabases()" />
         </aside>
 
         <div v-bind="sidebarSeparatorProps" aria-label="Resize sidebar" title="Drag to resize — double-click to reset"
