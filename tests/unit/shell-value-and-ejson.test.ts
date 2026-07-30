@@ -13,7 +13,7 @@ import {
   documentIdentityKey,
   LONG_VALUE_LENGTH,
 } from "~/utils/ejson";
-import { parseShellValue } from "~/utils/shell-value";
+import { parseShellValue, parseValueDraft } from "~/utils/shell-value";
 
 /**
  * Characterization tests: these pin the behavior the modules have today,
@@ -371,6 +371,90 @@ describe("shell newline escapes", () => {
   it("accepts a line break typed into a draft", () => {
     expect(parseShellValue(escapeShellNewlines("'typed\nhere'"))).toEqual({
       value: "typed\nhere",
+    });
+  });
+});
+
+describe("parseValueDraft", () => {
+  describe("shell syntax wins", () => {
+    it("parses a quoted string", () => {
+      expect(parseValueDraft("'archived'")).toEqual({ value: "archived" });
+    });
+
+    it("parses a number", () => {
+      expect(parseValueDraft("42")).toEqual({ value: 42 });
+    });
+
+    it("parses a boolean", () => {
+      expect(parseValueDraft("true")).toEqual({ value: true });
+    });
+
+    it("parses an ObjectId to its relaxed-EJSON form", () => {
+      expect(parseValueDraft("ObjectId('64b0f0c2a1b2c3d4e5f60718')")).toEqual({
+        value: { $oid: "64b0f0c2a1b2c3d4e5f60718" },
+      });
+    });
+
+    it("parses a draft holding a typed line break", () => {
+      expect(parseValueDraft("'typed\nhere'")).toEqual({
+        value: "typed\nhere",
+      });
+    });
+  });
+
+  describe("plain text falls back to a String", () => {
+    it("stages an unquoted word", () => {
+      expect(parseValueDraft("archived")).toEqual({ value: "archived" });
+    });
+
+    it("stages unquoted prose with spaces", () => {
+      expect(parseValueDraft("hello world")).toEqual({ value: "hello world" });
+    });
+
+    it("stages text holding an apostrophe", () => {
+      expect(parseValueDraft("it's here")).toEqual({ value: "it's here" });
+    });
+
+    it("stages multi-line prose with its line breaks", () => {
+      expect(parseValueDraft("first line\nsecond line")).toEqual({
+        value: "first line\nsecond line",
+      });
+    });
+
+    it("trims surrounding whitespace off the staged text", () => {
+      expect(parseValueDraft("  padded  ")).toEqual({ value: "padded" });
+    });
+
+    it("stages a comma-grouped number as text rather than evaluating it", () => {
+      expect(parseValueDraft("1,000")).toEqual({ value: "1,000" });
+    });
+  });
+
+  describe("attempted-but-broken syntax stays invalid", () => {
+    it("refuses an empty draft", () => {
+      expect(parseValueDraft("")).toBeUndefined();
+      expect(parseValueDraft("   ")).toBeUndefined();
+    });
+
+    it("refuses an unterminated single-quoted string", () => {
+      expect(parseValueDraft("'unclosed")).toBeUndefined();
+    });
+
+    it("refuses an unterminated double-quoted string", () => {
+      expect(parseValueDraft('"unclosed')).toBeUndefined();
+    });
+
+    it("refuses a broken object literal", () => {
+      expect(parseValueDraft("{ a: ")).toBeUndefined();
+    });
+
+    it("refuses a broken array literal", () => {
+      expect(parseValueDraft("[1, 2")).toBeUndefined();
+    });
+
+    it("refuses a broken constructor call", () => {
+      expect(parseValueDraft("ObjectId('64b0")).toBeUndefined();
+      expect(parseValueDraft("ISODate('2026")).toBeUndefined();
     });
   });
 });

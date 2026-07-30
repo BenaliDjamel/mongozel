@@ -39,9 +39,7 @@ const nameInvalid = computed(
     nameTaken.value || (commitAttempted.value && trimmedName.value === ""),
 );
 
-const parsedValue = computed(() =>
-  parseShellValue(escapeShellNewlines(valueText.value)),
-);
+const parsedValue = computed(() => parseValueDraft(valueText.value));
 
 /** Live BSON type of the staged value; undefined while it does not parse. */
 const stagedTypeName = computed(() =>
