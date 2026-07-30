@@ -7,6 +7,7 @@ import {
   findDocumentsSchema,
   updateManySchema,
 } from "#shared/api/schemas/documents";
+import { createIndexSchema, dropIndexSchema } from "#shared/api/schemas/indexes";
 
 const TARGET = { uri: "mongodb://localhost:27017", db: "shop", collection: "orders" };
 
@@ -108,5 +109,88 @@ describe("aggregatePreviewSchema", () => {
     expect(stage("$match", "   ").success).toBe(false);
     expect(stage("$match", "{ a: ").success).toBe(false);
     expect(stage("$lookup", "{ from: collection }").success).toBe(false);
+  });
+});
+
+describe("createIndexSchema", () => {
+  const FIELDS = [{ field: "email", type: "1" as const }];
+
+  it("defaults unique and sparse to false", () => {
+    const parsed = createIndexSchema.parse({ ...TARGET, fields: FIELDS });
+
+    expect(parsed.unique).toBe(false);
+    expect(parsed.sparse).toBe(false);
+    expect(parsed.name).toBeUndefined();
+    expect(parsed.expireAfterSeconds).toBeUndefined();
+    expect(parsed.partialFilter).toBeUndefined();
+  });
+
+  it("requires at least one field with a non-empty name and a known type", () => {
+    expect(createIndexSchema.safeParse({ ...TARGET, fields: [] }).success).toBe(false);
+    expect(
+      createIndexSchema.safeParse({ ...TARGET, fields: [{ field: "  ", type: "1" }] }).success,
+    ).toBe(false);
+    expect(
+      createIndexSchema.safeParse({ ...TARGET, fields: [{ field: "a", type: "2d" }] }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a field used twice, comparing trimmed names", () => {
+    const result = createIndexSchema.safeParse({
+      ...TARGET,
+      fields: [
+        { field: "email", type: "1" },
+        { field: " email ", type: "-1" },
+      ],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("parses the partial filter text into a filter document", () => {
+    const parsed = createIndexSchema.parse({
+      ...TARGET,
+      fields: FIELDS,
+      partialFilter: "{ rating: { $gt: 5 } }",
+    });
+
+    expect(parsed.partialFilter).toEqual({ rating: { $gt: 5 } });
+  });
+
+  it("rejects a partial filter that is not an object", () => {
+    expect(
+      createIndexSchema.safeParse({ ...TARGET, fields: FIELDS, partialFilter: "42" }).success,
+    ).toBe(false);
+    expect(
+      createIndexSchema.safeParse({ ...TARGET, fields: FIELDS, partialFilter: "{ a: " }).success,
+    ).toBe(false);
+  });
+
+  it("clamps expireAfterSeconds to whole non-negative seconds", () => {
+    const seconds = (value: number) =>
+      createIndexSchema.parse({ ...TARGET, fields: FIELDS, expireAfterSeconds: value })
+        .expireAfterSeconds;
+
+    expect(seconds(3600.9)).toBe(3600);
+    expect(seconds(-5)).toBe(0);
+  });
+
+  it("normalizes a blank custom name to undefined", () => {
+    expect(createIndexSchema.parse({ ...TARGET, fields: FIELDS, name: "   " }).name).toBeUndefined();
+    expect(createIndexSchema.parse({ ...TARGET, fields: FIELDS, name: " by_email " }).name).toBe(
+      "by_email",
+    );
+  });
+});
+
+describe("dropIndexSchema", () => {
+  it("accepts an ordinary index name, trimmed", () => {
+    expect(dropIndexSchema.parse({ ...TARGET, name: " email_1 " }).name).toBe("email_1");
+  });
+
+  it("refuses the drop-everything sentinel and the _id index", () => {
+    expect(dropIndexSchema.safeParse({ ...TARGET, name: "*" }).success).toBe(false);
+    expect(dropIndexSchema.safeParse({ ...TARGET, name: "_id_" }).success).toBe(false);
+    expect(dropIndexSchema.safeParse({ ...TARGET, name: "" }).success).toBe(false);
   });
 });

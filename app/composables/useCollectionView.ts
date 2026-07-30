@@ -1,4 +1,4 @@
-export type CollectionView = "documents" | "aggregations";
+export type CollectionView = "documents" | "aggregations" | "indexes";
 
 /** The collection a view selection belongs to. */
 export interface CollectionViewTarget {
@@ -14,11 +14,12 @@ function targetKey(target: CollectionViewTarget): string {
 }
 
 /**
- * Which view each open collection is showing — Documents or Aggregations.
- * Kept per collection so opening another one starts on Documents instead of
- * inheriting the previous collection's tab, and coming back restores what it
- * was left on. The map is owned here so every consumer (the page's tabs, the
- * sidebar's saved-query handoff) agrees on one key and default.
+ * Which view each open collection is showing — Documents, Aggregations or
+ * Indexes. Kept per collection so opening another one starts on Documents
+ * instead of inheriting the previous collection's tab, and coming back
+ * restores what it was left on. The map is owned here so every consumer (the
+ * page's tabs, the sidebar's saved-query handoff) agrees on one key and
+ * default.
  */
 export function useCollectionViews() {
   const views = useState<Record<string, CollectionView>>(
