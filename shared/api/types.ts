@@ -11,6 +11,11 @@ import type {
   updateDocumentSchema,
   updateManySchema,
 } from "./schemas/documents";
+import type {
+  createIndexSchema,
+  dropIndexSchema,
+  listIndexesSchema,
+} from "./schemas/indexes";
 
 // Request types are what the CLIENT sends — z.input, before defaults and
 // transforms apply. The handlers see z.output; only the schemas know both.
@@ -39,6 +44,12 @@ export type ExportDocumentsRequest = z.input<typeof exportDocumentsSchema>;
 export type AggregationStageInput = z.input<typeof stageInputSchema>;
 
 export type AggregatePreviewRequest = z.input<typeof aggregatePreviewSchema>;
+
+export type ListIndexesRequest = z.input<typeof listIndexesSchema>;
+
+export type CreateIndexRequest = z.input<typeof createIndexSchema>;
+
+export type DropIndexRequest = z.input<typeof dropIndexSchema>;
 
 // Response shapes are plain interfaces: the wire format the handlers return.
 
@@ -96,4 +107,42 @@ export interface DeleteManyResult {
 
 export interface AggregatePreviewResult {
   documents: Record<string, unknown>[];
+}
+
+export interface IndexKeyPart {
+  field: string;
+  /** 1 / -1 for sorted parts; "text", "2dsphere", "hashed", … otherwise. */
+  value: number | string;
+}
+
+export interface IndexUsage {
+  /** Operations that used the index since the counter last reset. */
+  operations: number;
+  /** When the counter last reset, as an ISO timestamp. */
+  since?: string;
+}
+
+export interface IndexInfo {
+  name: string;
+  keyParts: IndexKeyPart[];
+  unique: boolean;
+  sparse: boolean;
+  hidden: boolean;
+  /** TTL indexes only: seconds after which documents expire. */
+  expireAfterSeconds?: number;
+  /** Partial indexes only: the filter, as relaxed-EJSON text. */
+  partialFilterText?: string;
+  /** On-disk size; missing when the server withholds storage stats. */
+  sizeBytes?: number;
+  /** Missing when $indexStats is unavailable (permissions, views). */
+  usage?: IndexUsage;
+}
+
+export interface CreateIndexResult {
+  /** The created index's name — derived from the fields unless customized. */
+  name: string;
+}
+
+export interface DropIndexResult {
+  dropped: true;
 }

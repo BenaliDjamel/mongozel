@@ -154,6 +154,10 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
                   <CollectionAggregations :document-count="selected.collection.count"
                     :active="collectionView === 'aggregations'" />
                 </template>
+
+                <template #indexes>
+                  <CollectionIndexes />
+                </template>
               </CollectionViewTabs>
             </template>
 

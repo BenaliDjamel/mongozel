@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import type { CollectionView } from "~/composables/useCollectionView";
 
-// Documents / Aggregations switcher for one collection, wired as a full
-// ARIA tablist: roving tabindex, arrow keys with selection following focus.
-// Panels mount on first visit and then stay mounted, so query bar text and
-// pipeline drafts survive switching back and forth.
+// View switcher for one collection — Documents, Aggregations, Indexes —
+// wired as a full ARIA tablist: roving tabindex, arrow keys with selection
+// following focus. Panels mount on first visit and then stay mounted, so
+// query bar text and pipeline drafts survive switching back and forth.
 const view = defineModel<CollectionView>({ required: true });
 
 const TABS: { value: CollectionView; label: string; icon: string }[] = [
   { value: "documents", label: "Documents", icon: "i-lucide-file-text" },
   { value: "aggregations", label: "Aggregations", icon: "i-lucide-workflow" },
+  { value: "indexes", label: "Indexes", icon: "i-lucide-key-round" },
 ];
 
 /** Unique per instance, so ids never collide across connection pages. */

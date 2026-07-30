@@ -2,13 +2,18 @@ import type {
   AggregatePreviewRequest,
   AggregatePreviewResult,
   AggregationStageInput,
+  CreateIndexRequest,
+  CreateIndexResult,
   DeleteDocumentRequest,
   DeleteManyRequest,
   DeleteManyResult,
+  DropIndexRequest,
+  DropIndexResult,
   ExportDocumentsRequest,
   FindDocumentsRequest,
   InsertDocumentRequest,
   InsertResult,
+  ListIndexesRequest,
   UpdateDocumentRequest,
   UpdateManyRequest,
   UpdateManyResult,
@@ -22,10 +27,11 @@ export interface FindQueryOptions {
 }
 
 /**
- * The document endpoints for the current collection context. Every endpoint
- * URL and request body lives here and only here — components express intent
- * (insertDocument(text)), this layer owns the wire. Write methods refuse in
- * read-only mode: one enforcement point behind the hidden affordances.
+ * The document and index endpoints for the current collection context. Every
+ * endpoint URL and request body lives here and only here — components express
+ * intent (insertDocument(text)), this layer owns the wire. Write methods
+ * refuse in read-only mode: one enforcement point behind the hidden
+ * affordances.
  */
 export function useDocumentsApi() {
   const { uri, db, collection } = useCollectionContext();
@@ -156,6 +162,30 @@ export function useDocumentsApi() {
     });
   }
 
+  function listIndexesBody(): ListIndexesRequest {
+    return target();
+  }
+
+  async function createIndex(
+    index: Omit<CreateIndexRequest, "uri" | "db" | "collection">,
+  ): Promise<CreateIndexResult> {
+    assertWritable();
+
+    return await $fetch("/api/indexes/create", {
+      method: "POST",
+      body: { ...target(), ...index } satisfies CreateIndexRequest,
+    });
+  }
+
+  async function dropIndex(name: string): Promise<DropIndexResult> {
+    assertWritable();
+
+    return await $fetch("/api/indexes/drop", {
+      method: "POST",
+      body: { ...target(), name } satisfies DropIndexRequest,
+    });
+  }
+
   return {
     findDocumentsBody,
     insertDocument,
@@ -166,5 +196,8 @@ export function useDocumentsApi() {
     exportDocuments,
     aggregatePreviewBody,
     aggregatePreview,
+    listIndexesBody,
+    createIndex,
+    dropIndex,
   };
 }
