@@ -1,58 +1,42 @@
 import { parseShellValueText } from "#shared/utils/shell-value-text";
 
 /**
- * Shell-syntax text parsed into any BSON value — aggregation stage values
- * may be numbers ($limit), strings ($count) or arrays, not only documents.
- * Throws a 400 carrying the parser's reason when the text does not evaluate.
- */
-export function parseShellValueOrBadRequest(
-  text: string,
-  subject: string,
-): unknown {
-  const parsed = parseShellValueText(text);
-
-  switch (parsed.outcome) {
-    case "value":
-      return parsed.value;
-    case "empty":
-      throw createError({
-        statusCode: 400,
-        statusMessage: `Invalid ${subject}.`,
-        message: `The ${subject} must not be empty.`,
-      });
-    case "syntax-error":
-      throw createError({
-        statusCode: 400,
-        statusMessage: `Invalid ${subject}.`,
-        message: parsed.message,
-      });
-    case "unevaluable":
-      throw createError({
-        statusCode: 400,
-        statusMessage: `Invalid ${subject}.`,
-        message: `The ${subject} could not be evaluated as shell syntax.`,
-      });
-  }
-}
-
-/**
  * Shell-syntax object text ("{ name: 'x', _id: ObjectId('...') }") parsed
- * into real BSON values: a shell value that must additionally be a document,
- * since callers here always target find filters, sorts and documents.
+ * into real BSON values. Callers here always target find filters, sorts and
+ * documents, so the value must be an object; a 400 carries the parser's
+ * reason when the text does not evaluate.
  */
 export function parseShellObjectOrBadRequest(
   text: string,
   subject: string,
 ): Record<string, unknown> {
-  const parsed = parseShellValueOrBadRequest(text, subject);
+  const parsed = parseShellValueText(text);
 
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: `Invalid ${subject}.`,
-      message: `A ${subject} must be an object.`,
-    });
+  switch (parsed.outcome) {
+    case "empty":
+      throw invalidSubject(subject, `The ${subject} must not be empty.`);
+    case "syntax-error":
+      throw invalidSubject(subject, parsed.message);
+    case "unevaluable":
+      throw invalidSubject(
+        subject,
+        `The ${subject} could not be evaluated as shell syntax.`,
+      );
   }
 
-  return parsed as Record<string, unknown>;
+  const value = parsed.value;
+
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw invalidSubject(subject, `A ${subject} must be an object.`);
+  }
+
+  return value as Record<string, unknown>;
+}
+
+function invalidSubject(subject: string, message: string) {
+  return createError({
+    statusCode: 400,
+    statusMessage: `Invalid ${subject}.`,
+    message,
+  });
 }

@@ -1,4 +1,3 @@
-import { EJSON } from "bson";
 import { findDocumentsSchema } from "#shared/api/schemas/documents";
 import type { DocumentsPage } from "#shared/api/types";
 
@@ -29,12 +28,7 @@ export default defineMongoHandler({
     ]);
 
     return {
-      // Relaxed EJSON keeps BSON types distinguishable on the client
-      // (ObjectId -> {$oid}, Date -> {$date}) while numbers stay plain.
-      documents: documents.map(
-        (document) =>
-          EJSON.serialize(document, { relaxed: true }) as Record<string, unknown>,
-      ),
+      documents: serializeRelaxedDocuments(documents),
       total,
     };
   },

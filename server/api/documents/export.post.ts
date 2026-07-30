@@ -1,4 +1,3 @@
-import { EJSON } from "bson";
 import { exportDocumentsSchema } from "#shared/api/schemas/documents";
 
 /** Enough for a dev tool's export; beyond this, mongoexport is the answer. */
@@ -16,10 +15,7 @@ export default defineMongoHandler({
       .find(filter, { projection, sort, limit: EXPORT_LIMIT_MAX })
       .toArray();
 
-    const relaxed = documents.map(
-      (document) =>
-        EJSON.serialize(document, { relaxed: true }) as Record<string, unknown>,
-    );
+    const relaxed = serializeRelaxedDocuments(documents);
 
     setResponseHeader(
       event,

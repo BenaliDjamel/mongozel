@@ -10,7 +10,7 @@ interface MongoHandlerContext<Body> {
   body: Body;
 }
 
-interface MongoHandlerOptions<Schema extends ZodType, Result> {
+interface MongoHandlerOptions<Schema extends ZodType<{ uri: string }>, Result> {
   /** Validates and shapes the body; runs before any connection is made. */
   schema: Schema;
   /** statusMessage when the driver rejects the operation (400/409). */
@@ -26,9 +26,10 @@ interface MongoHandlerOptions<Schema extends ZodType, Result> {
  * carry credentials, which must not end up in URLs (access logs, browser
  * history).
  */
-export function defineMongoHandler<Schema extends ZodType, Result>(
-  options: MongoHandlerOptions<Schema, Result>,
-) {
+export function defineMongoHandler<
+  Schema extends ZodType<{ uri: string }>,
+  Result,
+>(options: MongoHandlerOptions<Schema, Result>) {
   return defineEventHandler(async (event): Promise<Result> => {
     const body = await readValidatedBody(event, (raw) => {
       const result = options.schema.safeParse(raw ?? {});
@@ -45,7 +46,15 @@ export function defineMongoHandler<Schema extends ZodType, Result>(
       return result.data;
     });
 
-    const client = await mongoClientFromBody(body);
+    // The schema already guaranteed a mongodb:// uri; connect failures map
+    // through the same driver-error taxonomy as everything else (502).
+    let client: MongoClient;
+
+    try {
+      client = await getMongoClient(body.uri);
+    } catch (error) {
+      throw driverErrorToHttpError(error, { failure: options.failure });
+    }
 
     try {
       return await options.run({ event, client, body });

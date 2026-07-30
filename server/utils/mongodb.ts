@@ -25,30 +25,3 @@ export function getMongoClient(uri: string): Promise<MongoClient> {
 
   return promise;
 }
-
-/**
- * Validate the `uri` of a request body and connect with it.
- * Throws a 400 for a malformed URI and a 502 when the cluster is unreachable.
- */
-export async function mongoClientFromBody(body: unknown): Promise<MongoClient> {
-  const raw = (body as { uri?: unknown } | null)?.uri;
-  const uri = typeof raw === "string" ? raw.trim() : "";
-
-  if (!/^mongodb(\+srv)?:\/\//i.test(uri)) {
-    throw createError({
-      statusCode: 400,
-      statusMessage:
-        "Body must include a mongodb:// or mongodb+srv:// connection string as `uri`.",
-    });
-  }
-
-  try {
-    return await getMongoClient(uri);
-  } catch (error) {
-    throw createError({
-      statusCode: 502,
-      statusMessage: "Could not connect to the cluster.",
-      message: error instanceof Error ? error.message : String(error),
-    });
-  }
-}

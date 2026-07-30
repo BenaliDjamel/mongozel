@@ -1,4 +1,3 @@
-import { EJSON } from "bson";
 import type { Document } from "mongodb";
 import { aggregatePreviewSchema } from "#shared/api/schemas/aggregate";
 import type { AggregatePreviewResult } from "#shared/api/types";
@@ -46,13 +45,6 @@ export default defineMongoHandler({
       throw error;
     }
 
-    return {
-      // Relaxed EJSON keeps BSON types distinguishable on the client
-      // (ObjectId -> {$oid}, Date -> {$date}) while numbers stay plain.
-      documents: documents.map(
-        (document) =>
-          EJSON.serialize(document, { relaxed: true }) as Record<string, unknown>,
-      ),
-    };
+    return { documents: serializeRelaxedDocuments(documents) };
   },
 });

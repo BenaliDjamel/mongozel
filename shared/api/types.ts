@@ -79,7 +79,8 @@ export interface DatabaseInfo {
 
 export interface DocumentsPage {
   documents: Record<string, unknown>[];
-  /** Estimated size of the whole collection, not of this page. */
+  /** Documents matching the query — exact when a filter is set, the
+   * collection's estimated size otherwise. */
   total: number;
 }
 
