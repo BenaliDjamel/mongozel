@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import type { ContextMenuItem } from "@nuxt/ui";
-import type { QueryField } from "~/utils/query-fields";
+import type { DocumentsViewMode } from "~/composables/useDocumentsViewPreferences";
 
 const props = defineProps<{
   /** One document in relaxed EJSON form ({$oid}, {$date}, ...). */
   document: Record<string, unknown>;
-  view: "list" | "json";
-  /** Known fields of the collection; autocomplete in the JSON editor. */
-  fields: QueryField[];
+  /** Known field paths of the collection; autocomplete in the JSON editor. */
+  fieldPaths: string[];
 }>();
 
 const emit = defineEmits<{
@@ -57,28 +56,28 @@ const toast = useToast();
 
 const { settings } = useSettings();
 
+const { view } = useDocumentsViewPreferences();
+
 // --- Editing -------------------------------------------------------------
 
 const session = provideDocumentEditSession(() => props.document);
 
 /** The view the session started in — held by the card while editing, so
  * the global list/JSON toggle cannot desync the staged draft. */
-const editView = ref<"list" | "json">("list");
+const editView = ref<DocumentsViewMode>("list");
 
 const activeView = computed(() =>
-  session.editing.value ? editView.value : props.view,
+  session.editing.value ? editView.value : view.value,
 );
 
 /** Shell text being edited in JSON view, and its starting point. */
 const jsonDraftText = ref("");
 const initialShellText = ref("");
 
-const fieldPaths = computed(() => props.fields.map((field) => field.path));
-
 function beginEditing() {
-  editView.value = props.view;
+  editView.value = view.value;
 
-  if (props.view === "json") {
+  if (view.value === "json") {
     initialShellText.value = documentToShellText(props.document);
     jsonDraftText.value = initialShellText.value;
   }

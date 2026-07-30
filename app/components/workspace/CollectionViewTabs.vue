@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CollectionView } from "~/composables/useCollectionView";
+import type { CollectionView } from "~/composables/useCollectionViews";
 
 // View switcher for one collection — Documents, Aggregations, Indexes —
 // wired as a full ARIA tablist: roving tabindex, arrow keys with selection
@@ -48,7 +48,7 @@ function selectTab(index: number) {
         :ref="(element) => setTabElement(index, element)" type="button" role="tab"
         :aria-selected="view === tab.value" :aria-controls="panelId(tab.value)"
         :tabindex="view === tab.value ? 0 : -1" :class="[
-          'flex cursor-pointer items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
+          'flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
           view === tab.value
             ? 'border-primary text-highlighted'
             : 'border-transparent text-muted hover:text-highlighted',

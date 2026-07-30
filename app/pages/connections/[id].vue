@@ -92,7 +92,7 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
         <template v-if="selected">
           <span class="text-dimmed">/</span>
           <span class="font-mono text-sm text-muted">{{ selected.db.name }}</span>
-          <UIcon name="i-lucide-chevron-right" class="size-3.5 text-dimmed" />
+          <UIcon name="i-lucide-chevron-right" class="size-3.5 text-dimmed" aria-hidden="true" />
           <span class="font-mono text-sm text-highlighted">{{ selected.collection.name }}</span>
         </template>
 

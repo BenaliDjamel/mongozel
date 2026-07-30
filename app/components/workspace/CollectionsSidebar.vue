@@ -204,9 +204,9 @@ function isSelected(db: string, collection: string): boolean {
             <button type="button" :title="database.name" :aria-expanded="isDatabaseOpen(database.name)"
               class="mt-1.5 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-semibold text-highlighted hover:bg-elevated/60"
               @click="toggleDatabase(database.name)">
-              <UIcon name="i-lucide-chevron-right"
+              <UIcon name="i-lucide-chevron-right" aria-hidden="true"
                 :class="['size-3.5 shrink-0 text-dimmed transition-transform', isDatabaseOpen(database.name) && 'rotate-90']" />
-              <UIcon name="i-lucide-database" class="size-3.5 shrink-0 text-dimmed" />
+              <UIcon name="i-lucide-database" class="size-3.5 shrink-0 text-dimmed" aria-hidden="true" />
               <span class="truncate">{{ database.name }}</span>
               <span aria-hidden="true" :class="['size-1.5 shrink-0 rounded-full', databaseColor(database.name)]" />
               <span class="flex-1" />

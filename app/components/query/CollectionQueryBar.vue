@@ -37,6 +37,9 @@ const isValid = computed(
 
 const optionsOpen = ref(false);
 
+/** Collision-safe target for the toggle's aria-controls wiring. */
+const optionsId = useId();
+
 const optionsActive = computed(
   () => project.value.trim() !== "" || sort.value.trim() !== "",
 );
@@ -174,7 +177,7 @@ function handleQueryKeydown(event: KeyboardEvent) {
       <UButton type="button" label="Reset" color="neutral" variant="subtle" @click="emit('reset')" />
       <UButton type="button" label="Options" :icon="optionsOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
         :color="optionsActive ? 'primary' : 'neutral'" variant="subtle" :aria-expanded="optionsOpen"
-        aria-controls="query-options" title="Projection and sort options" @click="toggleOptions" />
+        :aria-controls="optionsId" title="Projection and sort options" @click="toggleOptions" />
 
       <!-- Saved queries live in localStorage, invisible to the server render. -->
       <ClientOnly>
@@ -182,7 +185,7 @@ function handleQueryKeydown(event: KeyboardEvent) {
       </ClientOnly>
     </div>
 
-    <div v-if="optionsOpen" id="query-options" class="flex items-start gap-2">
+    <div v-if="optionsOpen" :id="optionsId" class="flex items-start gap-2">
       <div class="flex-1">
         <span class="mb-1 block text-xs font-medium text-muted">Project</span>
         <ShellObjectEditor v-model="project" :field-paths="fieldPaths"

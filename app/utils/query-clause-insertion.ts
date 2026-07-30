@@ -1,4 +1,4 @@
-import type { QueryField } from "./query-fields";
+import type { QueryField, QueryFieldType } from "./query-fields";
 import { queryFieldTypeOf } from "./query-fields";
 
 interface ValueTemplate {

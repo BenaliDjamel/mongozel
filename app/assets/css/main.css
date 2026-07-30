@@ -31,7 +31,7 @@
    Eight-slot categorical palette validated for CVD separation and >= 3:1
    contrast against the dark app surface; the slot order maximizes the
    worst-case colorblind distance, so keep it. Assignment happens in
-   app/utils/database-color.ts by name hash. */
+   app/utils/identity-color.ts by name hash. */
 @theme {
   --color-db-identity-1: #3987e5;
   --color-db-identity-2: #008300;

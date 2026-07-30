@@ -49,7 +49,7 @@ function run(entry: SavedQuery) {
         <ul v-else :aria-labelledby="headingId" class="max-h-80 space-y-0.5 overflow-y-auto">
           <li v-for="entry in entries" :key="entry.id"
             class="group flex items-center gap-1 rounded-md px-1 hover:bg-elevated/60">
-            <button type="button" class="min-w-0 flex-1 cursor-pointer py-1.5 text-left" :title="`Run ${entry.name}`"
+            <button type="button" class="min-w-0 flex-1 py-1.5 text-left" :title="`Run ${entry.name}`"
               @click="run(entry)">
               <span class="block truncate text-sm text-highlighted">{{ entry.name }}</span>
               <span class="block truncate font-mono text-xs text-dimmed">{{ savedQueryPreview(entry) }}</span>

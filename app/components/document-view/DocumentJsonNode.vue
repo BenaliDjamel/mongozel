@@ -42,42 +42,13 @@ const leaf = computed(() =>
   expandable.value ? undefined : displayEjsonJsonLeaf(props.value),
 );
 
-const summary = computed(() => {
-  const noun = isArray.value ? "item" : "field";
+const summary = computed(() =>
+  formatCount(entryCount.value, isArray.value ? "item" : "field"),
+);
 
-  return `${formatNumber(entryCount.value)} ${entryCount.value === 1 ? noun : `${noun}s`}`;
-});
-
-interface ChildEntry {
-  key: string;
-  /** Object entries carry their property name; array elements are unnamed. */
-  name?: string;
-  value: unknown;
-  last: boolean;
-}
-
-const childEntries = computed<ChildEntry[]>(() => {
-  if (!expanded.value || !expandable.value) return [];
-
-  const value = props.value;
-
-  if (Array.isArray(value)) {
-    return value.map((item, index) => ({
-      key: String(index),
-      value: item,
-      last: index === value.length - 1,
-    }));
-  }
-
-  const entries = Object.entries(value as Record<string, unknown>);
-
-  return entries.map(([name, child], index) => ({
-    key: name,
-    name,
-    value: child,
-    last: index === entries.length - 1,
-  }));
-});
+const childEntries = computed(() =>
+  expanded.value && expandable.value ? ejsonChildEntries(props.value) : [],
+);
 </script>
 
 <template>
@@ -96,7 +67,7 @@ const childEntries = computed<ChildEntry[]>(() => {
       class="flex w-full items-start gap-1.5 rounded text-left hover:bg-elevated/60"
       :style="{ paddingLeft: `${depth}rem` }" @click="expanded = !expanded">
       <UIcon :name="expanded ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
-        class="mt-0.5 size-3.5 shrink-0 text-dimmed" />
+        class="mt-0.5 size-3.5 shrink-0 text-dimmed" aria-hidden="true" />
       <span class="break-all whitespace-pre-wrap"><span v-if="keyText" class="text-doc-key">{{ keyText
           }}</span>{{ openBracket }}<template v-if="!expanded"><span class="text-dimmed"> … </span>{{ closeBracket
           }}<template v-if="!last">,</template></template></span>

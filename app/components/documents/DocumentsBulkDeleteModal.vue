@@ -15,6 +15,10 @@ const emit = defineEmits<{
 
 const toast = useToast();
 
+const matchedCountText = computed(() =>
+  formatCount(props.matchedTotal, "document"),
+);
+
 watch(open, (isOpen) => {
   if (isOpen) deleteError.value = undefined;
 });
@@ -37,7 +41,7 @@ const {
       open.value = false;
       emit("changed");
       toast.add({
-        title: `Deleted ${formatNumber(deletedCount)} ${deletedCount === 1 ? "document" : "documents"}`,
+        title: `Deleted ${formatCount(deletedCount, "document")}`,
         icon: "i-lucide-trash-2",
         color: "warning",
       });
@@ -59,7 +63,7 @@ function close() {
           title="Could not delete the documents" :description="deleteError" />
 
         <UAlert color="error" variant="subtle" icon="i-lucide-triangle-alert"
-          :title="`Will delete ${formatNumber(matchedTotal)} ${matchedTotal === 1 ? 'document' : 'documents'}`"
+          :title="`Will delete ${matchedCountText}`"
           :description="filter ? undefined : `No filter is active — this empties ${collection}.`" />
 
         <p v-if="filter" class="rounded-md border border-default bg-elevated/40 p-2 font-mono text-xs text-muted">
@@ -72,7 +76,7 @@ function close() {
       <div class="flex w-full justify-end gap-2">
         <UButton color="neutral" variant="subtle" label="Cancel" @click="close" />
         <UButton color="error"
-          :label="`Delete ${formatNumber(matchedTotal)} ${matchedTotal === 1 ? 'document' : 'documents'}`"
+          :label="`Delete ${matchedCountText}`"
           :loading="deleting" @click="deleteMatching" />
       </div>
     </template>

@@ -64,18 +64,6 @@ const previewPlans = computed<StagePreviewPlan[]>(() =>
   planStagePreviews(stages.value),
 );
 
-/** Ready-to-send request per stage; undefined for every non-"run" plan. */
-const previewRequests = computed<(AggregatePreviewRequest | undefined)[]>(() =>
-  previewPlans.value.map((plan) =>
-    plan.kind === "run"
-      ? documentsApi.aggregatePreviewBody(
-          plan.requestStages,
-          AGGREGATION_SAMPLE_SIZE,
-        )
-      : undefined,
-  ),
-);
-
 // --- Collection input preview ----------------------------------------------
 
 const inputPreviewRequest = computed<AggregatePreviewRequest | undefined>(() =>
@@ -156,13 +144,13 @@ async function jumpToStage(index: number) {
 
     <section class="rounded-lg border border-default">
       <button type="button" :aria-expanded="inputPreviewOpen" :aria-controls="inputPreviewId"
-        class="flex w-full cursor-pointer items-center gap-2 px-4 py-3 text-left"
+        class="flex w-full items-center gap-2 px-4 py-3 text-left"
         @click="inputPreviewOpen = !inputPreviewOpen">
         <UIcon :name="inputPreviewOpen ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
           class="size-4 shrink-0 text-dimmed" aria-hidden="true" />
         <span class="text-sm font-medium text-highlighted">
           <template v-if="documentCount > 0">
-            {{ formatNumber(documentCount) }} {{ documentCount === 1 ? "document" : "documents" }} in the collection
+            {{ formatCount(documentCount, "document") }} in the collection
           </template>
           <template v-else>Documents in the collection</template>
         </span>
@@ -185,7 +173,7 @@ async function jumpToStage(index: number) {
         <AggregationStageCard :ref="(component) => setStageCardRef(index, component)" v-model:text="stage.text"
           v-model:enabled="stage.enabled" v-model:collapsed="stage.collapsed" :stage-number="index + 1"
           :operator="stage.operator"
-          :plan="previewPlans[index]" :preview-request="previewRequests[index]" :field-paths="fieldPaths"
+          :plan="previewPlans[index]" :field-paths="fieldPaths"
           @update:operator="setStageOperator(stage, $event)" @add-before="insertStageAt(index)"
           @add-after="insertStageAt(index + 1)" @remove="removeStageAt(index)" />
       </li>

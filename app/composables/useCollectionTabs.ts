@@ -113,7 +113,6 @@ export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
     selectedCollection,
     selected,
     tabs,
-    isActive,
     openTab,
     togglePin,
     closeTab,

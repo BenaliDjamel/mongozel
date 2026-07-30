@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import type { QueryField } from "~/utils/query-fields";
-
 const props = defineProps<{
   /** Active shell-syntax filter; "" targets every document. */
   filter: string;
   /** How many documents the filter currently matches. */
   matchedTotal: number;
-  /** Known fields of the collection; autocomplete inside the operators. */
-  fields: QueryField[];
+  /** Known field paths of the collection; autocomplete inside the operators. */
+  fieldPaths: string[];
 }>();
 
 const open = defineModel<boolean>("open", { required: true });
@@ -19,7 +17,6 @@ const emit = defineEmits<{
 
 const toast = useToast();
 
-/** Matches the todo's shape: operators ready, caret goes inside $set. */
 const UPDATE_SEED = "{\n  $set: {\n    \n  },\n}";
 
 const updateText = ref("");
@@ -31,7 +28,9 @@ watch(open, (isOpen) => {
   updateError.value = undefined;
 });
 
-const fieldPaths = computed(() => props.fields.map((field) => field.path));
+const matchedCountText = computed(() =>
+  formatCount(props.matchedTotal, "document"),
+);
 
 const normalizedUpdate = computed(() => normalizeQueryFilter(updateText.value));
 const canUpdate = computed(() => !!normalizedUpdate.value);
@@ -84,7 +83,7 @@ function close() {
           title="Could not update the documents" :description="updateError" />
 
         <UAlert color="warning" variant="subtle" icon="i-lucide-layers"
-          :title="`Will update ${formatNumber(matchedTotal)} ${matchedTotal === 1 ? 'document' : 'documents'}`"
+          :title="`Will update ${matchedCountText}`"
           :description="filter ? undefined : `No filter is active — this touches all of ${collection}.`" />
 
         <p v-if="filter" class="rounded-md border border-default bg-elevated/40 p-2 font-mono text-xs text-muted">
@@ -103,7 +102,7 @@ function close() {
     <template #footer>
       <div class="flex w-full justify-end gap-2">
         <UButton color="neutral" variant="subtle" label="Cancel" @click="close" />
-        <UButton :label="`Update ${formatNumber(matchedTotal)} ${matchedTotal === 1 ? 'document' : 'documents'}`"
+        <UButton :label="`Update ${matchedCountText}`"
           :loading="updating" :disabled="!canUpdate" @click="updateMatching" />
       </div>
     </template>

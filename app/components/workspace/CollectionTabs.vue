@@ -131,12 +131,12 @@ async function closeAllTabs() {
               ? 'text-primary'
               : 'text-dimmed opacity-0 transition-opacity group-hover/tab:opacity-100 group-focus-within/tab:opacity-100',
           ]" @click.stop="togglePin(index)">
-          <UIcon :name="tab.pinned ? 'i-lucide-pin-off' : 'i-lucide-pin'" class="size-3.5" />
+          <UIcon :name="tab.pinned ? 'i-lucide-pin-off' : 'i-lucide-pin'" class="size-3.5" aria-hidden="true" />
         </button>
 
         <button type="button" tabindex="-1" :aria-label="`Close ${tab.collection}`" title="Close tab (Delete)"
           class="rounded p-0.5 text-dimmed hover:bg-elevated hover:text-highlighted" @click.stop="closeTab(index)">
-          <UIcon name="i-lucide-x" class="size-3.5" />
+          <UIcon name="i-lucide-x" class="size-3.5" aria-hidden="true" />
         </button>
       </div>
     </div>

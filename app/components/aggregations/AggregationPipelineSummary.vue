@@ -75,7 +75,7 @@ const chips = computed<PipelineChip[]>(() =>
     </ol>
 
     <span class="text-xs text-muted">
-      {{ stages.length }} {{ stages.length === 1 ? "stage" : "stages" }}
+      {{ formatCount(stages.length, "stage") }}
     </span>
   </div>
 </template>

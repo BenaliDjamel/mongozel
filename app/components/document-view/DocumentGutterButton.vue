@@ -9,9 +9,9 @@ withDefaults(defineProps<{ icon: string; danger?: boolean }>(), {
 
 <template>
   <button type="button" :class="[
-    'flex size-5 cursor-pointer items-center justify-center rounded text-dimmed hover:bg-elevated',
+    'flex size-5 items-center justify-center rounded text-dimmed hover:bg-elevated',
     danger ? 'hover:text-error' : 'hover:text-highlighted',
   ]">
-    <UIcon :name="icon" class="size-3.5" />
+    <UIcon :name="icon" class="size-3.5" aria-hidden="true" />
   </button>
 </template>

@@ -40,7 +40,8 @@ const hiddenFieldCount = computed(
 
     <button v-if="hiddenFieldCount > 0" type="button" :aria-expanded="allFieldsShown"
       class="mt-2 flex items-center gap-1 text-primary hover:underline" @click="allFieldsShown = !allFieldsShown">
-      <UIcon :name="allFieldsShown ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5" />
+      <UIcon :name="allFieldsShown ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5"
+        aria-hidden="true" />
       {{ allFieldsShown ? "Show fewer fields" : `Show ${hiddenFieldCount} more fields` }}
     </button>
   </div>

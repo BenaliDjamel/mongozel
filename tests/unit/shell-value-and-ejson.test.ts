@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { parseShellValueText } from "#shared/utils/shell-value-text";
 import {
   escapeShellNewlines,
+  parseShellValue,
+  parseValueDraft,
   unescapeShellNewlines,
   valueToShellText,
 } from "~/utils/document-shell-text";
@@ -13,7 +15,6 @@ import {
   documentIdentityKey,
   LONG_VALUE_LENGTH,
 } from "~/utils/ejson";
-import { parseShellValue, parseValueDraft } from "~/utils/shell-value";
 
 /**
  * Characterization tests: these pin the behavior the modules have today,
@@ -40,40 +41,20 @@ describe("parseShellValueText", () => {
   });
 
   describe("value outcome", () => {
-    it("parses an integer", () => {
-      expect(expectValueOutcome("42")).toBe(42);
-    });
-
-    it("parses a negative float", () => {
-      expect(expectValueOutcome("-3.5")).toBe(-3.5);
-    });
-
-    it("parses a single-quoted string", () => {
-      expect(expectValueOutcome("'text'")).toBe("text");
-    });
-
-    it("keeps a legitimate empty-string value distinguishable from the parser sentinel", () => {
-      expect(expectValueOutcome("''")).toBe("");
-    });
-
-    it("parses null as a value", () => {
-      expect(expectValueOutcome("null")).toBeNull();
-    });
-
-    it("parses a boolean", () => {
-      expect(expectValueOutcome("true")).toBe(true);
-    });
-
-    it("parses a document literal", () => {
-      expect(expectValueOutcome("{ a: 1 }")).toEqual({ a: 1 });
-    });
-
-    it("parses an empty document literal", () => {
-      expect(expectValueOutcome("{}")).toEqual({});
-    });
-
-    it("parses an array literal", () => {
-      expect(expectValueOutcome("[1, 2]")).toEqual([1, 2]);
+    it.each([
+      ["an integer", "42", 42],
+      ["a negative float", "-3.5", -3.5],
+      ["a single-quoted string", "'text'", "text"],
+      // A legitimate empty string stays distinguishable from the parser's
+      // empty-string "could not evaluate" sentinel.
+      ["an empty string", "''", ""],
+      ["null", "null", null],
+      ["a boolean", "true", true],
+      ["a document literal", "{ a: 1 }", { a: 1 }],
+      ["an empty document literal", "{}", {}],
+      ["an array literal", "[1, 2]", [1, 2]],
+    ])("parses %s", (_label, text, value) => {
+      expect(expectValueOutcome(text)).toEqual(value);
     });
 
     it("parses an ObjectId shell call into a BSON ObjectId instance", () => {
@@ -318,13 +299,22 @@ describe("documentIdentityKey", () => {
     expect(key).toBe('{"$oid":123}');
   });
 
-  it("JSON-stringifies a non-$oid wrapper _id such as {$date}", () => {
+  it("uses the ISO text of a string {$date} wrapper _id", () => {
     const key = documentIdentityKey(
       { _id: { $date: "2024-01-01T00:00:00Z" } as unknown as string },
       0,
     );
 
-    expect(key).toBe('{"$date":"2024-01-01T00:00:00Z"}');
+    expect(key).toBe("2024-01-01T00:00:00Z");
+  });
+
+  it("JSON-stringifies a wrapper _id it has no scalar text for", () => {
+    const key = documentIdentityKey(
+      { _id: { $numberDecimal: "12.5" } as unknown as string },
+      0,
+    );
+
+    expect(key).toBe('{"$numberDecimal":"12.5"}');
   });
 });
 
@@ -431,30 +421,17 @@ describe("parseValueDraft", () => {
   });
 
   describe("attempted-but-broken syntax stays invalid", () => {
-    it("refuses an empty draft", () => {
-      expect(parseValueDraft("")).toBeUndefined();
-      expect(parseValueDraft("   ")).toBeUndefined();
-    });
-
-    it("refuses an unterminated single-quoted string", () => {
-      expect(parseValueDraft("'unclosed")).toBeUndefined();
-    });
-
-    it("refuses an unterminated double-quoted string", () => {
-      expect(parseValueDraft('"unclosed')).toBeUndefined();
-    });
-
-    it("refuses a broken object literal", () => {
-      expect(parseValueDraft("{ a: ")).toBeUndefined();
-    });
-
-    it("refuses a broken array literal", () => {
-      expect(parseValueDraft("[1, 2")).toBeUndefined();
-    });
-
-    it("refuses a broken constructor call", () => {
-      expect(parseValueDraft("ObjectId('64b0")).toBeUndefined();
-      expect(parseValueDraft("ISODate('2026")).toBeUndefined();
+    it.each([
+      ["an empty draft", ""],
+      ["a whitespace-only draft", "   "],
+      ["an unterminated single-quoted string", "'unclosed"],
+      ["an unterminated double-quoted string", '"unclosed'],
+      ["a broken object literal", "{ a: "],
+      ["a broken array literal", "[1, 2"],
+      ["a broken ObjectId call", "ObjectId('64b0"],
+      ["a broken ISODate call", "ISODate('2026"],
+    ])("refuses %s", (_label, draft) => {
+      expect(parseValueDraft(draft)).toBeUndefined();
     });
   });
 });

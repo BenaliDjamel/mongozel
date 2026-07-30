@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import type { AggregatePreviewRequest } from "#shared/api/types";
-import { AGGREGATION_STAGE_OPERATORS } from "#shared/utils/aggregation-stages";
+import {
+  AGGREGATION_SAMPLE_SIZE,
+  AGGREGATION_STAGE_OPERATORS,
+} from "#shared/utils/aggregation-stages";
 import type { StagePreviewPlan } from "~/utils/aggregation";
 
 // One pipeline stage: operator picker and value editor on the left, the
@@ -12,8 +14,6 @@ const props = defineProps<{
   operator?: string;
   /** What this stage's preview should do; undefined while the parent plans. */
   plan?: StagePreviewPlan;
-  /** Ready-to-send request when the plan runs; undefined means no fetch. */
-  previewRequest?: AggregatePreviewRequest;
   /** Field paths of the collection, for the value editor's autocomplete. */
   fieldPaths: string[];
 }>();
@@ -68,8 +68,22 @@ function focusCard() {
 
 defineExpose({ focusCard });
 
+const documentsApi = useDocumentsApi();
+
+/** Ready-to-send request when the plan runs; undefined means no fetch. */
+const previewRequest = computed(() => {
+  const plan = props.plan;
+
+  if (plan?.kind !== "run") return undefined;
+
+  return documentsApi.aggregatePreviewBody(
+    plan.requestStages,
+    AGGREGATION_SAMPLE_SIZE,
+  );
+});
+
 const { documents, status, errorMessage } = useAggregationPreview(
-  () => props.previewRequest,
+  () => previewRequest.value,
   { debounceMs: STAGE_PREVIEW_DEBOUNCE_MS },
 );
 
@@ -168,7 +182,7 @@ const menuItems = computed(() => [
         <p class="text-xs font-medium text-muted">
           Output<template v-if="operator"> after {{ operator }}</template>
           <template v-if="plan?.kind === 'run' && status === 'success'">
-            — sample of {{ documents.length }} {{ documents.length === 1 ? "document" : "documents" }}
+            — sample of {{ formatCount(documents.length, "document") }}
           </template>
         </p>
 

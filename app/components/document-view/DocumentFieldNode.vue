@@ -20,7 +20,7 @@ const props = withDefaults(
 /** Shared look of the click-to-edit name and value controls; the browse and
  * edit branches both render them, so the treatment is defined once. */
 const EDIT_TRIGGER_CLASS =
-  "-mx-0.5 cursor-pointer rounded-sm px-0.5 hover:bg-elevated hover:ring-1 hover:ring-accented";
+  "-mx-0.5 rounded-sm px-0.5 hover:bg-elevated hover:ring-1 hover:ring-accented";
 
 const expanded = useDocumentTreeExpansion();
 const session = useDocumentEditSession();
@@ -59,15 +59,9 @@ const valueText = computed(() => {
 });
 
 /** Child entries; array indices become names, as in Compass ("0:", "1:"). */
-const childEntries = computed<[string, unknown][]>(() => {
-  if (!expanded.value || !expandable.value) return [];
-
-  if (Array.isArray(props.value)) {
-    return props.value.map((item, index) => [String(index), item]);
-  }
-
-  return Object.entries(props.value as Record<string, unknown>);
-});
+const childEntries = computed(() =>
+  expanded.value && expandable.value ? ejsonChildEntries(props.value) : [],
+);
 
 function toggle() {
   expanded.value = !expanded.value;
@@ -361,7 +355,7 @@ const pendingInChildren = computed(() => {
         class="flex min-w-0 flex-1 items-start gap-1.5 rounded text-left hover:bg-elevated/60"
         :style="{ paddingLeft: `${depth}rem` }" @click="toggle">
         <UIcon :name="expanded ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
-          class="mt-0.5 size-3.5 shrink-0 text-dimmed" />
+          class="mt-0.5 size-3.5 shrink-0 text-dimmed" aria-hidden="true" />
         <span class="shrink-0 text-doc-key">{{ name }} :</span>
         <span :class="display.colorClass" class="break-all whitespace-pre-wrap">{{ display.text }}</span>
       </button>
@@ -388,7 +382,8 @@ const pendingInChildren = computed(() => {
             :title="fullValueShown ? 'Show less' : `Show all ${formatNumber(display.text.length)} characters`"
             class="ms-1.5 inline-flex h-4 items-center rounded-sm bg-elevated px-1.5 align-text-bottom text-dimmed transition-colors hover:bg-accented hover:text-highlighted"
             @click="fullValueShown = !fullValueShown">
-            <UIcon :name="fullValueShown ? 'i-lucide-chevron-up' : 'i-lucide-ellipsis'" class="size-3" />
+            <UIcon :name="fullValueShown ? 'i-lucide-chevron-up' : 'i-lucide-ellipsis'" class="size-3"
+              aria-hidden="true" />
           </button></span>
       </div>
 
@@ -396,8 +391,9 @@ const pendingInChildren = computed(() => {
       <div v-else class="flex min-w-0 flex-1 items-start gap-1.5" :style="{ paddingLeft: `${depth}rem` }">
         <button v-if="expandable" type="button" :aria-expanded="expanded"
           :aria-label="`${expanded ? 'Collapse' : 'Expand'} ${name}`"
-          class="mt-0.5 shrink-0 cursor-pointer rounded text-dimmed hover:text-highlighted" @click="toggle">
-          <UIcon :name="expanded ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" class="size-3.5" />
+          class="mt-0.5 shrink-0 rounded text-dimmed hover:text-highlighted" @click="toggle">
+          <UIcon :name="expanded ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" class="size-3.5"
+            aria-hidden="true" />
         </button>
         <span v-else class="size-3.5 shrink-0" aria-hidden="true" />
 
@@ -424,10 +420,10 @@ const pendingInChildren = computed(() => {
     </div>
 
     <template v-if="expanded">
-      <template v-for="[childName, childValue] in childEntries" :key="childName">
-        <DocumentFieldNode :name="childName" :value="childValue" :path="`${path}.${childName}`" :container-path="path"
+      <template v-for="child in childEntries" :key="child.key">
+        <DocumentFieldNode :name="child.key" :value="child.value" :path="`${path}.${child.key}`" :container-path="path"
           :in-array="valueIsArray" :depth="depth + 1" />
-        <DocumentPendingFieldRow v-if="pendingInChildren && pendingInChildren.afterSegment === childName"
+        <DocumentPendingFieldRow v-if="pendingInChildren && pendingInChildren.afterSegment === child.key"
           :depth="depth + 1" />
       </template>
 
