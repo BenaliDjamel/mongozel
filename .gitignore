@@ -1,5 +1,7 @@
 # Nuxt dev/build outputs
 .output
+dist-npm
+*.tgz
 .data
 .nuxt
 .nitro

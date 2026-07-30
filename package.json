@@ -1,9 +1,11 @@
 {
   "name": "mongozel",
+  "version": "0.1.0",
   "type": "module",
   "private": true,
   "scripts": {
     "build": "nuxt build",
+    "package:npm": "node scripts/prepare-npm-package.mjs",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",

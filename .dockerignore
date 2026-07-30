@@ -1,0 +1,14 @@
+node_modules
+.nuxt
+.output
+dist-npm
+*.tgz
+.github
+.git
+.data
+docs
+tests
+*.md
+.dockerignore
+Dockerfile
+docker-compose.yml

@@ -6,7 +6,16 @@ import type { AppSettings } from "~/composables/useSettings";
 // settings the same way.
 const { settings, update } = useSettings();
 
+const { data: authSession } = useAuthSessionInfo();
+const { logout } = useAuth();
+
 const open = ref(false);
+
+async function signOut() {
+  await logout();
+
+  await navigateTo("/login");
+}
 
 const readOnly = computed({
   get: () => settings.value.readOnly,
@@ -51,6 +60,10 @@ const defaultSortItems: RadioGroupItem[] = [
           description="Applied when a query runs without an explicit sort; the Sort option always wins.">
           <URadioGroup v-model="defaultSort" :items="defaultSortItems" class="mt-2" />
         </UFormField>
+
+        <div v-if="authSession?.authRequired" class="border-t border-default pt-6">
+          <UButton icon="i-lucide-log-out" label="Sign out" color="neutral" variant="subtle" @click="signOut" />
+        </div>
       </div>
     </template>
   </UModal>

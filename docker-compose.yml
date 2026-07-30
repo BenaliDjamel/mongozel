@@ -1,0 +1,24 @@
+services:
+  mongozel:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # Leave empty to run without authentication (localhost use only).
+      MONGOZEL_PASSWORD: ${MONGOZEL_PASSWORD:-}
+    restart: unless-stopped
+
+  # A local MongoDB to point Mongozel at, for trying it out:
+  #   docker compose --profile with-mongodb up
+  # then connect to mongodb://mongodb:27017 from the UI (the MongoDB driver
+  # runs inside the mongozel container, so the compose service name resolves).
+  mongodb:
+    image: mongo:8
+    profiles:
+      - with-mongodb
+    volumes:
+      - mongodb-data:/data/db
+    restart: unless-stopped
+
+volumes:
+  mongodb-data:
