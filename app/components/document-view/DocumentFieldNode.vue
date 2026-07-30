@@ -198,9 +198,7 @@ const valueEditing = ref(false);
 const valueDraft = ref("");
 
 const parsedValueDraft = computed(() =>
-  valueEditing.value
-    ? parseShellValue(escapeShellNewlines(valueDraft.value))
-    : undefined,
+  valueEditing.value ? parseValueDraft(valueDraft.value) : undefined,
 );
 
 /**

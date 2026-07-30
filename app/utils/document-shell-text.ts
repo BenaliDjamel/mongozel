@@ -30,7 +30,7 @@ export function valueToShellText(value: unknown): string {
 
 /** What every value editor in the document tree accepts, for its tooltip. */
 export const VALUE_EDITOR_HINT =
-  "Shell syntax: 'text', 42, true, ObjectId('…') — Shift+Enter for a line break";
+  "Plain text saves as a String; shell syntax sets other types: 42, true, ObjectId('…') — Shift+Enter for a line break";
 
 /**
  * Shell text with its `\n` escapes turned into real line breaks, so a
