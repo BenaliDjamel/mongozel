@@ -57,90 +57,45 @@ describe("withStoredBsonTypes", () => {
   });
 
   describe("unchanged fields keep the stored BSON instance", () => {
-    it("keeps the stored Long when only a sibling changed", () => {
-      const storedLong = Long.fromNumber(5);
-      const storedDocument = { count: storedLong, edited: "old" };
-      const parsedDocument = { count: 5, edited: "new" };
+    const unchangedPairs: [string, unknown, unknown][] = [
+      ["Long", Long.fromNumber(5), 5],
+      ["Int32", new Int32(5), 5],
+      ["fractional Double", new Double(1.5), 1.5],
+      ["integral Double against a parsed plain integer", new Double(5), 5],
+      [
+        "ObjectId against an equal parsed instance",
+        new ObjectId("65f000000000000000000001"),
+        new ObjectId("65f000000000000000000001"),
+      ],
+      [
+        "Date against an equal parsed instance",
+        new Date("2026-01-15T10:30:00.000Z"),
+        new Date("2026-01-15T10:30:00.000Z"),
+      ],
+      [
+        "BSONRegExp against a JS RegExp printing the same pattern and options",
+        new BSONRegExp("^user-\\d+$", "i"),
+        /^user-\d+$/i,
+      ],
+      [
+        "nested subdocument, returned by reference",
+        { age: new Int32(30), name: "Ann" },
+        { age: 30, name: "Ann" },
+      ],
+    ];
 
-      const result = withStoredBsonTypes(parsedDocument, storedDocument) as Record<string, unknown>;
+    it.each(unchangedPairs)(
+      "keeps the stored %s when only a sibling changed",
+      (_label, storedValue, parsedValue) => {
+        const storedDocument = { field: storedValue, edited: "old" };
+        const parsedDocument = { field: parsedValue, edited: "new" };
 
-      expect(result.count).toBe(storedLong);
-      expect(result.edited).toBe("new");
-    });
+        const result = withStoredBsonTypes(parsedDocument, storedDocument) as Record<string, unknown>;
 
-    it("keeps the stored Int32 when only a sibling changed", () => {
-      const storedInt32 = new Int32(5);
-      const storedDocument = { count: storedInt32, edited: "old" };
-      const parsedDocument = { count: 5, edited: "new" };
-
-      const result = withStoredBsonTypes(parsedDocument, storedDocument) as Record<string, unknown>;
-
-      expect(result.count).toBe(storedInt32);
-    });
-
-    it("keeps the stored fractional Double when only a sibling changed", () => {
-      const storedDouble = new Double(1.5);
-      const storedDocument = { ratio: storedDouble, edited: "old" };
-      const parsedDocument = { ratio: 1.5, edited: "new" };
-
-      const result = withStoredBsonTypes(parsedDocument, storedDocument) as Record<string, unknown>;
-
-      expect(result.ratio).toBe(storedDouble);
-    });
-
-    it("keeps the stored integral Double against a parsed plain integer", () => {
-      const storedDouble = new Double(5);
-      const storedDocument = { ratio: storedDouble, edited: "old" };
-      const parsedDocument = { ratio: 5, edited: "new" };
-
-      const result = withStoredBsonTypes(parsedDocument, storedDocument) as Record<string, unknown>;
-
-      expect(result.ratio).toBe(storedDouble);
-    });
-
-    it("keeps the stored ObjectId when the parsed value is an equal ObjectId instance", () => {
-      const storedObjectId = new ObjectId("65f000000000000000000001");
-      const parsedObjectId = new ObjectId("65f000000000000000000001");
-      const storedDocument = { _id: storedObjectId, edited: "old" };
-      const parsedDocument = { _id: parsedObjectId, edited: "new" };
-
-      const result = withStoredBsonTypes(parsedDocument, storedDocument) as Record<string, unknown>;
-
-      expect(result._id).toBe(storedObjectId);
-      expect(result._id).not.toBe(parsedObjectId);
-    });
-
-    it("keeps the stored Date when the parsed value is an equal Date instance", () => {
-      const storedDate = new Date("2026-01-15T10:30:00.000Z");
-      const parsedDate = new Date("2026-01-15T10:30:00.000Z");
-      const storedDocument = { createdAt: storedDate, edited: "old" };
-      const parsedDocument = { createdAt: parsedDate, edited: "new" };
-
-      const result = withStoredBsonTypes(parsedDocument, storedDocument) as Record<string, unknown>;
-
-      expect(result.createdAt).toBe(storedDate);
-      expect(result.createdAt).not.toBe(parsedDate);
-    });
-
-    it("keeps the stored BSONRegExp when a parsed JS RegExp prints the same pattern and options", () => {
-      const storedRegExp = new BSONRegExp("^user-\\d+$", "i");
-      const storedDocument = { pattern: storedRegExp, edited: "old" };
-      const parsedDocument = { pattern: /^user-\d+$/i, edited: "new" };
-
-      const result = withStoredBsonTypes(parsedDocument, storedDocument) as Record<string, unknown>;
-
-      expect(result.pattern).toBe(storedRegExp);
-    });
-
-    it("returns an unchanged nested subdocument by reference", () => {
-      const storedProfile = { age: new Int32(30), name: "Ann" };
-      const storedDocument = { profile: storedProfile, edited: "old" };
-      const parsedDocument = { profile: { age: 30, name: "Ann" }, edited: "new" };
-
-      const result = withStoredBsonTypes(parsedDocument, storedDocument) as Record<string, unknown>;
-
-      expect(result.profile).toBe(storedProfile);
-    });
+        expect(result.field).toBe(storedValue);
+        expect(result.edited).toBe("new");
+      },
+    );
   });
 
   describe("nested documents recurse", () => {
@@ -266,49 +221,32 @@ describe("withStoredBsonTypes", () => {
   });
 
   describe("BSON scalar instances and Dates are leaves", () => {
-    it("returns a changed parsed ObjectId instance untouched", () => {
-      const storedDocument = { _id: new ObjectId("65f000000000000000000001") };
-      const parsedObjectId = new ObjectId("65f000000000000000000002");
-      const parsedDocument = { _id: parsedObjectId };
+    const changedLeaves: [string, unknown, unknown][] = [
+      [
+        "ObjectId",
+        new ObjectId("65f000000000000000000001"),
+        new ObjectId("65f000000000000000000002"),
+      ],
+      ["Long", Long.fromNumber(5), Long.fromNumber(7)],
+      [
+        "Date",
+        new Date("2026-01-15T10:30:00.000Z"),
+        new Date("2026-02-20T08:00:00.000Z"),
+      ],
+      ["RegExp", new BSONRegExp("old-pattern", "i"), /new-pattern/m],
+    ];
 
-      const result = withStoredBsonTypes(parsedDocument, storedDocument) as Record<string, unknown>;
+    it.each(changedLeaves)(
+      "returns a changed parsed %s instance untouched",
+      (_label, storedValue, parsedInstance) => {
+        const result = withStoredBsonTypes(
+          { field: parsedInstance },
+          { field: storedValue },
+        ) as Record<string, unknown>;
 
-      expect(result._id).toBe(parsedObjectId);
-      expect(result._id).toBeInstanceOf(ObjectId);
-    });
-
-    it("returns a changed parsed Long instance untouched, not a plain object of its fields", () => {
-      const storedDocument = { count: Long.fromNumber(5) };
-      const parsedLong = Long.fromNumber(7);
-      const parsedDocument = { count: parsedLong };
-
-      const result = withStoredBsonTypes(parsedDocument, storedDocument) as Record<string, unknown>;
-
-      expect(result.count).toBe(parsedLong);
-      expect(Long.isLong(result.count)).toBe(true);
-    });
-
-    it("returns a changed parsed Date instance untouched", () => {
-      const storedDocument = { createdAt: new Date("2026-01-15T10:30:00.000Z") };
-      const parsedDate = new Date("2026-02-20T08:00:00.000Z");
-      const parsedDocument = { createdAt: parsedDate };
-
-      const result = withStoredBsonTypes(parsedDocument, storedDocument) as Record<string, unknown>;
-
-      expect(result.createdAt).toBe(parsedDate);
-      expect(result.createdAt).toBeInstanceOf(Date);
-    });
-
-    it("returns a changed parsed RegExp instance untouched", () => {
-      const storedDocument = { pattern: new BSONRegExp("old-pattern", "i") };
-      const parsedRegExp = /new-pattern/m;
-      const parsedDocument = { pattern: parsedRegExp };
-
-      const result = withStoredBsonTypes(parsedDocument, storedDocument) as Record<string, unknown>;
-
-      expect(result.pattern).toBe(parsedRegExp);
-      expect(result.pattern).toBeInstanceOf(RegExp);
-    });
+        expect(result.field).toBe(parsedInstance);
+      },
+    );
   });
 
   describe("shape changes keep the parsed value", () => {

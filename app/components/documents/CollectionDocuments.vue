@@ -167,6 +167,10 @@ const queryFields = computed<QueryField[]>(() =>
   queryFieldsFromSamples(knownFieldSamples.value),
 );
 
+const queryFieldPaths = computed(() =>
+  queryFields.value.map((field) => field.path),
+);
+
 const rangeStart = computed(() => (page.value - 1) * pageSize.value + 1);
 const rangeEnd = computed(
   () => (page.value - 1) * pageSize.value + data.value.documents.length,
@@ -204,7 +208,7 @@ function openInsertModal(source?: Record<string, unknown>) {
 const bulkUpdateOpen = ref(false);
 const bulkDeleteOpen = ref(false);
 
-const bulkMenuItems = computed(() => [
+const bulkMenuItems = [
   {
     label: "Update matching…",
     icon: "i-lucide-pencil-ruler",
@@ -220,7 +224,7 @@ const bulkMenuItems = computed(() => [
       bulkDeleteOpen.value = true;
     },
   },
-]);
+];
 
 // --- Export ----------------------------------------------------------------
 
@@ -344,7 +348,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 
       <ul v-else class="space-y-3">
         <li v-for="(document, index) in data.documents" :key="documentKey(document, index)">
-          <DocumentCard :document="document" :view="view" :fields="queryFields"
+          <DocumentCard :document="document" :field-paths="queryFieldPaths"
             @clone="openInsertModal(document)" @delete="documentToDelete = document"
             @updated="refresh()" @add-to-query="addFieldToQuery" />
         </li>
@@ -356,7 +360,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
       <DocumentDeleteModal v-model:open="deleteModalOpen" :document="documentToDelete" @changed="refresh()" />
 
       <DocumentsBulkUpdateModal v-model:open="bulkUpdateOpen" :filter="activeFilter" :matched-total="data.total"
-        :fields="queryFields" @changed="refresh()" />
+        :field-paths="queryFieldPaths" @changed="refresh()" />
 
       <DocumentsBulkDeleteModal v-model:open="bulkDeleteOpen" :filter="activeFilter" :matched-total="data.total"
         @changed="refresh()" />

@@ -64,7 +64,7 @@ export function queryFieldTypeOf(sample: unknown): QueryFieldType {
  * followed by its own fields — applied at every nesting level, so subtrees
  * read the same way as the top level.
  */
-export function sortQueryFields(fields: QueryField[]): QueryField[] {
+function sortQueryFields(fields: QueryField[]): QueryField[] {
   const containers = new Set<string>();
 
   for (const field of fields) {

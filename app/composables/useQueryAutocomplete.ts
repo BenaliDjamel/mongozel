@@ -8,8 +8,10 @@ interface QueryAutocompleteOptions {
   fieldPaths: () => string[];
   /** The native input or textarea, needed for the cursor position. */
   input: () => HTMLInputElement | HTMLTextAreaElement | undefined;
-  limit?: number;
 }
+
+/** At most this many suggestions show at once. */
+const SUGGESTION_LIMIT = 8;
 
 /**
  * Compass-style autocomplete for a query input: field paths in key positions,
@@ -18,7 +20,7 @@ interface QueryAutocompleteOptions {
  * `closeSuggestions` to blur.
  */
 export function useQueryAutocomplete(options: QueryAutocompleteOptions) {
-  const { query, fieldPaths, input, limit = 8 } = options;
+  const { query, fieldPaths, input } = options;
 
   const suggestions = ref<QuerySuggestion[]>([]);
   const highlightedIndex = ref(0);
@@ -40,7 +42,7 @@ export function useQueryAutocomplete(options: QueryAutocompleteOptions) {
       currentQueryText(),
       cursorPosition(),
       fieldPaths(),
-      limit,
+      SUGGESTION_LIMIT,
     );
 
     activeToken.value = found?.token;

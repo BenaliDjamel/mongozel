@@ -104,7 +104,7 @@ function requestDrop(index: IndexInfo) {
         <span class="flex-1" />
 
         <p v-if="indexes.length" class="text-sm text-muted">
-          {{ formatNumber(indexes.length) }} {{ indexes.length === 1 ? "index" : "indexes" }}
+          {{ formatCount(indexes.length, "index", "indexes") }}
         </p>
         <UButton icon="i-lucide-refresh-cw" size="sm" color="neutral" variant="subtle" aria-label="Refresh"
           title="Reload from the database" @click="refresh()" />

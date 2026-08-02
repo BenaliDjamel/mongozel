@@ -15,7 +15,7 @@ withDefaults(
   <div class="text-center">
     <div v-if="icon"
       class="mx-auto flex size-12 items-center justify-center rounded-xl bg-elevated ring ring-default">
-      <UIcon :name="icon" class="size-6 text-dimmed" />
+      <UIcon :name="icon" class="size-6 text-dimmed" aria-hidden="true" />
     </div>
 
     <component :is="headingLevel" :class="['font-semibold text-highlighted', icon && 'mt-4']">

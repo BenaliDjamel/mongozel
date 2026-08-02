@@ -24,7 +24,7 @@ const KIND_NOUN: Record<SavedQuery["kind"], string> = {
   <li>
     <button type="button"
       :title="`Run the ${KIND_NOUN[query.kind]} ${query.name} on ${query.db}/${query.collection}`"
-      class="flex w-full cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2 pl-3 text-sm text-toned hover:bg-elevated/60 hover:text-highlighted"
+      class="flex w-full items-center gap-2 rounded-md py-1.5 pr-2 pl-3 text-sm text-toned hover:bg-elevated/60 hover:text-highlighted"
       @click="emit('run', query)">
       <UIcon :name="KIND_ICON[query.kind]" class="size-3.5 shrink-0 text-dimmed" aria-hidden="true" />
       <span class="min-w-0 flex-1 truncate text-left">{{ query.name }}</span>

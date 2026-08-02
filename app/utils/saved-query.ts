@@ -1,6 +1,3 @@
-/** What a saved entry replays: a find filter, or an aggregation pipeline. */
-export type SavedQueryKind = "find" | "aggregate";
-
 interface SavedQueryFields {
   id: string;
   name: string;

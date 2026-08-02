@@ -44,7 +44,7 @@ const {
       emit("changed");
       toast.add({
         title: "Document deleted",
-        description: idDisplay.value ? `_id: ${idDisplay.value.text}` : undefined,
+        description: `_id: ${displayEjsonValue(document._id).text}`,
         icon: "i-lucide-trash-2",
         color: "warning",
         duration: UNDO_WINDOW_MS,

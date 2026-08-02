@@ -5,9 +5,10 @@ export interface ResizablePanelOptions {
   min: number;
   max: number;
   defaultWidth: number;
-  /** How far arrow keys move the handle, in px. */
-  keyboardStep?: number;
 }
+
+/** How far arrow keys move the handle, in px. */
+const KEYBOARD_STEP = 16;
 
 /**
  * Drag-to-resize state for a panel whose handle sits on its right edge.
@@ -16,7 +17,7 @@ export interface ResizablePanelOptions {
  * the handle's look, aria-label and title stay with the caller.
  */
 export function useResizablePanel(options: ResizablePanelOptions) {
-  const { storageKey, min, max, defaultWidth, keyboardStep = 16 } = options;
+  const { storageKey, min, max, defaultWidth } = options;
 
   const clamp = (value: number) => Math.min(max, Math.max(min, value));
 
@@ -95,10 +96,10 @@ export function useResizablePanel(options: ResizablePanelOptions) {
     onKeydown: (event: KeyboardEvent) => {
       switch (event.key) {
         case "ArrowLeft":
-          nudge(-keyboardStep);
+          nudge(-KEYBOARD_STEP);
           break;
         case "ArrowRight":
-          nudge(keyboardStep);
+          nudge(KEYBOARD_STEP);
           break;
         case "Home":
           nudge(min - width.value);
@@ -117,5 +118,5 @@ export function useResizablePanel(options: ResizablePanelOptions) {
     },
   }));
 
-  return { width, style, separatorProps, nudge, reset };
+  return { style, separatorProps };
 }

@@ -2,6 +2,15 @@ export function formatNumber(value: number): string {
   return value.toLocaleString("en-US");
 }
 
+/** "3 documents", "1 index" — count and noun agreed in number. */
+export function formatCount(
+  count: number,
+  singular: string,
+  plural = `${singular}s`,
+): string {
+  return `${formatNumber(count)} ${count === 1 ? singular : plural}`;
+}
+
 /** 1536 → "1.5 KB"; below one KB the exact byte count shows ("512 B"). */
 export function formatByteSize(bytes: number): string {
   const units = ["B", "KB", "MB", "GB", "TB"] as const;
@@ -24,4 +33,23 @@ export function formatDay(isoTimestamp: string): string {
     month: "short",
     day: "numeric",
   });
+}
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const MONTH = 30 * DAY;
+const YEAR = 365 * DAY;
+
+/** A past timestamp as a compact age: "just now", "5 min ago", "3 days ago". */
+export function formatRelativeTime(timestamp: number): string {
+  const elapsed = Date.now() - timestamp;
+
+  if (elapsed < MINUTE) return "just now";
+  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)} min ago`;
+  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)} hr ago`;
+  if (elapsed < MONTH) return `${formatCount(Math.floor(elapsed / DAY), "day")} ago`;
+  if (elapsed < YEAR) return `${formatCount(Math.floor(elapsed / MONTH), "month")} ago`;
+
+  return `${formatCount(Math.floor(elapsed / YEAR), "year")} ago`;
 }

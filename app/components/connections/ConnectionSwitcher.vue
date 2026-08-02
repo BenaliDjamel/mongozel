@@ -70,7 +70,7 @@ const items = computed(() => [
           </span>
         </span>
 
-        <UIcon name="i-lucide-chevrons-up-down" class="size-3.5 shrink-0 text-dimmed" />
+        <UIcon name="i-lucide-chevrons-up-down" class="size-3.5 shrink-0 text-dimmed" aria-hidden="true" />
       </button>
 
       <template #connection-leading="{ item }">

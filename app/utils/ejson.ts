@@ -1,4 +1,4 @@
-import { bsonTypeOf } from "#shared/utils/ejson-introspect";
+import { bsonTypeOf, ejsonScalarText } from "#shared/utils/ejson-introspect";
 
 /** What the document tree shows for one field value. */
 export interface EjsonDisplay {
@@ -36,6 +36,37 @@ export function isExpandableEjson(value: unknown): boolean {
   if (Array.isArray(value)) return true;
 
   return typeof value === "object" && value !== null && !bsonTypeOf(value);
+}
+
+/** One child of an expandable container, as the tree views render it. */
+export interface EjsonChildEntry {
+  /** Property name of an object entry; element index of an array entry. */
+  key: string;
+  /** Object entries carry their property name; array elements are unnamed. */
+  name?: string;
+  value: unknown;
+  /** Last entry of its container — no trailing comma in the JSON view. */
+  last: boolean;
+}
+
+/** Children of an expandable relaxed-EJSON container, in document order. */
+export function ejsonChildEntries(container: unknown): EjsonChildEntry[] {
+  if (Array.isArray(container)) {
+    return container.map((item, index) => ({
+      key: String(index),
+      value: item,
+      last: index === container.length - 1,
+    }));
+  }
+
+  const entries = Object.entries(container as Record<string, unknown>);
+
+  return entries.map(([name, value], index) => ({
+    key: name,
+    name,
+    value,
+    last: index === entries.length - 1,
+  }));
 }
 
 /**
@@ -89,10 +120,10 @@ export function documentIdentityKey(
   document: Record<string, unknown>,
   fallback: string | number,
 ): string {
-  const id = document._id as { $oid?: string } | string | undefined;
+  const scalarText = ejsonScalarText(document._id);
 
-  if (typeof id === "object" && typeof id?.$oid === "string") return id.$oid;
-  if (id !== undefined) return JSON.stringify(id);
+  if (scalarText !== undefined) return scalarText;
+  if (document._id !== undefined) return JSON.stringify(document._id);
 
   return String(fallback);
 }
