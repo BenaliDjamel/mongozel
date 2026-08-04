@@ -5,6 +5,7 @@ import type { UpdateManyResult } from "#shared/api/types";
 export default defineMongoHandler({
   schema: updateManySchema,
   failure: "Could not update the documents.",
+  write: true,
   run: async ({ client, body }): Promise<UpdateManyResult> => {
     const update = parseShellObjectOrBadRequest(body.update, "update document");
 

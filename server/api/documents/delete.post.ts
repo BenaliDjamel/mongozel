@@ -4,6 +4,7 @@ import type { DeleteResult } from "#shared/api/types";
 export default defineMongoHandler({
   schema: deleteDocumentSchema,
   failure: "Could not delete the document.",
+  write: true,
   run: async ({ client, body }): Promise<DeleteResult> => {
     const { deletedCount } = await client
       .db(body.db)

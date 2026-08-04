@@ -51,6 +51,7 @@ Everything is configured through environment variables (the CLI flags above are 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `MONGOZEL_PASSWORD` | *(empty)* | When set, the whole app sits behind a login page; sessions last 7 days. When empty, there is no authentication. |
+| `MONGOZEL_READONLY` | *(empty)* | When set to any non-empty value, the server rejects every write operation (document inserts, updates, deletes; index creates and drops) with 403. Reads, aggregations, and exports keep working. |
 | `PORT` / `NITRO_PORT` | `3000` | Port the server listens on. |
 | `HOST` / `NITRO_HOST` | *(all interfaces)* | Address the server binds to. |
 

@@ -65,6 +65,8 @@ export interface AuthSessionInfo {
   /** False when the instance runs without MONGOZEL_PASSWORD. */
   authRequired: boolean;
   authenticated: boolean;
+  /** True when MONGOZEL_READONLY disables write endpoints instance-wide. */
+  readOnly: boolean;
 }
 
 export interface CollectionInfo {
