@@ -27,7 +27,7 @@ export default defineMongoHandler({
     setResponseHeader(
       event,
       "content-disposition",
-      `attachment; filename="${body.collection}.${body.format}"`,
+      contentDispositionAttachment(`${body.collection}.${body.format}`),
     );
 
     return body.format === "json"
