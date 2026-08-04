@@ -175,7 +175,24 @@ const rangeStart = computed(() => (page.value - 1) * pageSize.value + 1);
 const rangeEnd = computed(
   () => (page.value - 1) * pageSize.value + data.value.documents.length,
 );
-const hasNext = computed(() => rangeEnd.value < data.value.total);
+
+// A null total means the server could not count (views reject
+// estimatedDocumentCount): a full page is the only hint that more may follow.
+const hasNext = computed(() => {
+  if (data.value.total === null) {
+    return data.value.documents.length === pageSize.value;
+  }
+
+  return rangeEnd.value < data.value.total;
+});
+
+const rangeText = computed(() => {
+  const range = `${formatNumber(rangeStart.value)}–${formatNumber(rangeEnd.value)}`;
+
+  if (data.value.total === null) return range;
+
+  return `${range} of ${formatNumber(data.value.total)}`;
+});
 
 function previousPage() {
   if (page.value > 1) page.value -= 1;
@@ -318,7 +335,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
           <ReadOnlyBadge v-if="settings.readOnly" />
         </div>
         <p v-if="data.documents.length" class="font-mono text-xs text-muted">
-          {{ formatNumber(rangeStart) }}–{{ formatNumber(rangeEnd) }} of {{ formatNumber(data.total) }}
+          {{ rangeText }}
         </p>
         <USelect v-model="pageSize" :items="DOCUMENTS_PAGE_SIZES" size="sm" color="neutral" variant="outline"
           aria-label="Documents per page" title="Documents per page" class="w-20" />
