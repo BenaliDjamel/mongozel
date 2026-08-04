@@ -48,7 +48,7 @@ const defaultSortItems: RadioGroupItem[] = [
 
 <template>
   <UModal v-model:open="open" title="Settings" description="Preferences apply everywhere and persist on this device.">
-    <UButton icon="i-lucide-settings" size="xs" color="neutral" variant="ghost" aria-label="Settings"
+    <UButton icon="i-lucide-sliders-horizontal" size="xs" color="neutral" variant="ghost" aria-label="Settings"
       title="Settings" />
 
     <template #body>

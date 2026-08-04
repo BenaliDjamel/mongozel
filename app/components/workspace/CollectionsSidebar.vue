@@ -161,7 +161,7 @@ function isSelected(db: string, collection: string): boolean {
 
     <nav class="mt-1.5 min-h-0 flex-1 overflow-y-auto px-2 pb-3" aria-label="Databases and collections">
       <section v-if="pinnedEntries.length > 0" aria-label="Pinned collections">
-        <p class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-widest text-dimmed uppercase">Pinned</p>
+        <p class="px-3 pt-2 pb-1 micro-label">Pinned</p>
 
         <ul class="space-y-0.5">
           <SidebarCollectionRow v-for="entry in pinnedEntries" :key="`${entry.db}/${entry.collection.name}`"
@@ -173,7 +173,7 @@ function isSelected(db: string, collection: string): boolean {
       </section>
 
       <section v-if="savedQueryEntries.length > 0" aria-label="My queries">
-        <p class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-widest text-dimmed uppercase">My queries</p>
+        <p class="px-3 pt-2 pb-1 micro-label">My queries</p>
 
         <ul class="space-y-0.5">
           <SidebarSavedQueryRow v-for="query in savedQueryEntries" :key="query.id" :query="query"
@@ -186,7 +186,7 @@ function isSelected(db: string, collection: string): boolean {
              they act on. Filtering forces every database open, so the collapse
              toggle pauses then. -->
         <div class="flex items-center gap-0.5 px-3 pt-2 pb-1">
-          <p class="text-[10px] font-bold tracking-widest text-dimmed uppercase">Databases</p>
+          <p class="micro-label">Databases</p>
 
           <span class="flex-1" />
 
@@ -210,7 +210,7 @@ function isSelected(db: string, collection: string): boolean {
               <span class="truncate">{{ database.name }}</span>
               <span aria-hidden="true" :class="['size-1.5 shrink-0 rounded-full', databaseColor(database.name)]" />
               <span class="flex-1" />
-              <span class="rounded-full border border-default bg-elevated/60 px-1.5 py-px font-mono text-[10px] text-dimmed">
+              <span class="rounded-full bg-ink-900 px-1.5 py-px font-mono text-[10px] text-dimmed">
                 {{ database.collections.length }}
               </span>
             </button>

@@ -321,23 +321,27 @@ async function copyToClipboard(text: string, label: string) {
 </script>
 
 <template>
-  <article class="group relative rounded-lg border border-default bg-elevated/40">
+  <article :class="[
+    'group relative rounded-lg border bg-elevated transition-colors',
+    session.editing.value ? 'border-primary' : 'border-default',
+  ]">
     <!-- Actions float over the first line; revealed on hover or focus, like
          the connection list's row action. The toggle's label names the
          action it will perform, so no aria-pressed. While editing, the
          footer takes over and these stay hidden. -->
     <div v-if="!session.editing.value"
-      class="absolute top-2 right-2 z-10 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+      class="absolute top-2 right-2.5 z-10 flex gap-0.5 rounded-lg border border-ink-700 bg-ink-900 p-0.5 opacity-0 shadow-lg shadow-black/35 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
       <UButton v-if="!settings.readOnly" ref="editButton" icon="i-lucide-pencil" size="xs" color="neutral"
-        variant="subtle" aria-label="Edit document" title="Edit document" @click="beginEditing" />
-      <UButton icon="i-lucide-copy" size="xs" color="neutral" variant="subtle" aria-label="Copy document"
+        variant="ghost" aria-label="Edit document" title="Edit document" @click="beginEditing" />
+      <UButton icon="i-lucide-copy" size="xs" color="neutral" variant="ghost" aria-label="Copy document"
         title="Copy document to clipboard" @click="copyDocument" />
-      <UButton v-if="!settings.readOnly" icon="i-lucide-copy-plus" size="xs" color="neutral" variant="subtle"
+      <UButton v-if="!settings.readOnly" icon="i-lucide-copy-plus" size="xs" color="neutral" variant="ghost"
         aria-label="Clone document" title="Clone document" @click="emit('clone')" />
-      <UButton v-if="!settings.readOnly" icon="i-lucide-trash-2" size="xs" color="neutral" variant="subtle"
-        aria-label="Delete document" title="Delete document" @click="emit('delete')" />
+      <UButton v-if="!settings.readOnly" icon="i-lucide-trash-2" size="xs" color="neutral" variant="ghost"
+        aria-label="Delete document" title="Delete document"
+        class="hover:bg-error/15 hover:text-error" @click="emit('delete')" />
       <UButton :icon="allExpanded ? 'i-lucide-chevrons-down-up' : 'i-lucide-chevrons-up-down'" size="xs"
-        color="neutral" variant="subtle" :aria-label="allExpanded ? 'Collapse all fields' : 'Expand all fields'"
+        color="neutral" variant="ghost" :aria-label="allExpanded ? 'Collapse all fields' : 'Expand all fields'"
         :title="allExpanded ? 'Collapse all fields' : 'Expand all fields'" @click="toggleExpandAll" />
     </div>
 

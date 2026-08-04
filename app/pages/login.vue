@@ -31,10 +31,7 @@ async function submit() {
 <template>
   <main class="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-6 pb-24">
     <header class="flex items-center gap-3">
-      <div
-        class="flex size-10 items-center justify-center rounded-xl bg-sky-300 font-mono text-lg font-bold text-slate-900">
-        { }
-      </div>
+      <BrandChip class="size-10.5" />
       <h1 class="text-2xl font-bold text-highlighted">mongozel</h1>
     </header>
 

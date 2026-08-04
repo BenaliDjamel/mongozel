@@ -189,6 +189,14 @@ function setView(mode: DocumentsViewMode) {
   view.value = mode;
 }
 
+/** One place for the toggle rule: active = tinted accent, inactive = quiet
+ * outline — so the two view buttons cannot drift apart. */
+function viewToggleProps(mode: DocumentsViewMode) {
+  return view.value === mode
+    ? { color: "primary" as const, variant: "subtle" as const }
+    : { color: "neutral" as const, variant: "outline" as const };
+}
+
 /** Insert-modal state: undefined = closed, {} = blank insert, { source } = clone. */
 const insertModalState = ref<{ source?: Record<string, unknown> }>();
 
@@ -295,42 +303,45 @@ function documentKey(document: Record<string, unknown>, index: number): string {
         <!-- Insert and Bulk write; Export is a read and stays available. -->
         <div class="mr-auto flex items-center gap-2">
           <template v-if="!settings.readOnly">
-            <UButton icon="i-lucide-plus" label="Insert" size="sm"
+            <UButton icon="i-lucide-plus" label="Insert" size="sm" variant="subtle"
               title="Insert a new document" @click="openInsertModal()" />
             <UDropdownMenu :items="bulkMenuItems">
-              <UButton icon="i-lucide-layers" label="Bulk" size="sm" color="neutral" variant="subtle"
+              <UButton icon="i-lucide-layers" label="Bulk" size="sm" color="neutral" variant="outline"
                 trailing-icon="i-lucide-chevron-down" title="Update or delete every matching document" />
             </UDropdownMenu>
           </template>
           <UDropdownMenu :items="exportMenuItems">
-            <UButton icon="i-lucide-download" label="Export" size="sm" color="neutral" variant="subtle"
+            <UButton icon="i-lucide-download" label="Export" size="sm" color="neutral" variant="outline"
               trailing-icon="i-lucide-chevron-down" :loading="exporting"
               title="Download every matching document" />
           </UDropdownMenu>
+          <ReadOnlyBadge v-if="settings.readOnly" />
         </div>
-        <p v-if="data.documents.length" class="text-sm text-muted">
+        <p v-if="data.documents.length" class="font-mono text-xs text-muted">
           {{ formatNumber(rangeStart) }}–{{ formatNumber(rangeEnd) }} of {{ formatNumber(data.total) }}
         </p>
-        <USelect v-model="pageSize" :items="DOCUMENTS_PAGE_SIZES" size="sm" color="neutral" variant="subtle"
+        <USelect v-model="pageSize" :items="DOCUMENTS_PAGE_SIZES" size="sm" color="neutral" variant="outline"
           aria-label="Documents per page" title="Documents per page" class="w-20" />
-        <UButton icon="i-lucide-refresh-cw" size="sm" color="neutral" variant="subtle" aria-label="Refresh"
+        <UButton icon="i-lucide-refresh-cw" size="sm" color="neutral" variant="outline" aria-label="Refresh"
           title="Reload from the database" @click="refresh()" />
-        <UButton icon="i-lucide-chevron-left" size="sm" color="neutral" variant="subtle" aria-label="Previous page"
-          :disabled="page === 1" @click="previousPage" />
-        <UButton icon="i-lucide-chevron-right" size="sm" color="neutral" variant="subtle" aria-label="Next page"
-          :disabled="!hasNext" @click="nextPage" />
+        <UButtonGroup size="sm">
+          <UButton icon="i-lucide-chevron-left" color="neutral" variant="outline" aria-label="Previous page"
+            :disabled="page === 1" @click="previousPage" />
+          <UButton icon="i-lucide-chevron-right" color="neutral" variant="outline" aria-label="Next page"
+            :disabled="!hasNext" @click="nextPage" />
+        </UButtonGroup>
 
         <UButton :icon="allDocumentsExpanded ? 'i-lucide-chevrons-down-up' : 'i-lucide-chevrons-up-down'" size="sm"
-          color="neutral" variant="subtle"
+          color="neutral" variant="outline"
           :aria-label="allDocumentsExpanded ? 'Collapse all documents' : 'Expand all documents'"
           :title="allDocumentsExpanded ? 'Collapse all documents' : 'Expand all documents'"
           :disabled="!data.documents.length" @click="toggleExpandAllDocuments" />
 
         <UButtonGroup size="sm" class="ml-2">
-          <UButton icon="i-lucide-list" aria-label="Field list view" :aria-pressed="view === 'list'" color="neutral"
-            :variant="view === 'list' ? 'solid' : 'subtle'" @click="setView('list')" />
-          <UButton icon="i-lucide-braces" aria-label="JSON view" :aria-pressed="view === 'json'" color="neutral"
-            :variant="view === 'json' ? 'solid' : 'subtle'" @click="setView('json')" />
+          <UButton icon="i-lucide-list" aria-label="Field list view" :aria-pressed="view === 'list'"
+            v-bind="viewToggleProps('list')" @click="setView('list')" />
+          <UButton icon="i-lucide-braces" aria-label="JSON view" :aria-pressed="view === 'json'"
+            v-bind="viewToggleProps('json')" @click="setView('json')" />
         </UButtonGroup>
       </div>
 

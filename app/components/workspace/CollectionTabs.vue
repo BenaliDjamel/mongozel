@@ -106,7 +106,7 @@ async function closeAllTabs() {
 </script>
 
 <template>
-  <div v-if="tabs.length" class="flex shrink-0 items-stretch border-b border-default">
+  <div v-if="tabs.length" class="flex shrink-0 items-stretch border-b border-muted bg-chrome">
     <div role="tablist" aria-label="Open collections" class="flex min-w-0 flex-1 items-center overflow-x-auto">
       <!-- A div, not a button: the pin and close controls nest inside, and
            nested buttons are invalid HTML. aria-label keeps the tab's name
@@ -118,7 +118,7 @@ async function closeAllTabs() {
         :title="`${tab.db} › ${tab.collection}`" :class="[
           'group/tab flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-4 py-2.5 font-mono text-sm transition-colors',
           isActive(tab)
-            ? 'border-primary text-highlighted'
+            ? 'border-primary bg-default text-highlighted'
             : 'border-transparent text-muted hover:text-highlighted',
         ]" @click="selectTab(index)" @keydown="handleTabKeydown($event, index)">
         <span aria-hidden="true" :class="['size-2 shrink-0 rounded-full', databaseColor(tab.db)]" />

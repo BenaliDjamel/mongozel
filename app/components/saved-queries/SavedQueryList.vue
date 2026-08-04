@@ -38,7 +38,7 @@ function run(entry: SavedQuery) {
 
     <template #content>
       <div class="w-80 p-2">
-        <p :id="headingId" class="px-2 pt-1 pb-2 text-[10px] font-bold tracking-widest text-dimmed uppercase">
+        <p :id="headingId" class="px-2 pt-1 pb-2 micro-label">
           {{ heading }}
         </p>
 

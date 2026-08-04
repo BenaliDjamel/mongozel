@@ -58,8 +58,8 @@ const items = computed(() => [
         title="Switch connection"
         class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-elevated/60">
         <span aria-hidden="true"
-          class="flex size-7 shrink-0 items-center justify-center rounded-lg border border-accented bg-elevated font-mono text-[10px] font-bold text-primary">
-          { }
+          class="flex size-7 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary">
+          <BrandMark :vein="false" class="size-4" />
         </span>
 
         <span class="flex min-w-0 flex-1 flex-col">

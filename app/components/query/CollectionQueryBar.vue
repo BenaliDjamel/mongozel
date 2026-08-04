@@ -174,9 +174,9 @@ function handleQueryKeydown(event: KeyboardEvent) {
       </ShellObjectEditor>
 
       <UButton type="submit" label="Find" :disabled="!isValid" />
-      <UButton type="button" label="Reset" color="neutral" variant="subtle" @click="emit('reset')" />
+      <UButton type="button" label="Reset" color="neutral" variant="outline" @click="emit('reset')" />
       <UButton type="button" label="Options" :icon="optionsOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-        :color="optionsActive ? 'primary' : 'neutral'" variant="subtle" :aria-expanded="optionsOpen"
+        :color="optionsActive || optionsOpen ? 'primary' : 'neutral'" variant="outline" :aria-expanded="optionsOpen"
         :aria-controls="optionsId" title="Projection and sort options" @click="toggleOptions" />
 
       <!-- Saved queries live in localStorage, invisible to the server render. -->
@@ -185,16 +185,17 @@ function handleQueryKeydown(event: KeyboardEvent) {
       </ClientOnly>
     </div>
 
-    <div v-if="optionsOpen" :id="optionsId" class="flex items-start gap-2">
+    <div v-if="optionsOpen" :id="optionsId"
+      class="flex items-start gap-3 rounded-lg border border-default bg-elevated/60 p-3.5">
       <div class="flex-1">
-        <span class="mb-1 block text-xs font-medium text-muted">Project</span>
+        <span class="mb-1.5 block micro-label">Project</span>
         <ShellObjectEditor v-model="project" :field-paths="fieldPaths"
           :invalid="normalizedProject === undefined" placeholder="{ field: 1 }" ariaLabel="Projection"
           title="Fields to include (1) or exclude (0) — Enter runs Find" @keydown="handleOptionKeydown" />
       </div>
 
       <div class="flex-1">
-        <span class="mb-1 block text-xs font-medium text-muted">Sort</span>
+        <span class="mb-1.5 block micro-label">Sort</span>
         <ShellObjectEditor v-model="sort" :field-paths="fieldPaths" :invalid="normalizedSort === undefined"
           placeholder="{ field: -1 }" ariaLabel="Sort" title="1 ascending, -1 descending — Enter runs Find"
           @keydown="handleOptionKeydown" />

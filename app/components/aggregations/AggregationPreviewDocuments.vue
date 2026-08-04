@@ -41,7 +41,7 @@ function previewDocumentKey(
 
   <ul v-else-if="status === 'success'" :aria-label="ariaLabel" class="flex gap-3 overflow-x-auto pb-1">
     <li v-for="(document, index) in documents" :key="previewDocumentKey(document, index)"
-      class="max-h-56 w-72 shrink-0 overflow-auto rounded-lg border border-default bg-default">
+      class="max-h-56 w-72 shrink-0 overflow-auto rounded-lg border border-default bg-elevated">
       <DocumentJson :document="document" />
     </li>
   </ul>

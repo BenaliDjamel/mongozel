@@ -1,5 +1,5 @@
 import { databasesRequestSchema } from "#shared/api/schemas/databases";
-import type { DatabaseInfo } from "#shared/api/types";
+import type { ClusterInfo, DatabaseInfo } from "#shared/api/types";
 
 /** MongoDB's own databases, not part of the user's data. */
 const SYSTEM_DBS = new Set(["admin", "local", "config"]);
@@ -7,11 +7,19 @@ const SYSTEM_DBS = new Set(["admin", "local", "config"]);
 export default defineMongoHandler({
   schema: databasesRequestSchema,
   failure: "Could not list the databases.",
-  run: async ({ client }): Promise<DatabaseInfo[]> => {
-    const { databases } = await client
-      .db()
-      .admin()
-      .listDatabases({ nameOnly: true });
+  run: async ({ client }): Promise<ClusterInfo> => {
+    const admin = client.db().admin();
+
+    // In parallel — buildInfo would otherwise cost every listing a full extra
+    // round-trip. It needs no special privileges, but degrades to an empty
+    // version rather than failing the listing if a locked-down cluster objects.
+    const [serverVersion, { databases }] = await Promise.all([
+      admin
+        .buildInfo()
+        .then((info) => String(info.version ?? ""))
+        .catch(() => ""),
+      admin.listDatabases({ nameOnly: true }),
+    ]);
 
     const databaseInfos = await Promise.all(
       databases
@@ -45,6 +53,6 @@ export default defineMongoHandler({
 
     databaseInfos.sort((a, b) => a.name.localeCompare(b.name));
 
-    return databaseInfos;
+    return { serverVersion, databases: databaseInfos };
   },
 });

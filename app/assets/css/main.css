@@ -1,3 +1,12 @@
+/* IBM Plex is bundled (not fetched from a CDN) so the app renders identically
+   when self-hosted without internet access. */
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-sans/700.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
 @import "tailwindcss";
 @import "@nuxt/ui";
 
@@ -10,21 +19,143 @@
   }
 }
 
-/* Syntax colors for document trees and the query editor. The app is
-   dark-only; these are editor-grade values (VS Code / One Dark lineage):
-   ~70% lightness, reduced chroma, 5.2-11.2:1 on the card surface — bright
-   400-series colors and bold white keys cause halation on dark
-   backgrounds. */
 @theme {
-  --color-doc-key: #9cdcfe;
-  --color-doc-string: #98c379;
-  /* A long string is prose, not a token: same green hue at 40% of the chroma
-     and a little lighter (9.97:1 on the card, against 8.25:1), so paragraphs
-     read without the halation full-strength green causes over many lines. */
-  --color-doc-string-long: #bcceb0;
-  --color-doc-number: #d19a66;
-  --color-doc-boolean: #c678dd;
-  --color-doc-object-id: #e06c75;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* The two scales of the "Mongozel Dark" design. `accent` is the cyan the
+     whole UI keys on; `ink` is the blue-tinted gray ramp its surfaces, borders
+     and text tiers are drawn from. app.config.ts maps them to Nuxt UI's
+     primary/neutral, and the .dark block below pins the semantic tokens to the
+     exact design values. */
+  --color-accent-50: #eafbff;
+  --color-accent-100: #d0f5fe;
+  --color-accent-200: #a7ecfd;
+  --color-accent-300: #6adcff;
+  --color-accent-400: #2cc9f5;
+  --color-accent-500: #0faddb;
+  --color-accent-600: #068bb4;
+  --color-accent-700: #0a7092;
+  --color-accent-800: #115a77;
+  --color-accent-900: #134b63;
+  --color-accent-950: #073040;
+
+  --color-ink-50: #f2f5f9;
+  --color-ink-100: #e2e9f0;
+  --color-ink-200: #c3cedb;
+  --color-ink-300: #97a3b0;
+  --color-ink-400: #8b98a5;
+  --color-ink-500: #5d6a77;
+  --color-ink-600: #3a4654;
+  --color-ink-700: #26313f;
+  --color-ink-800: #1a222c;
+  --color-ink-900: #131a23;
+  --color-ink-950: #0e141b;
+
+  /* Window-chrome surfaces sitting between bg (#0a0e13) and elevated
+     (#10161d): `chrome` is the header and tab strip, `rail` the sidebar and
+     status bar. The one-step lightness difference is what layers the shell. */
+  --color-chrome: #0c1016;
+  --color-rail: #0b0f14;
+
+  /* Modal surface — one step above elevated; menus use ink-900. */
+  --color-panel: #11171f;
+}
+
+/* Semantic tokens of the design, overriding Nuxt UI's dark defaults. Nuxt UI
+   emits its token defaults inside @layer theme, so this unlayered block wins
+   by cascade-layer rules — if an upstream Nuxt UI update moves its tokens out
+   of @layer theme, re-check that these still apply. Values on the ink ramp
+   reference the scale above so the ramp stays the single source of truth;
+   raw hexes are only the design's off-scale values. The app is dark-only. */
+.dark {
+  --ui-bg: #0a0e13;
+  --ui-bg-muted: var(--color-ink-950);
+  --ui-bg-elevated: #10161d;
+  --ui-bg-accented: var(--color-ink-800);
+  --ui-bg-inverted: var(--color-ink-100);
+
+  --ui-border: var(--color-ink-800);
+  --ui-border-muted: #161d26;
+  --ui-border-accented: #1e2733;
+  --ui-border-inverted: var(--color-ink-100);
+
+  --ui-text-dimmed: var(--color-ink-500);
+  --ui-text-muted: var(--color-ink-400);
+  --ui-text-toned: var(--color-ink-200);
+  --ui-text: var(--color-ink-100);
+  --ui-text-highlighted: var(--color-ink-100);
+  /* Dark petrol from the design's solid accent buttons; also legible on the
+     solid success/warning/error fills. */
+  --ui-text-inverted: #052430;
+
+  --ui-success: #3fdf8f;
+  --ui-warning: #e2b45f;
+  --ui-error: #f0716f;
+}
+
+:root {
+  /* 6px base: rounded-md 9px for controls, rounded-lg 12px for cards —
+     the design's radii. */
+  --ui-radius: 0.375rem;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-accent-400) 28%, transparent);
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #1d2732;
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  /* Longhand on purpose: the background shorthand would reset the base
+     rule's background-clip. */
+  background-color: #2a3644;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Firefox has no ::-webkit-scrollbar; without this it shows its default
+   (light-theme) scrollbars. Scoped so Chromium keeps the richer styling
+   above — setting scrollbar-color there would disable it. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: #1d2732 transparent;
+  }
+}
+
+/* Tiny uppercase mono section label (sidebar headings, query-option labels).
+   One definition so the six usage sites cannot drift apart. */
+@utility micro-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ui-text-dimmed);
+}
+
+/* Syntax colors for document trees and the query editor, from the "Mongozel
+   Dark" design: keys are near-white, values carry the hue (string green,
+   number gold, ObjectId coral) at muted-enough chroma to avoid halation on
+   the dark card surfaces. */
+@theme {
+  --color-doc-key: #c3cedb;
+  --color-doc-string: #93cf6f;
+  /* A long string is prose, not a token: same green hue at reduced chroma and
+     a little lighter, so paragraphs read without full-strength green's
+     halation over many lines. */
+  --color-doc-string-long: #b7cda6;
+  --color-doc-number: #e2b45f;
+  --color-doc-boolean: #a78bfa;
+  --color-doc-object-id: #f0716f;
 }
 
 /* Identity dots for databases (sidebar headers, pinned rows, tabs).

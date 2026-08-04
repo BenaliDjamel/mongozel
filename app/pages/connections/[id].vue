@@ -12,19 +12,41 @@ const connection = computed(() =>
 // localStorage, so the server render can't know it. The empty-uri fallback
 // only exists before `immediate` allows the first fetch.
 const {
-  data: databases,
+  data: cluster,
   status: databasesStatus,
   error: databasesError,
   refresh: refreshDatabases,
 } = await useFetch("/api/databases", {
-  key: `databases:${route.params.id}`,
+  // connectionId + uri hash, like every other endpoint key: saving new
+  // credentials under the same connection id must not serve the old
+  // cluster listing from the payload cache.
+  key: computed(
+    () =>
+      `databases:${route.params.id}:${fnv1aHash(connection.value?.uri ?? "").toString(16)}`,
+  ),
   method: "POST",
   body: computed(
     () => ({ uri: connection.value?.uri ?? "" }) satisfies DatabasesRequest,
   ),
   server: false,
   immediate: !!connection.value,
-  default: () => [],
+  default: () => ({ serverVersion: "", databases: [] }),
+});
+
+const databases = computed(() => cluster.value.databases);
+
+/** Status-bar health: what the databases fetch actually reports, not a
+ * hardcoded green — an unreachable cluster must not show as connected. */
+const connectionHealth = computed(() => {
+  if (databasesError.value) {
+    return { dotClass: "bg-error", label: "Disconnected" };
+  }
+
+  if (databasesStatus.value === "success") {
+    return { dotClass: "bg-success", label: "Connected" };
+  }
+
+  return { dotClass: "bg-ink-600 animate-pulse", label: "Connecting" };
 });
 
 // Connections live in localStorage, so an unknown id (stale link, cleared
@@ -81,10 +103,9 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
 <template>
   <ClientOnly>
     <div v-if="connection" class="flex h-screen flex-col">
-      <header class="flex h-14 shrink-0 items-center gap-3 border-b border-default px-4">
-        <NuxtLink to="/" title="Back to connections"
-          class="flex size-8 items-center justify-center rounded-lg bg-sky-300 font-mono text-sm font-bold text-slate-900">
-          { }
+      <header class="flex h-13 shrink-0 items-center gap-3 border-b border-muted bg-chrome px-3.5">
+        <NuxtLink to="/" aria-label="Back to connections" title="Back to connections" class="flex">
+          <BrandChip class="size-7.5" />
         </NuxtLink>
 
         <span class="font-semibold text-highlighted">{{ connection.name }}</span>
@@ -98,14 +119,11 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
 
         <span class="flex-1" />
 
-        <UBadge v-if="settings.readOnly" color="warning" variant="subtle" icon="i-lucide-lock">
-          Read-only
-        </UBadge>
         <SettingsModal />
       </header>
 
       <div class="flex min-h-0 flex-1">
-        <aside :style="sidebarStyle" class="flex shrink-0 flex-col overflow-hidden border-r border-default">
+        <aside :style="sidebarStyle" class="flex shrink-0 flex-col overflow-hidden border-r border-muted bg-rail">
           <!-- Outside the branches below: an unreachable cluster is exactly
                when switching connections matters most. -->
           <ConnectionSwitcher :connection-id="connection.id" class="shrink-0 px-2 pt-2" />
@@ -166,6 +184,21 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
                 description="Pick a collection from the sidebar to browse it." />
             </div>
           </main>
+
+          <footer
+            class="flex h-7 shrink-0 items-center gap-4 border-t border-muted bg-rail px-3.5 font-mono text-[11.5px] text-muted">
+            <span class="flex items-center gap-1.5">
+              <span aria-hidden="true" :class="['size-1.5 rounded-full', connectionHealth.dotClass]" />
+              <span class="sr-only">{{ connectionHealth.label }} —</span>
+              {{ connection.host }}
+            </span>
+            <span v-if="cluster.serverVersion">MongoDB {{ cluster.serverVersion }}</span>
+
+            <span class="flex-1" />
+
+            <ReadOnlyBadge v-if="settings.readOnly" variant="plain" />
+            <span v-if="selected">{{ selected.db.name }}.{{ selected.collection.name }}</span>
+          </footer>
         </div>
       </div>
     </div>

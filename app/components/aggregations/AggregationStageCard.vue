@@ -132,7 +132,7 @@ const menuItems = computed(() => [
 
 <template>
   <section ref="rootSection" :aria-label="`Stage ${stageNumber}`" tabindex="-1"
-    class="rounded-lg border border-default bg-default focus:outline-none">
+    class="rounded-lg border border-default bg-elevated/60 focus:outline-none">
     <header class="flex items-center gap-2 px-3 py-2">
       <UButton :icon="collapsed ? 'i-lucide-chevron-right' : 'i-lucide-chevron-down'" size="xs" color="neutral"
         variant="ghost" :aria-expanded="!collapsed" :aria-controls="bodyId"

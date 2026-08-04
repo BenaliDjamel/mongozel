@@ -142,7 +142,7 @@ async function jumpToStage(index: number) {
       </ClientOnly>
     </div>
 
-    <section class="rounded-lg border border-default">
+    <section class="rounded-lg border border-default bg-elevated/60">
       <button type="button" :aria-expanded="inputPreviewOpen" :aria-controls="inputPreviewId"
         class="flex w-full items-center gap-2 px-4 py-3 text-left"
         @click="inputPreviewOpen = !inputPreviewOpen">

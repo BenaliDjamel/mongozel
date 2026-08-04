@@ -18,7 +18,8 @@ const lastUsedIso = computed(() =>
 </script>
 
 <template>
-  <li class="group flex items-center gap-4 px-5 py-4">
+  <li
+    class="group flex items-center gap-3.5 rounded-lg border border-default bg-elevated px-4.5 py-4 transition-colors hover:border-ink-700">
     <span :class="['size-2.5 shrink-0 rounded-full ring-4', dotColor]" aria-hidden="true" />
 
     <div class="min-w-0 flex-1">
@@ -37,6 +38,7 @@ const lastUsedIso = computed(() =>
       size="sm"
       label="Connect"
       trailing-icon="i-lucide-arrow-right"
+      class="transition-colors hover:text-primary hover:ring-primary/60"
       @click="$emit('connect')"
     />
 

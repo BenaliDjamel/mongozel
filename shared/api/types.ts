@@ -77,6 +77,12 @@ export interface DatabaseInfo {
   collections: CollectionInfo[];
 }
 
+export interface ClusterInfo {
+  /** Server version, e.g. "7.0.5"; empty when the cluster withholds buildInfo. */
+  serverVersion: string;
+  databases: DatabaseInfo[];
+}
+
 export interface DocumentsPage {
   documents: Record<string, unknown>[];
   /** Documents matching the query — exact when a filter is set, the

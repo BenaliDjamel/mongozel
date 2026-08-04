@@ -98,15 +98,15 @@ function requestDrop(index: IndexInfo) {
     <template v-else>
       <!-- The toolbar stays mounted while the list loads; only the table swaps. -->
       <div class="mb-3 flex items-center gap-2">
-        <UButton v-if="!settings.readOnly" icon="i-lucide-plus" label="Create index" size="sm"
+        <UButton v-if="!settings.readOnly" icon="i-lucide-plus" label="Create index" size="sm" variant="subtle"
           title="Create an index on this collection" @click="openCreateModal()" />
 
         <span class="flex-1" />
 
-        <p v-if="indexes.length" class="text-sm text-muted">
+        <p v-if="indexes.length" class="font-mono text-xs text-muted">
           {{ formatCount(indexes.length, "index", "indexes") }}
         </p>
-        <UButton icon="i-lucide-refresh-cw" size="sm" color="neutral" variant="subtle" aria-label="Refresh"
+        <UButton icon="i-lucide-refresh-cw" size="sm" color="neutral" variant="outline" aria-label="Refresh"
           title="Reload from the database" @click="refresh()" />
       </div>
 
@@ -124,7 +124,7 @@ function requestDrop(index: IndexInfo) {
       <div v-else class="overflow-x-auto rounded-lg border border-default">
         <table class="w-full text-sm">
           <thead>
-            <tr class="text-left text-xs text-muted">
+            <tr class="border-b border-default bg-elevated/60 text-left text-xs text-muted">
               <th scope="col" class="px-4 py-2.5 font-medium">Name and definition</th>
               <th scope="col" class="px-4 py-2.5 font-medium">Properties</th>
               <th scope="col" class="px-4 py-2.5 font-medium" title="On-disk size of the index">Size</th>
@@ -139,7 +139,8 @@ function requestDrop(index: IndexInfo) {
           </thead>
 
           <tbody>
-            <tr v-for="index in indexes" :key="index.name" class="border-t border-default align-top">
+            <tr v-for="index in indexes" :key="index.name"
+              class="border-t border-default align-top transition-colors first:border-t-0 hover:bg-muted/50">
               <td class="px-4 py-3">
                 <p class="font-mono font-medium text-highlighted">{{ index.name }}</p>
 
