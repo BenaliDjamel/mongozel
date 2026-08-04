@@ -23,4 +23,14 @@ export default defineNuxtConfig({
       htmlAttrs: { class: "dark" },
     },
   },
+
+  // ngrok free-tier hostnames rotate per session, so the whole domain must be
+  // allowed — but anyone can claim a subdomain there, so the dev server only
+  // trusts it when the developer opts in by setting MONGOZEL_DEV_TUNNEL for a
+  // tunneling session. An empty array is Vite's default host check.
+  vite: {
+    server: {
+      allowedHosts: process.env.MONGOZEL_DEV_TUNNEL ? [".ngrok-free.app"] : [],
+    },
+  },
 });
