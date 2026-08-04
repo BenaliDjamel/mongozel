@@ -29,6 +29,10 @@ const {
     () => ({ uri: connection.value?.uri ?? "" }) satisfies DatabasesRequest,
   ),
   server: false,
+  // lazy: navigating here must not wait on the cluster — an unreachable one
+  // holds the request for the whole server-selection timeout, and the
+  // Connecting footer state and sidebar skeletons should show meanwhile.
+  lazy: true,
   immediate: !!connection.value,
   default: () => ({ serverVersion: "", databases: [] }),
 });
