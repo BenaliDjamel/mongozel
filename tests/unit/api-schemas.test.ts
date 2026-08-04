@@ -1,6 +1,8 @@
 import { ObjectId } from "bson";
 import { describe, expect, it } from "vitest";
 import { aggregatePreviewSchema } from "#shared/api/schemas/aggregate";
+import { loginRequestSchema } from "#shared/api/schemas/auth";
+import { databasesRequestSchema } from "#shared/api/schemas/databases";
 import {
   deleteDocumentSchema,
   exportDocumentsSchema,
@@ -192,5 +194,40 @@ describe("dropIndexSchema", () => {
     expect(dropIndexSchema.safeParse({ ...TARGET, name: "*" }).success).toBe(false);
     expect(dropIndexSchema.safeParse({ ...TARGET, name: "_id_" }).success).toBe(false);
     expect(dropIndexSchema.safeParse({ ...TARGET, name: "" }).success).toBe(false);
+  });
+});
+
+// The schemas are strict: an unknown key is a client bug (say, `projection`
+// where the contract says `project`) that a stripping schema would silently
+// swallow, applying defaults instead of surfacing the mistake.
+describe("unknown request keys", () => {
+  const FIELDS = [{ field: "email", type: "1" as const }];
+
+  it("rejects an unknown key in every request-schema group", () => {
+    expect(findDocumentsSchema.safeParse({ ...TARGET, projection: "{}" }).success).toBe(false);
+    expect(
+      createIndexSchema.safeParse({ ...TARGET, fields: FIELDS, background: true }).success,
+    ).toBe(false);
+    expect(
+      aggregatePreviewSchema.safeParse({ ...TARGET, stages: [], allowDiskUse: true }).success,
+    ).toBe(false);
+    expect(
+      databasesRequestSchema.safeParse({ uri: TARGET.uri, listAll: true }).success,
+    ).toBe(false);
+    expect(
+      loginRequestSchema.safeParse({ password: "secret", remember: true }).success,
+    ).toBe(false);
+  });
+
+  it("rejects an unknown key inside nested stage and index-field objects", () => {
+    const stageWithClientState = { operator: "$match", text: "{}", enabled: true };
+    const fieldWithRowId = { field: "email", type: "1", id: 3 };
+
+    expect(
+      aggregatePreviewSchema.safeParse({ ...TARGET, stages: [stageWithClientState] }).success,
+    ).toBe(false);
+    expect(
+      createIndexSchema.safeParse({ ...TARGET, fields: [fieldWithRowId] }).success,
+    ).toBe(false);
   });
 });
