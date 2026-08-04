@@ -1,3 +1,4 @@
+import type { Sort } from "mongodb";
 import { exportDocumentsSchema } from "#shared/api/schemas/documents";
 
 /** Enough for a dev tool's export; beyond this, mongoexport is the answer. */
@@ -7,12 +8,14 @@ export default defineMongoHandler({
   schema: exportDocumentsSchema,
   failure: "Could not run the export query.",
   run: async ({ event, client, body }): Promise<string> => {
-    const { filter, projection, sort } = parseFindOptions(body);
-
     const documents = await client
       .db(body.db)
       .collection(body.collection)
-      .find(filter, { projection, sort, limit: EXPORT_LIMIT_MAX })
+      .find(body.filter ?? {}, {
+        projection: body.project,
+        sort: body.sort as Sort | undefined,
+        limit: EXPORT_LIMIT_MAX,
+      })
       .toArray();
 
     const relaxed = serializeRelaxedDocuments(documents);

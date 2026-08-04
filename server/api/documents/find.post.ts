@@ -1,3 +1,4 @@
+import type { Sort } from "mongodb";
 import { findDocumentsSchema } from "#shared/api/schemas/documents";
 import type { DocumentsPage } from "#shared/api/types";
 
@@ -5,7 +6,7 @@ export default defineMongoHandler({
   schema: findDocumentsSchema,
   failure: "Could not run the query.",
   run: async ({ client, body }): Promise<DocumentsPage> => {
-    const { filter, projection, sort } = parseFindOptions(body);
+    const filter = body.filter ?? {};
 
     const collection = client.db(body.db).collection(body.collection);
 
@@ -16,7 +17,12 @@ export default defineMongoHandler({
     // endpoint's driver-error mapping.
     async function findPage() {
       return await collection
-        .find(filter, { skip: body.skip, limit: body.limit, projection, sort })
+        .find(filter, {
+          skip: body.skip,
+          limit: body.limit,
+          projection: body.project,
+          sort: body.sort as Sort | undefined,
+        })
         .toArray();
     }
 
