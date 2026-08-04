@@ -1,9 +1,10 @@
 # Mongoku-style release: manually dispatched, bumps the version, publishes
-# the npm package (assembled by scripts/prepare-npm-package.mjs) and pushes
-# the Docker image to GHCR as :latest and :<version>.
+# the npm package (assembled by scripts/prepare-npm-package.mjs), pushes
+# the Docker image to GHCR as :latest and :<version>, and creates a GitHub
+# release with auto-generated notes.
 #
 # Requires one repository secret: NPM_TOKEN (an npm automation token).
-# GHCR uses the built-in GITHUB_TOKEN.
+# GHCR and the GitHub release use the built-in GITHUB_TOKEN.
 name: Publish
 
 on:
@@ -15,6 +16,12 @@ on:
         options: [patch, minor, major]
         default: patch
         required: true
+
+# Two dispatches must not race the same version bump; queue runs instead of
+# cancelling so every requested release still happens.
+concurrency:
+  group: publish
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -44,19 +51,30 @@ jobs:
           npm version ${{ inputs.bump }} -m "release: mongozel@%s"
           echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
+      # The release commit is pushed before anything is published: if main
+      # moved since checkout, the non-fast-forward push fails the run here,
+      # leaving nothing behind on npm or GHCR.
+      - name: Push release commit
+        run: git push
+
       - run: npm run build
 
       - run: npm run package:npm
 
-      # npm publish runs before the tag is pushed: a failed publish leaves
-      # nothing behind on GitHub.
       - name: Publish to npm
         run: npm publish ./dist-npm --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Push release commit and tag
-        run: git push --follow-tags
+      # The tag is pushed only after npm publish succeeds: a failed publish
+      # leaves no tag or GitHub release pointing at an unpublished version.
+      - name: Push release tag
+        run: git push origin "v${{ steps.bump.outputs.version }}"
+
+      - name: Create GitHub release
+        run: gh release create "v${{ steps.bump.outputs.version }}" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
