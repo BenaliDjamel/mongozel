@@ -8,30 +8,26 @@
 // instead of hiding itself in a single sideways-scrolling line. The draft is
 // still one logical line — Enter commits, and newlines inside a string arrive
 // escaped from the shell text.
-const props = withDefaults(
-  defineProps<{
-    ariaLabel: string;
-    invalid?: boolean;
-    placeholder?: string;
-    title?: string;
-    /** Shift+Enter opens a new line. Values may legitimately span several;
-     * field names may not, so they leave this off. */
-    multiline?: boolean;
-    /** Focus (and select) the input when it appears. */
-    autofocus?: boolean;
-    /** Losing focus commits; the new-field row opts out so moving between
-     * its name and value inputs stages nothing. */
-    commitOnBlur?: boolean;
-  }>(),
-  {
-    invalid: false,
-    placeholder: undefined,
-    title: undefined,
-    multiline: false,
-    autofocus: true,
-    commitOnBlur: true,
-  },
-);
+const {
+  placeholder,
+  invalid = false,
+  multiline = false,
+  autofocus = true,
+  commitOnBlur = true,
+} = defineProps<{
+  ariaLabel: string;
+  invalid?: boolean;
+  placeholder?: string;
+  title?: string;
+  /** Shift+Enter opens a new line. Values may legitimately span several;
+   * field names may not, so they leave this off. */
+  multiline?: boolean;
+  /** Focus (and select) the input when it appears. */
+  autofocus?: boolean;
+  /** Losing focus commits; the new-field row opts out so moving between
+   * its name and value inputs stages nothing. */
+  commitOnBlur?: boolean;
+}>();
 
 const text = defineModel<string>({ required: true });
 
@@ -47,7 +43,7 @@ const emit = defineEmits<{
 const input = useTemplateRef("input");
 
 onMounted(() => {
-  if (!props.autofocus) return;
+  if (!autofocus) return;
 
   input.value?.focus();
   input.value?.select();
@@ -62,7 +58,7 @@ const width = computed(() => {
 
   const contentLength = Math.max(
     longestLineLength,
-    props.placeholder?.length ?? 0,
+    placeholder?.length ?? 0,
     2,
   );
 
@@ -92,7 +88,7 @@ onMounted(fitHeightToContent);
 function handleKeydown(event: KeyboardEvent) {
   if (event.key === "Enter") {
     // The one keystroke that types instead of committing.
-    if (props.multiline && event.shiftKey) return;
+    if (multiline && event.shiftKey) return;
 
     event.preventDefault();
     emit("commit");
@@ -106,7 +102,7 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 function handleBlur() {
-  if (props.commitOnBlur) emit("commit");
+  if (commitOnBlur) emit("commit");
 }
 
 defineExpose({

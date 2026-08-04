@@ -2,9 +2,7 @@
 // Icon-only button of the field tree's edit gutter (delete, add, discard).
 // aria-label, title and the click handler fall through as attrs; delete-like
 // actions tint red on hover via `danger`.
-withDefaults(defineProps<{ icon: string; danger?: boolean }>(), {
-  danger: false,
-});
+const { danger = false } = defineProps<{ icon: string; danger?: boolean }>();
 </script>
 
 <template>
