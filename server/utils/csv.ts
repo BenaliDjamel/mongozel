@@ -3,30 +3,40 @@ import {
   isEjsonWrapperDocument,
 } from "#shared/utils/ejson-introspect";
 
-/**
+/*
  * CSV for relaxed-EJSON documents: one column per leaf dot-path, columns in
  * first-seen order across all documents. Nested plain objects flatten into
  * dot paths; arrays and BSON wrappers become one cell (ObjectId its hex,
  * dates their ISO text, the rest JSON) so a row never changes the columns.
+ *
+ * Collection and rendering are separate entry points because the export
+ * endpoint streams: it collects every row (columns are only complete once
+ * all documents have been seen), then writes the lines incrementally.
  */
-export function documentsToCsv(documents: Record<string, unknown>[]): string {
-  const columns: string[] = [];
-  const rows: Map<string, string>[] = [];
 
-  for (const document of documents) {
-    const row = new Map<string, string>();
+/** One document's leaf cells keyed by column, appending newly seen columns. */
+export function collectCsvRow(
+  document: Record<string, unknown>,
+  columns: string[],
+): Map<string, string> {
+  const row = new Map<string, string>();
 
-    collectLeafCells(document, "", row, columns);
-    rows.push(row);
-  }
+  collectLeafCells(document, "", row, columns);
 
-  const lines = [columns.map(escapeCsvCell).join(",")];
+  return row;
+}
 
-  for (const row of rows) {
-    lines.push(columns.map((column) => escapeCsvCell(row.get(column) ?? "")).join(","));
-  }
+export function csvHeaderLine(columns: string[]): string {
+  return columns.map(escapeCsvCell).join(",");
+}
 
-  return lines.join("\n");
+export function csvRowLine(
+  columns: string[],
+  row: Map<string, string>,
+): string {
+  return columns
+    .map((column) => escapeCsvCell(row.get(column) ?? ""))
+    .join(",");
 }
 
 function collectLeafCells(
