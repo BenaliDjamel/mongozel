@@ -39,20 +39,16 @@ function sanitize(value: unknown): AppSettings {
   };
 }
 
-/**
- * App settings shared via useState and persisted to localStorage. The
- * server render sees the defaults, so gate read-only-dependent UI behind
- * <ClientOnly> where flicker would matter (the app shell already is).
- */
+/** App settings shared via useState and persisted to localStorage. */
 export function useSettings() {
   const settings = useState<AppSettings>(STATE_KEY, () => ({
     ...DEFAULT_SETTINGS,
   }));
   const loaded = useState(`${STATE_KEY}:loaded`, () => false);
 
-  // Self-initialize once per app on the client. The flag is set before the
-  // read so a failing attempt is never retried in a loop.
-  if (import.meta.client && !loaded.value) {
+  // Self-initialize once per app. The flag is set before the read so a
+  // failing attempt is never retried in a loop.
+  if (!loaded.value) {
     loaded.value = true;
 
     try {

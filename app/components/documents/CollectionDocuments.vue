@@ -143,7 +143,6 @@ const { data, status, error, refresh } = await useFetch("/api/documents/find", {
       },
     ),
   ),
-  server: false,
   default: () => ({ documents: [], total: 0 }),
   // The refresh button must reach the db; everything else may hit the cache.
   getCachedData: (key, nuxtApp, ctx) =>

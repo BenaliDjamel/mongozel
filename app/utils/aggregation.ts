@@ -20,8 +20,7 @@ export interface PipelineStage {
 
 /**
  * Stage factory scoped to one pipeline editor. Module state would be shared
- * across editor instances — and across requests during server rendering —
- * so each editor owns its own id sequence instead.
+ * across editor instances, so each editor owns its own id sequence instead.
  */
 export function createPipelineStageFactory(): () => PipelineStage {
   let nextStageId = 0;

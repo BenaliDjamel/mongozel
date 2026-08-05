@@ -1,8 +1,7 @@
 /**
  * An array of items shared via useState and persisted to localStorage.
- * Self-loads once on the client, validating every stored item — corrupt or
- * foreign entries are dropped and the storage self-heals. The server render
- * always sees an empty list, so render consumers inside <ClientOnly>.
+ * Self-loads once per app, validating every stored item — corrupt or
+ * foreign entries are dropped and the storage self-heals.
  *
  * `migrate` runs on each raw entry before validation: return an upgraded
  * record for stored shapes from older app versions, or anything that fails
@@ -19,8 +18,6 @@ export function usePersistedList<T>(
   const loaded = useState(`${stateKey}:loaded`, () => false);
 
   function persist() {
-    if (!import.meta.client) return;
-
     try {
       localStorage.setItem(storageKey, JSON.stringify(items.value));
     } catch {
@@ -64,9 +61,9 @@ export function usePersistedList<T>(
     if (dirty) persist(); // self-heal storage only when something was invalid
   }
 
-  // Self-initialize once per app on the client. The flag is set before
-  // load() so a failing attempt is never retried in a loop.
-  if (import.meta.client && !loaded.value) {
+  // Self-initialize once per app. The flag is set before load() so a
+  // failing attempt is never retried in a loop.
+  if (!loaded.value) {
     loaded.value = true;
     load();
   }

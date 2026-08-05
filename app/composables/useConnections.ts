@@ -57,8 +57,7 @@ function migrate(value: unknown): unknown {
 
 /**
  * Recent-connections store, shared app-wide via useState and persisted to
- * localStorage. Self-loads on the client; the server render always sees an
- * empty list, so render the list inside <ClientOnly>.
+ * localStorage. Self-loads on first use.
  */
 export function useConnections() {
   const { items: connections, persist } = usePersistedList(

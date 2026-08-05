@@ -23,13 +23,11 @@ export function useResizablePanel(options: ResizablePanelOptions) {
 
   const width = ref(defaultWidth);
 
-  if (import.meta.client) {
-    try {
-      const stored = Number(localStorage.getItem(storageKey));
-      if (stored) width.value = clamp(stored);
-    } catch {
-      // Storage unavailable — keep the default.
-    }
+  try {
+    const stored = Number(localStorage.getItem(storageKey));
+    if (stored) width.value = clamp(stored);
+  } catch {
+    // Storage unavailable — keep the default.
   }
 
   function persist() {

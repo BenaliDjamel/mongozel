@@ -18,8 +18,7 @@ function isPinnedCollection(value: unknown): value is PinnedCollection {
 
 /**
  * Pinned collections of one connection, persisted per connection id — pins
- * of one cluster never show up on another. The server render sees an empty
- * list, so render pins inside <ClientOnly>.
+ * of one cluster never show up on another.
  */
 export function usePinnedCollections(connectionId: string) {
   const { items: pinned, persist } = usePersistedList(

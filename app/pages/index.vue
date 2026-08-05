@@ -19,9 +19,7 @@ const { uri, uriError, open: openConnection, saveAndOpen } =
 
       <span class="flex-1" />
 
-      <ClientOnly>
-        <SettingsModal />
-      </ClientOnly>
+      <SettingsModal />
     </header>
 
     <section class="mt-16">
@@ -29,22 +27,14 @@ const { uri, uriError, open: openConnection, saveAndOpen } =
         Recent connections
       </h2>
 
-      <ClientOnly>
-        <ul v-if="sortedConnections.length" class="mt-3 space-y-3">
-          <ConnectionRow v-for="connection in sortedConnections" :key="connection.id" :connection="connection"
-            @connect="openConnection(connection.id)" @remove="remove(connection.id)" />
-        </ul>
+      <ul v-if="sortedConnections.length" class="mt-3 space-y-3">
+        <ConnectionRow v-for="connection in sortedConnections" :key="connection.id" :connection="connection"
+          @connect="openConnection(connection.id)" @remove="remove(connection.id)" />
+      </ul>
 
-        <EmptyState v-else icon="i-lucide-database-zap" title="No recent connections"
-          description="Clusters you connect to will show up here. Paste a connection string below to get started."
-          heading-level="h3" class="mt-3 rounded-lg border border-dashed border-default px-6 py-12" />
-
-        <template #fallback>
-          <div role="status" aria-label="Loading recent connections" class="mt-3 space-y-3">
-            <USkeleton v-for="i in 3" :key="i" class="h-18 w-full rounded-lg" />
-          </div>
-        </template>
-      </ClientOnly>
+      <EmptyState v-else icon="i-lucide-database-zap" title="No recent connections"
+        description="Clusters you connect to will show up here. Paste a connection string below to get started."
+        heading-level="h3" class="mt-3 rounded-lg border border-dashed border-default px-6 py-12" />
     </section>
 
     <section class="mt-11">
