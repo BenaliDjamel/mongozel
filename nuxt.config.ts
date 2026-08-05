@@ -3,7 +3,7 @@ export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
   css: ["~/assets/css/main.css"],
-  modules: ["@nuxt/ui"],
+  modules: ["@nuxt/eslint", "@nuxt/ui"],
 
   // Components are grouped into feature directories for humans; their names
   // stay flat because the filenames already carry the feature (DocumentCard,

@@ -10,7 +10,8 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "test": "vitest run",
-    "check": "nuxt typecheck && vitest run && node scripts/check-boundaries.mjs"
+    "lint": "eslint .",
+    "check": "nuxt typecheck && vitest run && eslint . && node scripts/check-boundaries.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",
@@ -27,7 +28,9 @@
   },
   "devDependencies": {
     "@iconify-json/lucide": "^1.2.117",
+    "@nuxt/eslint": "^1.16.0",
     "@types/node": "^26.1.1",
+    "eslint": "^10.8.0",
     "vitest": "^4.1.10",
     "vue-tsc": "^3.3.7"
   }

@@ -18,6 +18,7 @@ export const mongoUriSchema = z
 const namespaceNameSchema = z
   .string()
   .min(1, "Body must include `db` and `collection` names.")
+  // eslint-disable-next-line no-control-regex -- blocking control characters is the point
   .regex(/^[^\u0000-\u001f]+$/, "Names cannot contain control characters.");
 
 /** Base of every document endpoint: connection plus target collection. */

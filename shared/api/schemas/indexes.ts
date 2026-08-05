@@ -72,6 +72,7 @@ export const createIndexSchema = collectionRequestSchema.extend({
   name: z
     .string()
     .trim()
+    // eslint-disable-next-line no-control-regex -- blocking control characters is the point
     .regex(/^[^\u0000-\u001f]*$/, "The index name cannot contain control characters.")
     .optional()
     .transform((value) => value || undefined),
