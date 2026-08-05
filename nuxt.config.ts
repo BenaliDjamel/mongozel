@@ -3,7 +3,7 @@ export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
   css: ["~/assets/css/main.css"],
-  modules: ["@nuxt/ui"],
+  modules: ["@nuxt/eslint", "@nuxt/ui"],
 
   // The app is a database GUI whose every page depends on localStorage-held
   // connections, so server rendering could only ever produce skeletons.

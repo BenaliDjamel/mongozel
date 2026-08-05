@@ -27,7 +27,7 @@ export function usePersistedList<T>(
   }
 
   function load() {
-    let raw: string | null = null;
+    let raw: string | null;
 
     try {
       raw = localStorage.getItem(storageKey);
