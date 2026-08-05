@@ -219,8 +219,8 @@ describe("stageTextForOperator", () => {
     );
   });
 
-  it("falls back to the current text when the next operator has no template", () => {
-    expect(stageTextForOperator("10", "$limit", "$notAStage")).toBe("10");
+  it("leaves a blank draft when the next operator has no template", () => {
+    expect(stageTextForOperator("10", "$limit", "$notAStage")).toBe("");
   });
 });
 
