@@ -228,6 +228,15 @@ function nextPage() {
   if (hasNext.value) page.value += 1;
 }
 
+const panelRoot = useTemplateRef<HTMLElement>("panelRoot");
+
+// A new page starts reading at document 1: jump the parent scroll panel back
+// to the top. The root's scroll-mt matches the panel's p-6, so the resting
+// top gap is restored instead of the query bar landing flush at the edge.
+watch(page, () => {
+  panelRoot.value?.scrollIntoView({ block: "start" });
+});
+
 function setView(mode: DocumentsViewMode) {
   view.value = mode;
 }
@@ -332,17 +341,20 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 </script>
 
 <template>
-  <div>
+  <div ref="panelRoot" class="scroll-mt-6">
     <!-- Above the error alert so a rejected query can still be corrected. -->
     <CollectionQueryBar v-model="queryText" v-model:project="projectText" v-model:sort="sortText"
-      :fields="queryFields" class="mb-3" @find="runFind" @reset="resetQuery" />
+      :fields="queryFields" class="mb-1" @find="runFind" @reset="resetQuery" />
 
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-file-x" title="Could not load documents"
       :description="fetchErrorMessage(error)" />
 
     <template v-else>
-      <!-- The toolbar stays mounted while pages load; only the list swaps. -->
-      <div class="mb-3 flex items-center justify-end gap-2">
+      <!-- The toolbar stays mounted while pages load; only the list swaps.
+           Pinned to the top of the parent scroll panel; the -mx/px bleed
+           matches the panel's p-6 so the bar spans it edge to edge. -->
+      <div
+        class="sticky top-0 z-10 -mx-6 mb-1 flex items-center justify-end gap-2 border-b border-default bg-default px-6 py-2">
         <!-- Insert and Bulk write; Export is a read and stays available. -->
         <div class="mr-auto flex items-center gap-2">
           <template v-if="!settings.readOnly">
@@ -367,12 +379,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
           aria-label="Documents per page" title="Documents per page" class="w-20" />
         <UButton icon="i-lucide-refresh-cw" size="sm" color="neutral" variant="outline" aria-label="Refresh"
           title="Reload from the database" @click="refresh()" />
-        <UButtonGroup size="sm">
-          <UButton icon="i-lucide-chevron-left" color="neutral" variant="outline" aria-label="Previous page"
-            :disabled="page === 1" @click="previousPage" />
-          <UButton icon="i-lucide-chevron-right" color="neutral" variant="outline" aria-label="Next page"
-            :disabled="!hasNext" @click="nextPage" />
-        </UButtonGroup>
+        <DocumentsPager :has-previous="page > 1" :has-next="hasNext" @previous="previousPage" @next="nextPage" />
 
         <UButton :icon="allDocumentsExpanded ? 'i-lucide-chevrons-down-up' : 'i-lucide-chevrons-up-down'" size="sm"
           color="neutral" variant="outline"
@@ -401,7 +408,9 @@ function documentKey(document: Record<string, unknown>, index: number): string {
       </EmptyState>
 
       <template v-else>
-        <ul class="space-y-3">
+        <!-- isolate: the cards' hover overlays must stack inside the list,
+             not above the pinned toolbar. -->
+        <ul class="isolate space-y-3">
           <li v-for="(document, index) in visibleDocuments" :key="documentKey(document, index)">
             <DocumentCard :document="document" :field-paths="queryFieldPaths"
               @clone="openInsertModal(document)" @delete="documentToDelete = document"
@@ -410,6 +419,14 @@ function documentKey(document: Record<string, unknown>, index: number): string {
         </ul>
 
         <div v-if="!revealDone" ref="revealSentinel" class="h-px" aria-hidden="true" />
+
+        <!-- Reaching the end of a page is the moment to move on: repeat the
+             pager here so paging never requires scrolling back up. -->
+        <nav v-if="page > 1 || hasNext" aria-label="Document pages"
+          class="mt-4 flex items-center justify-center gap-3">
+          <p class="font-mono text-xs text-muted">{{ rangeText }}</p>
+          <DocumentsPager :has-previous="page > 1" :has-next="hasNext" @previous="previousPage" @next="nextPage" />
+        </nav>
       </template>
 
       <DocumentInsertModal v-model:open="insertModalOpen" :source-document="insertModalState?.source"
