@@ -64,7 +64,7 @@ Everything is configured through environment variables (the CLI flags above are 
 
 ## Local development
 
-Requires Node.js 20+:
+Requires Node.js 22.19+ / 24.11+ (CI and Docker run 24):
 
 ```bash
 npm install
