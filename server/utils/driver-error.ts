@@ -14,7 +14,8 @@ export interface DriverErrorContext {
  * wrong":
  *
  * - server-selection / network failures → 502
- * - code 50 (MaxTimeMSExpired)          → 504
+ * - code 50 (MaxTimeMSExpired) or a CSOT
+ *   expiry (MongoOperationTimeoutError) → 504
  * - code 11000 (duplicate key)          → 409
  * - anything else                       → 400 with the caller's failure text
  */
@@ -34,7 +35,7 @@ export function driverErrorToHttpError(
     });
   }
 
-  if (code === 50) {
+  if (code === 50 || name === "MongoOperationTimeoutError") {
     return createError({
       statusCode: 504,
       statusMessage: "The operation timed out.",

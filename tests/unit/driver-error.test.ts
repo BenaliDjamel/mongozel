@@ -30,9 +30,12 @@ describe("driverErrorToHttpError", () => {
     }
   });
 
-  it("maps code 50 (MaxTimeMSExpired) to 504 with the generic message", () => {
+  it.each([
+    ["code 50 (MaxTimeMSExpired)", { code: 50 }],
+    ["a CSOT expiry (MongoOperationTimeoutError)", { name: "MongoOperationTimeoutError" }],
+  ])("maps %s to 504 with the generic message", (_label, overrides) => {
     const error = driverErrorToHttpError(
-      syntheticDriverError({ code: 50 }, "operation exceeded time limit"),
+      syntheticDriverError(overrides, "operation exceeded time limit"),
       CONTEXT,
     );
 

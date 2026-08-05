@@ -420,6 +420,37 @@ describe("parseValueDraft", () => {
     });
   });
 
+  describe("multi-line drafts parse raw first", () => {
+    it.each([
+      [
+        "an object literal spread across lines",
+        "{\n  status: 'active',\n  count: 2,\n}",
+        { status: "active", count: 2 },
+      ],
+      ["an array literal spread across lines", "[\n  1,\n  2,\n]", [1, 2]],
+      [
+        "a shell call inside a multi-line object, to its relaxed-EJSON form",
+        "{\n  _id: ObjectId('64b0f0c2a1b2c3d4e5f60718'),\n}",
+        { _id: { $oid: "64b0f0c2a1b2c3d4e5f60718" } },
+      ],
+      [
+        "a string holding a real line break, via the escaped retry",
+        "'first\nsecond'",
+        "first\nsecond",
+      ],
+      ["a single-line object literal, as before", "{ a: 1 }", { a: 1 }],
+    ])("parses %s", (_label, draft, value) => {
+      expect(parseValueDraft(draft)).toEqual({ value });
+    });
+
+    it.each([
+      ["a broken multi-line object literal", "{\n  a: 1,"],
+      ["a broken multi-line array literal", "[\n  1,"],
+    ])("still refuses %s", (_label, draft) => {
+      expect(parseValueDraft(draft)).toBeUndefined();
+    });
+  });
+
   describe("attempted-but-broken syntax stays invalid", () => {
     it.each([
       ["an empty draft", ""],

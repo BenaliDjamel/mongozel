@@ -88,8 +88,9 @@ export interface ClusterInfo {
 export interface DocumentsPage {
   documents: Record<string, unknown>[];
   /** Documents matching the query — exact when a filter is set, the
-   * collection's estimated size otherwise. */
-  total: number;
+   * collection's estimated size otherwise. Null when only the count failed
+   * (views reject estimatedDocumentCount) so callers can still paginate. */
+  total: number | null;
 }
 
 export interface InsertResult {

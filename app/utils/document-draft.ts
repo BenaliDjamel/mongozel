@@ -118,8 +118,9 @@ export function removeDocumentField(
 
 /**
  * The draft with a new entry inserted into the container at `containerPath`:
- * right after the sibling named `afterSegment`, or appended when there is
- * none. Object entries need a `name`; array elements only have a position.
+ * right after the sibling named `afterSegment`, or appended when no anchor
+ * is given or it no longer exists. Object entries need a `name`; array
+ * elements only have a position.
  */
 export function insertDocumentField(
   root: Record<string, unknown>,
@@ -131,6 +132,8 @@ export function insertDocumentField(
   return withContainerAtPath(root, containerPath, (container) => {
     if (Array.isArray(container)) {
       const copy = [...container];
+
+      // splice clamps a stale past-the-end index, so that appends too.
       const insertIndex =
         afterSegment === undefined ? copy.length : Number(afterSegment) + 1;
       copy.splice(insertIndex, 0, value);
@@ -141,11 +144,15 @@ export function insertDocumentField(
     if (name === undefined) return container;
 
     const entries = Object.entries(container);
-    const afterIndex =
-      afterSegment === undefined
-        ? entries.length - 1
-        : entries.findIndex(([entryName]) => entryName === afterSegment);
-    entries.splice(afterIndex + 1, 0, [name, value]);
+
+    // findIndex is -1 both when no anchor was given and when the anchor
+    // has since been renamed or removed; either way the new entry appends.
+    const anchorIndex = entries.findIndex(
+      ([entryName]) => entryName === afterSegment,
+    );
+    const insertIndex = anchorIndex === -1 ? entries.length : anchorIndex + 1;
+
+    entries.splice(insertIndex, 0, [name, value]);
 
     return Object.fromEntries(entries);
   });

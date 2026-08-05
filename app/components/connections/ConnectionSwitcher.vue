@@ -7,6 +7,8 @@ import type { DropdownMenuItem } from "@nuxt/ui";
 const props = defineProps<{
   /** Connection whose workspace is open. */
   connectionId: string;
+  /** Health derived from the page's databases fetch — never hardcoded here. */
+  health: { dotClass: string; label: string };
 }>();
 
 const { sortedConnections } = useConnections();
@@ -54,7 +56,7 @@ const items = computed(() => [
   <div>
     <UDropdownMenu :items="items" :ui="{ content: 'min-w-72' }">
       <button type="button"
-        :aria-label="`Connection ${activeConnection?.name ?? ''} — switch connection`"
+        :aria-label="`Connection ${activeConnection?.name ?? ''} (${health.label}) — switch connection`"
         title="Switch connection"
         class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-elevated/60">
         <span aria-hidden="true"
@@ -65,8 +67,8 @@ const items = computed(() => [
         <span class="flex min-w-0 flex-1 flex-col">
           <span class="truncate text-sm font-semibold text-highlighted">{{ activeConnection?.name }}</span>
           <span class="flex items-center gap-1.5 text-xs text-dimmed">
-            <span aria-hidden="true" class="size-1.5 rounded-full bg-success" />
-            connected
+            <span aria-hidden="true" :class="['size-1.5 rounded-full', health.dotClass]" />
+            {{ health.label }}
           </span>
         </span>
 

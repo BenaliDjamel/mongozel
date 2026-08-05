@@ -30,9 +30,12 @@ export default defineMongoHandler({
     let documents: Document[];
 
     try {
+      // The tighter budget must be timeoutMS, not maxTimeMS: with CSOT on
+      // the client, the driver overwrites an explicit maxTimeMS with the
+      // client-level remaining budget when it sends the command.
       documents = await collection
         .aggregate(pipeline, {
-          maxTimeMS: PREVIEW_TIMEOUT_MS,
+          timeoutMS: PREVIEW_TIMEOUT_MS,
           allowDiskUse: true,
           signal: abort.signal,
         })
