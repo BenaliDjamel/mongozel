@@ -33,7 +33,7 @@
   "devDependencies": {
     "@iconify-json/lucide": "^1.2.121",
     "@nuxt/eslint": "^1.16.0",
-    "@types/node": "^24.13.3",
+    "@types/node": "^26.1.2",
     "eslint": "^10.8.0",
     "vitest": "^4.1.10",
     "vue-tsc": "^3.3.9"
