@@ -28,9 +28,23 @@ mongozel --password change-me
 
 ```bash
 docker run -d --name mongozel -p 3000:3000 \
+  --add-host=host.docker.internal:host-gateway \
   --env MONGOZEL_PASSWORD=change-me \
   ghcr.io/benalidjamel/mongozel
 ```
+
+Inside the container, `localhost` is the container itself. To reach a MongoDB
+running on your machine — or one published from another container with
+`-p 27017:27017` — connect from the UI to:
+
+```
+mongodb://host.docker.internal:27017
+```
+
+Docker Desktop (macOS, Windows) resolves that name out of the box; the
+`--add-host` flag above makes it work on Linux too. To reach another container
+without published ports, put both on the same Docker network and use its
+container name as the host instead.
 
 ### Using docker compose
 
