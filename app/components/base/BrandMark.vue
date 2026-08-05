@@ -4,13 +4,10 @@
 // accent chips, text-primary on tinted ones. The vein is drawn in the accent
 // color — on a solid accent chip that equals the chip background, which is
 // what cuts the leaf in two.
-withDefaults(
-  defineProps<{
-    /** Center vein; the design omits it on small tinted chips. */
-    vein?: boolean;
-  }>(),
-  { vein: true },
-);
+const { vein = true } = defineProps<{
+  /** Center vein; the design omits it on small tinted chips. */
+  vein?: boolean;
+}>();
 </script>
 
 <template>

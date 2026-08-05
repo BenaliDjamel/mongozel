@@ -1,21 +1,25 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from "@nuxt/ui";
 
-const props = withDefaults(
-  defineProps<{
-    name: string;
-    /** Relaxed-EJSON value ({$oid}, {$date}, plain object/array, scalar). */
-    value: unknown;
-    /** Dot path from the document root; array elements use their index. */
-    path: string;
-    /** Path of the container holding this field; "" at the document root. */
-    containerPath?: string;
-    /** Whether the container is an array — entries have positions, not names. */
-    inArray?: boolean;
-    depth?: number;
-  }>(),
-  { containerPath: "", inArray: false, depth: 0 },
-);
+const {
+  name,
+  value,
+  path,
+  containerPath = "",
+  inArray = false,
+  depth = 0,
+} = defineProps<{
+  name: string;
+  /** Relaxed-EJSON value ({$oid}, {$date}, plain object/array, scalar). */
+  value: unknown;
+  /** Dot path from the document root; array elements use their index. */
+  path: string;
+  /** Path of the container holding this field; "" at the document root. */
+  containerPath?: string;
+  /** Whether the container is an array — entries have positions, not names. */
+  inArray?: boolean;
+  depth?: number;
+}>();
 
 const expanded = useDocumentTreeExpansion();
 const session = useDocumentEditSession();
@@ -23,9 +27,9 @@ const { settings } = useSettings();
 
 const editing = computed(() => session?.editing.value ?? false);
 
-const expandable = computed(() => isExpandableEjson(props.value));
-const valueIsArray = computed(() => Array.isArray(props.value));
-const display = computed(() => displayEjsonValue(props.value));
+const expandable = computed(() => isExpandableEjson(value));
+const valueIsArray = computed(() => Array.isArray(value));
+const display = computed(() => displayEjsonValue(value));
 
 const fullValueShown = ref(false);
 
@@ -55,7 +59,7 @@ const valueText = computed(() => {
 
 /** Child entries; array indices become names, as in Compass ("0:", "1:"). */
 const childEntries = computed(() =>
-  expanded.value && expandable.value ? ejsonChildEntries(props.value) : [],
+  expanded.value && expandable.value ? ejsonChildEntries(value) : [],
 );
 
 function toggle() {
@@ -65,11 +69,10 @@ function toggle() {
 // --- Editing -------------------------------------------------------------
 
 /** The root _id is immutable in MongoDB: no rename, no edit, no delete. */
-const isRootId = computed(() => props.path === "_id");
+const isRootId = computed(() => path === "_id");
 
 const nameEditable = computed(
-  () =>
-    !!session && !settings.value.readOnly && !props.inArray && !isRootId.value,
+  () => !!session && !settings.value.readOnly && !inArray && !isRootId.value,
 );
 const valueEditable = computed(
   () =>
@@ -111,11 +114,10 @@ const trimmedNameDraft = computed(() => nameDraft.value.trim());
 const nameInvalid = computed(() => {
   if (!nameEditing.value) return false;
   if (trimmedNameDraft.value === "") return true;
-  if (trimmedNameDraft.value === props.name) return false;
+  if (trimmedNameDraft.value === name) return false;
 
   return !(
-    session?.isNameAvailable(props.containerPath, trimmedNameDraft.value) ??
-    true
+    session?.isNameAvailable(containerPath, trimmedNameDraft.value) ?? true
   );
 });
 
@@ -125,14 +127,14 @@ function startNameEdit() {
   // Clicking a property in browse mode starts the edit session right away.
   if (!session.editing.value) session.begin();
 
-  nameDraft.value = props.name;
+  nameDraft.value = name;
   nameEditing.value = true;
 }
 
 function commitName() {
   if (!nameEditing.value) return;
 
-  if (trimmedNameDraft.value === props.name) {
+  if (trimmedNameDraft.value === name) {
     nameEditing.value = false;
     restoreFocus("name");
     return;
@@ -142,11 +144,11 @@ function commitName() {
   if (nameInvalid.value || !session) return;
 
   nameEditing.value = false;
-  session.rename(props.containerPath, props.name, trimmedNameDraft.value);
+  session.rename(containerPath, name, trimmedNameDraft.value);
 
   // The renamed node remounts under its new key and must refocus itself.
-  session.focusNameAt.value = props.containerPath
-    ? `${props.containerPath}.${trimmedNameDraft.value}`
+  session.focusNameAt.value = containerPath
+    ? `${containerPath}.${trimmedNameDraft.value}`
     : trimmedNameDraft.value;
 }
 
@@ -171,7 +173,7 @@ function commitNameThenEditValue() {
 
   const newName = trimmedNameDraft.value;
 
-  if (newName === props.name) {
+  if (newName === name) {
     nameEditing.value = false;
     startValueEdit();
     return;
@@ -180,9 +182,9 @@ function commitNameThenEditValue() {
   if (nameInvalid.value || !session) return;
 
   nameEditing.value = false;
-  session.rename(props.containerPath, props.name, newName);
-  session.focusValueAt.value = props.containerPath
-    ? `${props.containerPath}.${newName}`
+  session.rename(containerPath, name, newName);
+  session.focusValueAt.value = containerPath
+    ? `${containerPath}.${newName}`
     : newName;
 }
 
@@ -205,7 +207,7 @@ const editedTypeName = computed(() => {
     return parsed ? ejsonTypeName(parsed.value) : undefined;
   }
 
-  return ejsonTypeName(props.value);
+  return ejsonTypeName(value);
 });
 
 const valueInvalid = computed(
@@ -218,7 +220,7 @@ function startValueEdit() {
   // Clicking a property in browse mode starts the edit session right away.
   if (!session.editing.value) session.begin();
 
-  valueDraft.value = unescapeShellNewlines(valueToShellText(props.value));
+  valueDraft.value = unescapeShellNewlines(valueToShellText(value));
   valueEditing.value = true;
 }
 
@@ -231,7 +233,7 @@ function commitValue() {
   if (!parsed || !session) return;
 
   valueEditing.value = false;
-  session.setValue(props.containerPath, props.name, parsed.value);
+  session.setValue(containerPath, name, parsed.value);
   restoreFocus("value");
 }
 
@@ -256,7 +258,7 @@ if (session) {
   watch(
     () => focusValueAt.value,
     (target) => {
-      if (target === undefined || target !== props.path) return;
+      if (target === undefined || target !== path) return;
 
       focusValueAt.value = undefined;
       startValueEdit();
@@ -268,7 +270,7 @@ if (session) {
   watch(
     () => focusNameAt.value,
     (target) => {
-      if (target === undefined || target !== props.path) return;
+      if (target === undefined || target !== path) return;
 
       focusNameAt.value = undefined;
       restoreFocus("name");
@@ -278,18 +280,18 @@ if (session) {
 }
 
 function removeSelf() {
-  session?.remove(props.containerPath, props.name);
+  session?.remove(containerPath, name);
 }
 
 const addAfterLabel = computed(() =>
-  props.inArray ? `Add item after ${props.name}` : `Add field after ${props.name}`,
+  inArray ? `Add item after ${name}` : `Add field after ${name}`,
 );
 
 function requestAddAfter() {
   session?.requestAdd({
-    containerPath: props.containerPath,
-    afterSegment: props.name,
-    containerIsArray: props.inArray,
+    containerPath,
+    afterSegment: name,
+    containerIsArray: inArray,
   });
 }
 
@@ -299,7 +301,7 @@ function requestAddInside() {
   // The new row renders among the children, which a collapsed node hides.
   expanded.value = true;
   session.requestAdd({
-    containerPath: props.path,
+    containerPath: path,
     containerIsArray: valueIsArray.value,
   });
 }
@@ -308,8 +310,8 @@ function requestAddInside() {
 const addMenuItems = computed<DropdownMenuItem[]>(() => [
   {
     label: valueIsArray.value
-      ? `Add item to ${props.name}`
-      : `Add field to ${props.name}`,
+      ? `Add item to ${name}`
+      : `Add field to ${name}`,
     icon: "i-lucide-corner-down-right",
     onSelect: requestAddInside,
   },
@@ -324,7 +326,7 @@ const addMenuItems = computed<DropdownMenuItem[]>(() => [
 const pendingInChildren = computed(() => {
   const pending = session?.pendingAdd.value;
 
-  return pending?.containerPath === props.path ? pending : undefined;
+  return pending?.containerPath === path ? pending : undefined;
 });
 </script>
 
