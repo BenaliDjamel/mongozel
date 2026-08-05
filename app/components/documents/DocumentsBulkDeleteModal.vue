@@ -2,8 +2,9 @@
 const props = defineProps<{
   /** Active shell-syntax filter; "" targets every document. */
   filter: string;
-  /** How many documents the filter currently matches. */
-  matchedTotal: number;
+  /** How many documents the filter currently matches; null when the server
+   * could not count them. */
+  matchedTotal: number | null;
 }>();
 
 const open = defineModel<boolean>("open", { required: true });
@@ -16,7 +17,9 @@ const emit = defineEmits<{
 const toast = useToast();
 
 const matchedCountText = computed(() =>
-  formatCount(props.matchedTotal, "document"),
+  props.matchedTotal === null
+    ? "the matching documents"
+    : formatCount(props.matchedTotal, "document"),
 );
 
 watch(open, (isOpen) => {

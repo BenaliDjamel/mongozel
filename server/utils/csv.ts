@@ -11,12 +11,13 @@ import {
  */
 export function documentsToCsv(documents: Record<string, unknown>[]): string {
   const columns: string[] = [];
+  const seenColumns = new Set<string>();
   const rows: Map<string, string>[] = [];
 
   for (const document of documents) {
     const row = new Map<string, string>();
 
-    collectLeafCells(document, "", row, columns);
+    collectLeafCells(document, "", row, columns, seenColumns);
     rows.push(row);
   }
 
@@ -29,21 +30,26 @@ export function documentsToCsv(documents: Record<string, unknown>[]): string {
   return lines.join("\n");
 }
 
+/** `columns` keeps first-seen order; `seenColumns` makes membership O(1). */
 function collectLeafCells(
   container: Record<string, unknown>,
   prefix: string,
   row: Map<string, string>,
   columns: string[],
+  seenColumns: Set<string>,
 ) {
   for (const [key, value] of Object.entries(container)) {
     const path = prefix ? `${prefix}.${key}` : key;
 
     if (isPlainDocument(value)) {
-      collectLeafCells(value as Record<string, unknown>, path, row, columns);
+      collectLeafCells(value as Record<string, unknown>, path, row, columns, seenColumns);
       continue;
     }
 
-    if (!row.has(path) && !columns.includes(path)) columns.push(path);
+    if (!seenColumns.has(path)) {
+      seenColumns.add(path);
+      columns.push(path);
+    }
 
     row.set(path, cellText(value));
   }
@@ -63,13 +69,25 @@ function cellText(value: unknown): string {
 
   switch (typeof value) {
     case "string":
-      return value;
+      return guardFormulaInjection(value);
     case "number":
     case "boolean":
       return String(value);
   }
 
   return ejsonScalarText(value) ?? JSON.stringify(value);
+}
+
+/**
+ * OWASP CSV-injection mitigation: a stored string starting with = + - or @
+ * would execute as a formula in Excel or Sheets, so it gets a leading
+ * apostrophe. Applied only where the source value is known to be a string —
+ * a number like -5 must serialize untouched.
+ */
+function guardFormulaInjection(text: string): string {
+  if (!/^[=+\-@]/.test(text)) return text;
+
+  return `'${text}`;
 }
 
 /** RFC 4180: quote when the cell holds a comma, quote or line break. */

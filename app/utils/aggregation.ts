@@ -50,18 +50,8 @@ export function stageValueStatus(text: string): StageValueStatus {
   return parsed.outcome === "value" ? "valid" : "invalid";
 }
 
-const TEMPLATE_BY_OPERATOR = new Map(
-  AGGREGATION_STAGE_OPERATORS.map((operator) => [
-    operator.name,
-    operator.template,
-  ]),
-);
-
-const DESCRIPTION_BY_OPERATOR = new Map(
-  AGGREGATION_STAGE_OPERATORS.map((operator) => [
-    operator.name,
-    operator.description,
-  ]),
+const OPERATOR_BY_NAME = new Map(
+  AGGREGATION_STAGE_OPERATORS.map((operator) => [operator.name, operator]),
 );
 
 export function stageOperatorDescription(
@@ -69,7 +59,7 @@ export function stageOperatorDescription(
 ): string | undefined {
   return operatorName === undefined
     ? undefined
-    : DESCRIPTION_BY_OPERATOR.get(operatorName);
+    : OPERATOR_BY_NAME.get(operatorName)?.description;
 }
 
 /**
@@ -86,7 +76,7 @@ export function stageTextForOperator(
   const previousTemplate =
     previousOperator === undefined
       ? undefined
-      : TEMPLATE_BY_OPERATOR.get(previousOperator);
+      : OPERATOR_BY_NAME.get(previousOperator)?.template;
 
   const untouched = !currentText.trim() || currentText === previousTemplate;
 
@@ -94,7 +84,7 @@ export function stageTextForOperator(
 
   if (nextOperator === undefined) return "";
 
-  return TEMPLATE_BY_OPERATOR.get(nextOperator) ?? currentText;
+  return OPERATOR_BY_NAME.get(nextOperator)?.template ?? "";
 }
 
 /** Why the pipeline stops before a stage. */

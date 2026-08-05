@@ -22,6 +22,9 @@ const { data: indexes, status, error, refresh } = await useFetch("/api/indexes/l
   key: cacheKey,
   method: "POST",
   body: computed<ListIndexesRequest>(() => documentsApi.listIndexesBody()),
+  // lazy: the view must render (toolbar, skeletons) while the list loads
+  // instead of suspending until the server answers.
+  lazy: true,
   default: () => [],
   // Create/drop refresh the list; everything else may hit the cache.
   getCachedData: (key, nuxtApp, ctx) =>

@@ -191,4 +191,32 @@ describe("documentsToCsv", () => {
       expect(csv).toBe(['"a,b","q""k","l\nk"', "1,2,3"].join("\n"));
     });
   });
+
+  describe("formula-injection mitigation", () => {
+    it("prefixes a string starting with = with an apostrophe", () => {
+      const csv = documentsToCsv([{ link: '=HYPERLINK("http://evil.test","click")' }]);
+
+      expect(csv).toBe(
+        ["link", '"\'=HYPERLINK(""http://evil.test"",""click"")"'].join("\n"),
+      );
+    });
+
+    it("prefixes strings starting with + - and @", () => {
+      const csv = documentsToCsv([{ plus: "+1", minus: "-cmd", at: "@sum" }]);
+
+      expect(csv).toBe(["plus,minus,at", "'+1,'-cmd,'@sum"].join("\n"));
+    });
+
+    it("leaves a negative number untouched while prefixing the same text stored as a string", () => {
+      const csv = documentsToCsv([{ delta: -5, deltaText: "-5" }]);
+
+      expect(csv).toBe(["delta,deltaText", "-5,'-5"].join("\n"));
+    });
+
+    it("leaves a string untouched when the trigger character is not in first position", () => {
+      const csv = documentsToCsv([{ note: "a=b" }]);
+
+      expect(csv).toBe(["note", "a=b"].join("\n"));
+    });
+  });
 });
