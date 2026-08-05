@@ -8,3 +8,11 @@ import { mongoUriSchema } from "./collection";
 export const testConnectionSchema = z.strictObject({
   uri: mongoUriSchema,
 });
+
+/**
+ * Closing a cluster's pooled connection. The connection string is what
+ * identifies the pool server-side, so it is what disconnecting names.
+ */
+export const disconnectSchema = z.strictObject({
+  uri: mongoUriSchema,
+});

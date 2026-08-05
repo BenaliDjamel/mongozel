@@ -45,6 +45,8 @@ Two rules keep the contract honest:
 
 A mutating endpoint must declare `write: true`, which makes the handler refuse with 403 before validating or connecting when the instance runs with `MONGOZEL_READONLY` set.
 
+The one exception is an endpoint that must *not* connect — `connection-disconnect`, which closes a pooled client. It is a plain `defineEventHandler` that still validates through `readValidatedRequestBody` (`server/utils/validated-body.ts`), the same body-validation step the spine uses, so the 400s stay identical.
+
 ### The client API surface is `useDocumentsApi`
 
 On the client, every endpoint URL and request body lives in `app/composables/useDocumentsApi.ts` — components express intent (`insertDocument(text)`), the composable owns the wire. The target (connection, database, collection) comes from `useCollectionContext()`, provided by `pages/connections/[id].vue` — never from props. Write methods refuse when the user's read-only preference is on; that preference is a per-browser seatbelt, and the composable is its one enforcement point. Instance-wide read-only is a separate, server-side control (`MONGOZEL_READONLY`).
@@ -52,6 +54,7 @@ On the client, every endpoint URL and request body lives in `app/composables/use
 ### State and secrecy invariants
 
 - Shared `useState` keys live in `app/composables/`, never inline in components.
+- Connecting is always something the user asked for. A saved connection the user disconnected carries `disconnected: true`, and `pages/connections/[id].vue` refuses to fetch while it is set (`enabled` on the databases fetch) — a bookmarked or pasted collection URL must not reopen a closed cluster, and neither may another browser tab. Any deliberate use (`touch`, `save`) clears the flag, and clearing it is what starts the fetch. Cross-tab agreement comes from `usePersistedList`, which reloads on the `storage` event, so every list persisted through it syncs across tabs.
 - The raw connection URI may carry credentials: it travels in POST bodies only — never in URLs, cache keys, or logs. Cache keys use the credential-free `connectionId` plus `fnv1aHash(uri)` (from `app/utils/identity-color.ts`).
 - The relaxed-EJSON wrapper convention — a `$`-prefixed first key marks a BSON-scalar wrapper like `{$oid: "..."}` — is interpreted only by `shared/utils/ejson-introspect.ts`. Never re-implement the check in place.
 

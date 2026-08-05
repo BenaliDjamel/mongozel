@@ -1,7 +1,10 @@
 import type { z } from "zod";
 import type { aggregatePreviewSchema, stageInputSchema } from "./schemas/aggregate";
 import type { loginRequestSchema } from "./schemas/auth";
-import type { testConnectionSchema } from "./schemas/connection";
+import type {
+  disconnectSchema,
+  testConnectionSchema,
+} from "./schemas/connection";
 import type { databasesRequestSchema } from "./schemas/databases";
 import type {
   deleteDocumentSchema,
@@ -24,6 +27,8 @@ import type {
 export type LoginRequest = z.input<typeof loginRequestSchema>;
 
 export type TestConnectionRequest = z.input<typeof testConnectionSchema>;
+
+export type DisconnectRequest = z.input<typeof disconnectSchema>;
 
 export type DatabasesRequest = z.input<typeof databasesRequestSchema>;
 
@@ -75,6 +80,11 @@ export interface AuthSessionInfo {
 export interface TestConnectionResult {
   /** Server version, e.g. "7.0.5"; empty when the cluster withholds buildInfo. */
   serverVersion: string;
+}
+
+export interface DisconnectResult {
+  /** False when the server held no open connection for this cluster. */
+  wasConnected: boolean;
 }
 
 export interface CollectionInfo {

@@ -15,6 +15,7 @@ const { sortedConnections } = useConnections();
 // Switching goes straight there: the target workspace reports its own
 // connection failure, with the retry next to it.
 const { open: openConnection } = useConnectionOpener();
+const { disconnecting, disconnect } = useConnectionDisconnect();
 
 const activeConnection = computed(() =>
   sortedConnections.value.find(
@@ -23,6 +24,18 @@ const activeConnection = computed(() =>
 );
 
 const newConnectionOpen = ref(false);
+
+// A workspace reached while its connection is closed — a pasted collection URL
+// — has nothing left to disconnect from.
+const canDisconnect = computed(
+  () => !!activeConnection.value && !activeConnection.value.disconnected,
+);
+
+function disconnectActive() {
+  const target = activeConnection.value;
+
+  if (target) disconnect(target);
+}
 
 // Inferred, not annotated: the menu derives its `#connection-*` slot types
 // from the literal `slot` values, which a DropdownMenuItem[][] annotation
@@ -49,6 +62,15 @@ const items = computed(() => [
       label: "All connections",
       icon: "i-lucide-list",
       to: "/",
+    },
+  ],
+  [
+    {
+      label: "Disconnect",
+      icon: "i-lucide-unplug",
+      color: "error" as const,
+      disabled: disconnecting.value || !canDisconnect.value,
+      onSelect: disconnectActive,
     },
   ],
 ] satisfies DropdownMenuItem[][]);

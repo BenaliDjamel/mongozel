@@ -8,6 +8,12 @@ export interface SavedConnection {
   /** Full connection string, sent to the server to connect. May contain credentials. */
   uri: string;
   lastUsedAt: number;
+  /**
+   * Set when the user disconnected. It outlives the tab on purpose: a
+   * workspace URL kept in a bookmark, the history or a paste must not reopen
+   * a cluster the user closed. Any deliberate use clears it.
+   */
+  disconnected?: boolean;
 }
 
 export type SaveResult =
@@ -27,7 +33,9 @@ function isSavedConnection(value: unknown): value is SavedConnection {
     typeof record.host === "string" &&
     typeof record.uri === "string" &&
     typeof record.lastUsedAt === "number" &&
-    Number.isFinite(record.lastUsedAt)
+    Number.isFinite(record.lastUsedAt) &&
+    (record.disconnected === undefined ||
+      typeof record.disconnected === "boolean")
   );
 }
 
@@ -72,16 +80,38 @@ export function useConnections() {
     [...connections.value].sort((a, b) => b.lastUsedAt - a.lastUsedAt),
   );
 
+  function findConnection(id: string) {
+    return connections.value.find((candidate) => candidate.id === id);
+  }
+
   function bump(connection: SavedConnection) {
     connection.lastUsedAt = Date.now();
+    // Reaching for a connection is connecting to it, whatever closed it before.
+    connection.disconnected = false;
     persist();
   }
 
-  /** Mark a connection as just used, moving it to the top of recency order. No-op for unknown ids. */
+  /**
+   * Mark a connection as just used: it moves to the top of recency order and
+   * counts as connected again. No-op for unknown ids.
+   */
   function touch(id: string) {
-    const connection = connections.value.find((candidate) => candidate.id === id);
+    const connection = findConnection(id);
 
     if (connection) bump(connection);
+  }
+
+  /**
+   * Record that the user closed a connection, so nothing opens its cluster
+   * again until they ask. No-op for unknown ids.
+   */
+  function markDisconnected(id: string) {
+    const connection = findConnection(id);
+
+    if (!connection) return;
+
+    connection.disconnected = true;
+    persist();
   }
 
   /** Save a connection from a URI: creates it, or bumps the existing one with the same host. */
@@ -134,6 +164,7 @@ export function useConnections() {
     sortedConnections,
     save,
     touch,
+    markDisconnected,
     remove,
   };
 }

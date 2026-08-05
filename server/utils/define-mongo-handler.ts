@@ -2,7 +2,10 @@ import type { H3Event } from "h3";
 import { isError } from "h3";
 import type { MongoClient } from "mongodb";
 import { MongoError } from "mongodb";
-import type { z, ZodError, ZodType } from "zod";
+import type { z, ZodType } from "zod";
+// Explicit rather than auto-imported: this module is unit-tested outside
+// Nitro, where auto-imports do not exist.
+import { readValidatedRequestBody } from "./validated-body";
 
 interface MongoHandlerContext<Body> {
   event: H3Event;
@@ -44,20 +47,7 @@ export function defineMongoHandler<
       });
     }
 
-    const body = await readValidatedBody(event, (raw) => {
-      const result = options.schema.safeParse(raw ?? {});
-
-      if (!result.success) {
-        // h3 rewrites any thrown statusMessage to "Validation Error";
-        // only `message` survives to the client.
-        throw createError({
-          statusCode: 400,
-          message: validationMessage(result.error),
-        });
-      }
-
-      return result.data;
-    });
+    const body = await readValidatedRequestBody(event, options.schema);
 
     // The schema already guaranteed a mongodb:// uri; connect failures map
     // through the same driver-error taxonomy as everything else (502).
@@ -90,15 +80,4 @@ export function defineMongoHandler<
       });
     }
   });
-}
-
-/** The first issue as one human-readable line, path-prefixed when it has one. */
-function validationMessage(error: ZodError): string {
-  const issue = error.issues[0];
-
-  if (!issue) return "Invalid request body.";
-
-  const path = issue.path.join(".");
-
-  return path ? `${path}: ${issue.message}` : issue.message;
 }

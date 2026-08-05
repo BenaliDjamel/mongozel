@@ -15,6 +15,20 @@ export interface SelectedCollection {
   collection: CollectionInfo;
 }
 
+/** The open tabs of one connection — the single owner of the state key. */
+function connectionTabs(connectionId: string) {
+  return useState<CollectionTab[]>(`connection-tabs:${connectionId}`, () => []);
+}
+
+/**
+ * Drops every tab opened against a connection. Disconnecting ends the session
+ * those tabs belong to; reconnecting starts from an empty strip rather than
+ * from collections the cluster may no longer have.
+ */
+export function clearCollectionTabs(connectionId: string) {
+  connectionTabs(connectionId).value = [];
+}
+
 /**
  * URL-driven collection selection and open tabs for one connection page.
  *
@@ -44,10 +58,7 @@ export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
     return db && collection ? { db, collection } : undefined;
   });
 
-  const tabs = useState<CollectionTab[]>(
-    `connection-tabs:${route.params.id}`,
-    () => [],
-  );
+  const tabs = connectionTabs(String(route.params.id));
 
   watch(
     selected,

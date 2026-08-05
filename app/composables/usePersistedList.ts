@@ -1,12 +1,9 @@
 /**
  * An array of items shared via useState and persisted to localStorage.
- * Self-loads once per app, validating every stored item — corrupt or
- * foreign entries are dropped and the storage self-heals.
- *
- * `migrate` runs on each raw entry before validation: return an upgraded
- * record for stored shapes from older app versions, or anything that fails
- * `isItem` (e.g. null) to drop the entry. Any change it makes marks the
- * storage dirty, so migrations persist their result.
+ * Self-loads once per app; stored entries are validated (and optionally
+ * migrated) by `restoreStoredList`, so corrupt or foreign data is dropped
+ * and the storage self-heals. Writes from other tabs sync in via the
+ * storage event.
  */
 export function usePersistedList<T>(
   stateKey: string,
@@ -15,7 +12,7 @@ export function usePersistedList<T>(
   migrate?: (value: unknown) => unknown,
 ) {
   const items = useState<T[]>(stateKey, () => []);
-  const loaded = useState(`${stateKey}:loaded`, () => false);
+  const initialized = useState(`${stateKey}:loaded`, () => false);
 
   function persist() {
     try {
@@ -32,40 +29,35 @@ export function usePersistedList<T>(
     try {
       raw = localStorage.getItem(storageKey);
     } catch {
-      // Storage unavailable — start with an empty in-memory list.
+      // Storage unavailable — keep the current in-memory state.
       return;
     }
 
-    // Nothing stored yet — the list starts empty.
-    if (raw === null) return;
-
-    let valid: T[] = [];
-    let dirty = true; // assume corrupt until proven otherwise
-
-    try {
-      const parsed: unknown = JSON.parse(raw);
-
-      if (Array.isArray(parsed)) {
-        const migrated = migrate ? parsed.map(migrate) : parsed;
-
-        valid = migrated.filter(isItem);
-        dirty =
-          valid.length !== parsed.length ||
-          migrated.some((record, index) => record !== parsed[index]);
-      }
-    } catch {
-      // dirty stays true; fall through to an empty list
+    // Nothing stored — never yet, or another tab cleared the storage.
+    if (raw === null) {
+      items.value = [];
+      
+      return;
     }
 
-    items.value = valid;
-    if (dirty) persist(); // self-heal storage only when something was invalid
+    const restored = restoreStoredList(raw, isItem, migrate);
+
+    items.value = restored.items;
+    if (restored.storageIsStale) persist();
   }
 
   // Self-initialize once per app. The flag is set before load() so a
   // failing attempt is never retried in a loop.
-  if (!loaded.value) {
-    loaded.value = true;
+  if (!initialized.value) {
+    initialized.value = true;
     load();
+
+    // Cross-tab sync: the storage event fires in every same-origin tab except
+    // the one that wrote. A null key means the whole storage was cleared.
+    // Registered once and never removed — the store lives as long as the page.
+    window.addEventListener("storage", (event) => {
+      if (event.key === storageKey || event.key === null) load();
+    });
   }
 
   return { items, persist };

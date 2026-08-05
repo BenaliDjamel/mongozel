@@ -47,6 +47,27 @@ export function getMongoClient(uri: string): Promise<MongoClient> {
 }
 
 /**
+ * Evicts the pooled client for one connection string — what disconnecting from
+ * a cluster does. Reports whether a client was open, so the caller can tell a
+ * real disconnect from one the idle sweep already performed.
+ *
+ * The eviction is what matters and it is synchronous: the next request for this
+ * URI connects anew. Closing the evicted pool then runs unawaited, because a
+ * client still mid-handshake would otherwise hold the response for the whole
+ * server-selection timeout.
+ */
+export function closeMongoClient(uri: string): boolean {
+  const cached = cachedClients.get(uri);
+
+  if (!cached) return false;
+
+  cachedClients.delete(uri);
+  void closeClientSilently(cached.clientPromise);
+
+  return true;
+}
+
+/**
  * Evicts and closes every client not used since the threshold, so superseded
  * connection strings do not hold live pools (sockets plus monitor heartbeats)
  * until the process exits. Recently used entries are left alone — a request
