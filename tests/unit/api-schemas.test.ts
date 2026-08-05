@@ -5,6 +5,7 @@ import {
   deleteDocumentSchema,
   exportDocumentsSchema,
   findDocumentsSchema,
+  insertDocumentSchema,
   updateManySchema,
 } from "#shared/api/schemas/documents";
 import { createIndexSchema, dropIndexSchema } from "#shared/api/schemas/indexes";
@@ -26,10 +27,47 @@ describe("findDocumentsSchema", () => {
     expect(findDocumentsSchema.parse({ ...TARGET, skip: -5 }).skip).toBe(0);
   });
 
-  it("trims shell-text fields", () => {
-    const parsed = findDocumentsSchema.parse({ ...TARGET, filter: "  { a: 1 }  " });
+  it("parses filter, projection and sort into documents during validation", () => {
+    const hex = "65f0a1b2c3d4e5f6a7b8c9d0";
+    const parsed = findDocumentsSchema.parse({
+      ...TARGET,
+      filter: `{ _id: ObjectId('${hex}'), qty: { $gt: 4 } }`,
+      project: "{ name: 1 }",
+      sort: "{ createdAt: -1 }",
+    });
 
-    expect(parsed.filter).toBe("{ a: 1 }");
+    expect(parsed.filter).toEqual({ _id: new ObjectId(hex), qty: { $gt: 4 } });
+    expect(parsed.project).toEqual({ name: 1 });
+    expect(parsed.sort).toEqual({ createdAt: -1 });
+  });
+
+  it("treats empty or omitted shell text as not provided", () => {
+    const parsed = findDocumentsSchema.parse({ ...TARGET, filter: "   " });
+
+    expect(parsed.filter).toBeUndefined();
+    expect(parsed.project).toBeUndefined();
+    expect(parsed.sort).toBeUndefined();
+  });
+
+  it("rejects malformed shell text with the parser's reason", () => {
+    const result = findDocumentsSchema.safeParse({ ...TARGET, filter: "{ a: " });
+
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.issues[0]?.path).toEqual(["filter"]);
+      expect(result.error.issues[0]?.message).toMatch(/^Invalid query filter: /);
+    }
+  });
+
+  it("rejects shell text that is not an object", () => {
+    const result = findDocumentsSchema.safeParse({ ...TARGET, sort: "42" });
+
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe("A sort must be an object.");
+    }
   });
 
   it("rejects a non-mongodb uri and empty target names", () => {
@@ -65,12 +103,75 @@ describe("deleteDocumentSchema", () => {
   });
 });
 
+describe("insertDocumentSchema", () => {
+  it("parses the document text into real BSON values", () => {
+    const hex = "65f0a1b2c3d4e5f6a7b8c9d0";
+    const parsed = insertDocumentSchema.parse({
+      ...TARGET,
+      document: `{ _id: ObjectId('${hex}'), name: 'Ada' }`,
+    });
+
+    expect(parsed.document).toEqual({ _id: new ObjectId(hex), name: "Ada" });
+  });
+
+  it("requires a non-empty document and rejects malformed text", () => {
+    const blank = insertDocumentSchema.safeParse({ ...TARGET, document: "   " });
+
+    expect(blank.success).toBe(false);
+
+    if (!blank.success) {
+      expect(blank.error.issues[0]?.message).toBe(
+        "Body must include the `document` to insert.",
+      );
+    }
+
+    const malformed = insertDocumentSchema.safeParse({ ...TARGET, document: "{ a: " });
+
+    expect(malformed.success).toBe(false);
+
+    if (!malformed.success) {
+      expect(malformed.error.issues[0]?.message).toMatch(/^Invalid document: /);
+    }
+  });
+});
+
 describe("updateManySchema", () => {
+  it("parses the update and an optional filter into documents", () => {
+    const parsed = updateManySchema.parse({
+      ...TARGET,
+      filter: "{ qty: { $lt: 10 } }",
+      update: " { $set: { restocked: true } } ",
+    });
+
+    expect(parsed.filter).toEqual({ qty: { $lt: 10 } });
+    expect(parsed.update).toEqual({ $set: { restocked: true } });
+  });
+
   it("requires a non-empty update after trimming", () => {
-    expect(updateManySchema.safeParse({ ...TARGET, update: "   " }).success).toBe(false);
-    expect(updateManySchema.parse({ ...TARGET, update: " { $set: { a: 1 } } " }).update).toBe(
-      "{ $set: { a: 1 } }",
-    );
+    const result = updateManySchema.safeParse({ ...TARGET, update: "   " });
+
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe(
+        "Body must include the `update` document.",
+      );
+    }
+  });
+
+  it("rejects updates that do not use atomic operators", () => {
+    const atomicMessage =
+      "The update must use atomic operators, e.g. { $set: { field: value } }.";
+
+    for (const update of ["{ a: 1 }", "{}", "{ $set: { a: 1 }, b: 2 }"]) {
+      const result = updateManySchema.safeParse({ ...TARGET, update });
+
+      expect(result.success).toBe(false);
+
+      if (!result.success) {
+        expect(result.error.issues[0]?.message).toBe(atomicMessage);
+      }
+    }
   });
 });
 

@@ -1,5 +1,5 @@
 import type { ServerResponse } from "node:http";
-import type { FindCursor } from "mongodb";
+import type { FindCursor, Sort } from "mongodb";
 import { exportDocumentsSchema } from "#shared/api/schemas/documents";
 
 /** Enough for a dev tool's export; beyond this, mongoexport is the answer. */
@@ -14,8 +14,6 @@ export default defineMongoHandler({
   failure: "Could not run the export query.",
   timeoutMessage: `The export exceeded the ${EXPORT_TIMEOUT_MS / 1000}s budget. Narrow the filter or use mongoexport.`,
   run: async ({ event, client, body }): Promise<void> => {
-    const { filter, projection, sort } = parseFindOptions(body);
-
     // A gone client aborts the scan: a cancelled download must not keep
     // walking the cluster. The response's "close" is the abort signal — the
     // request's fires when the body finishes parsing, and after a normal
@@ -29,9 +27,9 @@ export default defineMongoHandler({
     const cursor = client
       .db(body.db)
       .collection(body.collection)
-      .find(filter, {
-        projection,
-        sort,
+      .find(body.filter ?? {}, {
+        projection: body.project,
+        sort: body.sort as Sort | undefined,
         limit: EXPORT_LIMIT_MAX,
         // timeoutMS, not maxTimeMS: with CSOT on the client, the driver
         // overwrites an explicit maxTimeMS with the client-level remaining
