@@ -25,6 +25,10 @@ export function getMongoClient(uri: string): Promise<MongoClient> {
   const clientPromise = new MongoClient(uri, {
     // Fail unreachable hosts in seconds instead of the driver's 30s default.
     serverSelectionTimeoutMS: 5_000,
+    // Client-wide CSOT budget so no operation can hang a request forever.
+    // Individual operations may tighten it (the aggregate preview) or opt
+    // out with timeoutMS: 0 (index builds).
+    timeoutMS: 30_000,
     // A GUI proxy serves a handful of concurrent requests per cluster; the
     // driver's default of 100 sockets per pool is far more than that needs.
     maxPoolSize: 10,
