@@ -33,7 +33,10 @@ export default defineMongoHandler({
         projection,
         sort,
         limit: EXPORT_LIMIT_MAX,
-        maxTimeMS: EXPORT_TIMEOUT_MS,
+        // timeoutMS, not maxTimeMS: with CSOT on the client, the driver
+        // overwrites an explicit maxTimeMS with the client-level remaining
+        // budget, which is shorter than an export needs.
+        timeoutMS: EXPORT_TIMEOUT_MS,
         signal: abort.signal,
       });
 
