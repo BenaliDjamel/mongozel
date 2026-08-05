@@ -1,13 +1,14 @@
 import type { CollectionInfo, DatabaseInfo } from "#shared/api/types";
 import type { CollectionTab } from "~/utils/collection-tabs";
 import {
+  activeTabWasClosed,
   findTabIndex,
-  isSameTab,
   tabAfterClose,
   withPinToggled,
   withoutTab,
   withoutUnpinnedTabs,
 } from "~/utils/collection-tabs";
+import { firstQueryValue } from "~/utils/route-query";
 
 export interface SelectedCollection {
   db: DatabaseInfo;
@@ -26,9 +27,9 @@ export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
   const route = useRoute();
   const router = useRouter();
 
-  const selectedDb = computed(() => (route.query.db as string) || undefined);
-  const selectedCollection = computed(
-    () => (route.query.collection as string) || undefined,
+  const selectedDb = computed(() => firstQueryValue(route.query.db));
+  const selectedCollection = computed(() =>
+    firstQueryValue(route.query.collection),
   );
 
   /** The query selection resolved against real cluster contents, if it exists. */
@@ -102,10 +103,7 @@ export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
     const activeTab = tabs.value.find(isActive);
     tabs.value = withoutUnpinnedTabs(tabs.value);
 
-    const activeSurvived =
-      activeTab && tabs.value.some((tab) => isSameTab(tab, activeTab));
-
-    if (!activeSurvived) activate(tabs.value[0]);
+    if (activeTabWasClosed(tabs.value, activeTab)) activate(tabs.value[0]);
   }
 
   return {

@@ -40,6 +40,8 @@ export function useResizablePanel(options: ResizablePanelOptions) {
     }
   }
 
+  let endActiveDrag: (() => void) | undefined;
+
   function startResize(event: PointerEvent) {
     const handle = event.currentTarget as HTMLElement;
     const startX = event.clientX;
@@ -53,17 +55,30 @@ export function useResizablePanel(options: ResizablePanelOptions) {
     const move = (moveEvent: PointerEvent) => {
       width.value = clamp(startWidth + moveEvent.clientX - startX);
     };
+
+    // Removes all three listeners itself — `{ once: true }` would leave
+    // whichever of pointerup/pointercancel never fired attached to the handle.
     const stop = () => {
       handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", stop);
+      handle.removeEventListener("pointercancel", stop);
+
       document.body.style.cursor = "";
       document.body.style.userSelect = "";
+
+      endActiveDrag = undefined;
       persist();
     };
 
     handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", stop, { once: true });
-    handle.addEventListener("pointercancel", stop, { once: true });
+    handle.addEventListener("pointerup", stop);
+    handle.addEventListener("pointercancel", stop);
+
+    endActiveDrag = stop;
   }
+
+  // Unmounting mid-drag must not leave the body cursor/user-select stuck.
+  onScopeDispose(() => endActiveDrag?.());
 
   function nudge(delta: number) {
     width.value = clamp(width.value + delta);

@@ -26,11 +26,14 @@ export default defineMongoHandler({
         .toArray();
     }
 
+    // A count can fail while the page itself loads — views reject
+    // estimatedDocumentCount, roles can lack the count action. Report the
+    // total as unknown (null), not a fake 0 that would freeze pagination.
     const [documents, total] = await Promise.all([
       findPage(),
       body.filter
-        ? collection.countDocuments(filter).catch(() => 0)
-        : collection.estimatedDocumentCount().catch(() => 0),
+        ? collection.countDocuments(filter).catch(() => null)
+        : collection.estimatedDocumentCount().catch(() => null),
     ]);
 
     return {

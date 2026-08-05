@@ -2,12 +2,9 @@
 // The read-only indicator, shown in the documents toolbar (chip) and the
 // workspace status bar (plain). One component so the label and warning
 // treatment cannot drift between the two placements.
-withDefaults(
-  defineProps<{
-    variant?: "chip" | "plain";
-  }>(),
-  { variant: "chip" },
-);
+const { variant = "chip" } = defineProps<{
+  variant?: "chip" | "plain";
+}>();
 </script>
 
 <template>

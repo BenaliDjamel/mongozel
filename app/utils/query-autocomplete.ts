@@ -1,3 +1,9 @@
+import {
+  caretBetweenEmptyQuotes,
+  quoteFieldKey,
+  WHITESPACE,
+} from "./query-syntax";
+
 export interface QueryToken {
   /** The partial word being typed. */
   text: string;
@@ -18,10 +24,6 @@ export interface QuerySuggestion {
 
 const TOKEN_CHARACTERS = /[\w.$]/;
 
-const WHITESPACE = /\s/;
-
-const PLAIN_IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
-
 /** Constructors the query parser understands, as Compass suggests them. */
 const BSON_SUGGESTIONS: QuerySuggestion[] = [
   bsonSuggestion("ObjectId('')", "BSON ObjectId type"),
@@ -36,13 +38,11 @@ const BSON_SUGGESTIONS: QuerySuggestion[] = [
 ];
 
 function bsonSuggestion(insert: string, description: string): QuerySuggestion {
-  const emptyQuotes = insert.indexOf("''");
-
   return {
     label: insert.slice(0, insert.indexOf("(")),
     kind: "bson",
     insert,
-    cursorOffset: emptyQuotes === -1 ? undefined : emptyQuotes + 1,
+    cursorOffset: caretBetweenEmptyQuotes(insert),
     description,
   };
 }
@@ -156,7 +156,5 @@ function insertionText(
   const alreadyQuoted =
     token.start > 0 && "\"'".includes(query[token.start - 1]!);
 
-  return alreadyQuoted || PLAIN_IDENTIFIER.test(suggestion.insert)
-    ? suggestion.insert
-    : `"${suggestion.insert}"`;
+  return alreadyQuoted ? suggestion.insert : quoteFieldKey(suggestion.insert);
 }

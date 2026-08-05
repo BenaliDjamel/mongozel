@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import type { CollectionTab } from "~/utils/collection-tabs";
 import {
+  activeTabWasClosed,
   findTabIndex,
   isSameTab,
   pinnedFirst,
@@ -101,6 +102,39 @@ describe("withoutUnpinnedTabs", () => {
 
   it("empties a list with no pins", () => {
     expect(withoutUnpinnedTabs([users, orders])).toEqual([]);
+  });
+});
+
+describe("activeTabWasClosed", () => {
+  const pinnedOrders = tab("shop", "orders", true);
+
+  it.each([
+    {
+      scenario: "no tab was active",
+      remainingTabs: [pinnedOrders],
+      activeTab: undefined,
+      expected: false,
+    },
+    {
+      scenario: "the active tab survived",
+      remainingTabs: [tab("shop", "users", true)],
+      activeTab: users,
+      expected: false,
+    },
+    {
+      scenario: "the active tab is gone",
+      remainingTabs: [pinnedOrders],
+      activeTab: users,
+      expected: true,
+    },
+    {
+      scenario: "no tabs remain",
+      remainingTabs: [],
+      activeTab: users,
+      expected: true,
+    },
+  ])("returns $expected when $scenario", ({ remainingTabs, activeTab, expected }) => {
+    expect(activeTabWasClosed(remainingTabs, activeTab)).toBe(expected);
   });
 });
 
