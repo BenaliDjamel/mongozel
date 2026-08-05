@@ -62,6 +62,7 @@ Everything is configured through environment variables (the CLI flags above are 
 - Connection strings are kept in your browser's storage and sent in POST bodies only; the server stores nothing.
 - `GET /api/health` is unauthenticated and suits container health checks and reverse-proxy probes.
 - Changing `MONGOZEL_PASSWORD` invalidates all existing sessions.
+- Found a vulnerability? Please report it privately — see [SECURITY.md](SECURITY.md).
 
 ## Local development
 
