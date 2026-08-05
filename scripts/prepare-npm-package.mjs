@@ -52,7 +52,10 @@ const manifest = {
   type: "module",
   bin: { mongozel: "./bin/mongozel.mjs" },
   files: [".output", "bin"],
-  engines: { node: ">=20.0.0" },
+  // Looser than the root manifest's engines on purpose: the root range is the
+  // dev floor set by the Nuxt build toolchain, while this package is standalone
+  // Nitro output whose true floor is the mongodb driver's >=20.19.0.
+  engines: { node: ">=20.19.0" },
   repository: { type: "git", url: "git+https://github.com/BenaliDjamel/mongozel.git" },
   keywords: ["mongodb", "gui", "client", "admin", "database", "self-hosted"],
   dependencies: nitroManifest.dependencies,
