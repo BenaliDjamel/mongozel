@@ -29,14 +29,19 @@ const {
     () => ({ uri: connection.value?.uri ?? "" }) satisfies DatabasesRequest,
   ),
   server: false,
+  // lazy: navigating here must not wait on the cluster — an unreachable one
+  // holds the request for the whole server-selection timeout, and the
+  // Connecting footer state and sidebar skeletons should show meanwhile.
+  lazy: true,
   immediate: !!connection.value,
   default: () => ({ serverVersion: "", databases: [] }),
 });
 
 const databases = computed(() => cluster.value.databases);
 
-/** Status-bar health: what the databases fetch actually reports, not a
- * hardcoded green — an unreachable cluster must not show as connected. */
+/** Health for the status bar and the sidebar switcher: what the databases
+ * fetch actually reports, not a hardcoded green — an unreachable cluster
+ * must not show as connected. */
 const connectionHealth = computed(() => {
   if (databasesError.value) {
     return { dotClass: "bg-error", label: "Disconnected" };
@@ -126,7 +131,7 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
         <aside :style="sidebarStyle" class="flex shrink-0 flex-col overflow-hidden border-r border-muted bg-rail">
           <!-- Outside the branches below: an unreachable cluster is exactly
                when switching connections matters most. -->
-          <ConnectionSwitcher :connection-id="connection.id" class="shrink-0 px-2 pt-2" />
+          <ConnectionSwitcher :connection-id="connection.id" :health="connectionHealth" class="shrink-0 px-2 pt-2" />
 
           <div v-if="databasesError" class="p-3">
             <UAlert color="error" variant="subtle" icon="i-lucide-plug-zap" title="Could not reach the cluster"

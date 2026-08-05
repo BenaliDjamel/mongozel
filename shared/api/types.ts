@@ -65,6 +65,8 @@ export interface AuthSessionInfo {
   /** False when the instance runs without MONGOZEL_PASSWORD. */
   authRequired: boolean;
   authenticated: boolean;
+  /** True when MONGOZEL_READONLY disables write endpoints instance-wide. */
+  readOnly: boolean;
 }
 
 export interface CollectionInfo {
@@ -86,8 +88,9 @@ export interface ClusterInfo {
 export interface DocumentsPage {
   documents: Record<string, unknown>[];
   /** Documents matching the query — exact when a filter is set, the
-   * collection's estimated size otherwise. */
-  total: number;
+   * collection's estimated size otherwise. Null when only the count failed
+   * (views reject estimatedDocumentCount) so callers can still paginate. */
+  total: number | null;
 }
 
 export interface InsertResult {

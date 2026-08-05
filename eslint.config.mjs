@@ -13,5 +13,10 @@ export default withNuxt({
     // to the editors' inner textarea; the kebab-case form would be typed as
     // the native aria-label attribute and fail the required-prop check.
     "vue/attribute-hyphenation": ["warn", "always", { ignore: ["ariaLabel"] }],
+
+    // Props are typed, so `description?: string` already states that absence
+    // is legal and the templates handle it. A `= undefined` default would
+    // only restate the type.
+    "vue/require-default-prop": "off",
   },
 });

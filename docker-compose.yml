@@ -2,7 +2,10 @@ services:
   mongozel:
     build: .
     ports:
-      - "3000:3000"
+      # Bound to localhost so a passwordless instance is never reachable from
+      # the network. To expose it beyond this machine, change the mapping to
+      # "3000:3000" AND set MONGOZEL_PASSWORD.
+      - "127.0.0.1:3000:3000"
     environment:
       # Leave empty to run without authentication (localhost use only).
       MONGOZEL_PASSWORD: ${MONGOZEL_PASSWORD:-}

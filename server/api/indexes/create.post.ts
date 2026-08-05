@@ -14,8 +14,10 @@ const DIRECTION_BY_TYPE: Record<IndexFieldType, IndexDirection> = {
 export default defineMongoHandler({
   schema: createIndexSchema,
   failure: "Could not create the index.",
-  // createIndex waits for the build to finish; the driver applies no
-  // maxTimeMS, so a long build on a big collection is allowed to take long.
+  write: true,
+  // createIndex waits for the build to finish; a long build on a big
+  // collection is allowed to take long, so this operation opts out of the
+  // client-level time budget below.
   run: async ({ client, body }): Promise<CreateIndexResult> => {
     const collection = client.db(body.db).collection(body.collection);
 
@@ -27,7 +29,8 @@ export default defineMongoHandler({
 
     // Options are assigned only when set: the driver copies every present
     // option into the command, and `unique: undefined` is not `unique` absent.
-    const options: CreateIndexesOptions = {};
+    // timeoutMS: 0 disables the client-level budget for this one operation.
+    const options: CreateIndexesOptions = { timeoutMS: 0 };
 
     if (body.name) options.name = body.name;
     if (body.unique) options.unique = true;

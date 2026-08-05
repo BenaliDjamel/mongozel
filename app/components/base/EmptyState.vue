@@ -1,14 +1,11 @@
 <script setup lang="ts">
-withDefaults(
-  defineProps<{
-    title: string;
-    description?: string;
-    icon?: string;
-    /** Pick the level that fits the surrounding heading hierarchy. */
-    headingLevel?: "h2" | "h3";
-  }>(),
-  { description: undefined, icon: undefined, headingLevel: "h2" },
-);
+const { headingLevel = "h2" } = defineProps<{
+  title: string;
+  description?: string;
+  icon?: string;
+  /** Pick the level that fits the surrounding heading hierarchy. */
+  headingLevel?: "h2" | "h3";
+}>();
 </script>
 
 <template>

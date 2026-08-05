@@ -1,5 +1,10 @@
 import type { QueryField, QueryFieldType } from "./query-fields";
 import { queryFieldTypeOf } from "./query-fields";
+import {
+  caretBetweenEmptyQuotes,
+  quoteFieldKey,
+  WHITESPACE,
+} from "./query-syntax";
 
 interface ValueTemplate {
   text: string;
@@ -8,9 +13,9 @@ interface ValueTemplate {
   selectionEnd: number;
 }
 
-/** BSON constructor with the caret parked between its empty quotes. */
+/** BSON constructor with the caret parked between its empty quotes — every constructor template has them. */
 function constructorTemplate(text: string): ValueTemplate {
-  const caret = text.indexOf("''") + 1;
+  const caret = caretBetweenEmptyQuotes(text)!;
 
   return { text, selectionStart: caret, selectionEnd: caret };
 }
@@ -68,10 +73,6 @@ export interface QueryClauseInsertion {
   selectionEnd: number;
 }
 
-const PLAIN_IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
-
-const WHITESPACE = /\s/;
-
 /**
  * The query with a `field: value` clause appended inside its braces (or bare
  * when there are none — submitting wraps it), plus the selection covering the
@@ -81,9 +82,7 @@ export function insertQueryClause(
   query: string,
   field: QueryField,
 ): QueryClauseInsertion {
-  const key = PLAIN_IDENTIFIER.test(field.path)
-    ? field.path
-    : `"${field.path}"`;
+  const key = quoteFieldKey(field.path);
   const template = valueTemplateFor(field.sample);
   const clause = `${key}: ${template.text}`;
 
@@ -109,7 +108,7 @@ export function insertQueryValueClause(
   path: string,
   valueText: string,
 ): string {
-  const key = PLAIN_IDENTIFIER.test(path) ? path : `"${path}"`;
+  const key = quoteFieldKey(path);
   const { head, tail } = splitBeforeClosingBrace(query);
   const separator = clauseSeparator(head);
 
