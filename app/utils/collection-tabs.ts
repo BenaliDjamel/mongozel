@@ -48,6 +48,19 @@ export function withoutUnpinnedTabs(tabs: CollectionTab[]): CollectionTab[] {
 }
 
 /**
+ * Whether closing tabs removed the one the user was on. With no active tab
+ * there was nothing to lose, so callers must leave the selection untouched.
+ */
+export function activeTabWasClosed(
+  remainingTabs: CollectionTab[],
+  activeTab: CollectionTab | undefined,
+): boolean {
+  if (!activeTab) return false;
+
+  return findTabIndex(remainingTabs, activeTab) === -1;
+}
+
+/**
  * The tab that takes over after the one at `closedIndex` is gone: its
  * right-hand neighbor, else its left one, else nothing.
  *

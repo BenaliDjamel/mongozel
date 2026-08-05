@@ -47,7 +47,7 @@ export default defineMongoHandler({
     setResponseHeader(
       event,
       "content-disposition",
-      `attachment; filename="${body.collection}.${body.format}"`,
+      contentDispositionAttachment(`${body.collection}.${body.format}`),
     );
 
     try {
@@ -139,7 +139,7 @@ async function streamCsv(
   cursor: FindCursor,
   signal: AbortSignal,
 ): Promise<void> {
-  const columns: string[] = [];
+  const columns = createCsvColumns();
   const rows: Map<string, string>[] = [];
 
   for await (const document of cursor) {

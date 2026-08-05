@@ -14,10 +14,25 @@ import {
  * all documents have been seen), then writes the lines incrementally.
  */
 
+/**
+ * The columns discovered so far. `names` carries the first-seen order the
+ * header needs; `seen` answers membership in constant time, so a wide export
+ * never rescans `names` once per cell. They travel together because either
+ * one alone would drift out of sync with the other.
+ */
+export interface CsvColumns {
+  names: string[];
+  seen: Set<string>;
+}
+
+export function createCsvColumns(): CsvColumns {
+  return { names: [], seen: new Set() };
+}
+
 /** One document's leaf cells keyed by column, appending newly seen columns. */
 export function collectCsvRow(
   document: Record<string, unknown>,
-  columns: string[],
+  columns: CsvColumns,
 ): Map<string, string> {
   const row = new Map<string, string>();
 
@@ -26,15 +41,15 @@ export function collectCsvRow(
   return row;
 }
 
-export function csvHeaderLine(columns: string[]): string {
-  return columns.map(escapeCsvCell).join(",");
+export function csvHeaderLine(columns: CsvColumns): string {
+  return columns.names.map(escapeCsvCell).join(",");
 }
 
 export function csvRowLine(
-  columns: string[],
+  columns: CsvColumns,
   row: Map<string, string>,
 ): string {
-  return columns
+  return columns.names
     .map((column) => escapeCsvCell(row.get(column) ?? ""))
     .join(",");
 }
@@ -43,7 +58,7 @@ function collectLeafCells(
   container: Record<string, unknown>,
   prefix: string,
   row: Map<string, string>,
-  columns: string[],
+  columns: CsvColumns,
 ) {
   for (const [key, value] of Object.entries(container)) {
     const path = prefix ? `${prefix}.${key}` : key;
@@ -53,7 +68,10 @@ function collectLeafCells(
       continue;
     }
 
-    if (!row.has(path) && !columns.includes(path)) columns.push(path);
+    if (!columns.seen.has(path)) {
+      columns.seen.add(path);
+      columns.names.push(path);
+    }
 
     row.set(path, cellText(value));
   }
@@ -73,13 +91,25 @@ function cellText(value: unknown): string {
 
   switch (typeof value) {
     case "string":
-      return value;
+      return guardFormulaInjection(value);
     case "number":
     case "boolean":
       return String(value);
   }
 
   return ejsonScalarText(value) ?? JSON.stringify(value);
+}
+
+/**
+ * OWASP CSV-injection mitigation: a stored string starting with = + - or @
+ * would execute as a formula in Excel or Sheets, so it gets a leading
+ * apostrophe. Applied only where the source value is known to be a string —
+ * a number like -5 must serialize untouched.
+ */
+function guardFormulaInjection(text: string): string {
+  if (!/^[=+\-@]/.test(text)) return text;
+
+  return `'${text}`;
 }
 
 /** RFC 4180: quote when the cell holds a comma, quote or line break. */

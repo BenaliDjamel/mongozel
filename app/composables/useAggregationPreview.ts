@@ -44,6 +44,7 @@ export function useAggregationPreview(
   options: { debounceMs?: number } = {},
 ) {
   const documentsApi = useDocumentsApi();
+  const { connectionId } = useCollectionContext();
 
   const debounceMs = options.debounceMs ?? 0;
 
@@ -51,7 +52,11 @@ export function useAggregationPreview(
   const status = ref<AggregationPreviewStatus>("idle");
   const errorMessage = ref<string>();
 
-  // The uri may carry credentials: cache under its hash, never its text.
+  // The uri may carry credentials: cache under connectionId + its hash,
+  // never its text. The id alone is not enough (editing a connection's uri
+  // must invalidate), and the 32-bit hash alone can collide across saved
+  // connections — together they identify the cluster, like every other
+  // client cache key.
   const requestKey = computed(() => {
     const current = request();
 
@@ -59,7 +64,11 @@ export function useAggregationPreview(
 
     const { uri, ...rest } = current;
 
-    return JSON.stringify({ ...rest, connection: fnv1aHash(uri) });
+    return JSON.stringify({
+      ...rest,
+      connectionId: connectionId.value,
+      connection: fnv1aHash(uri),
+    });
   });
 
   let latestFetchId = 0;

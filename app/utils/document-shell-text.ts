@@ -60,10 +60,12 @@ export function unescapeShellNewlines(escapedText: string): string {
 }
 
 /**
- * The inverse, applied before parsing an edited draft: a raw line break
- * cannot appear inside a shell string literal, so every one of them — ours
- * from {@link unescapeShellNewlines} and any the user typed — goes back to
- * the `\n` escape the parser expects.
+ * The inverse, the parse retry for an edited draft: a raw line break cannot
+ * appear inside a shell string literal, so every one of them — ours from
+ * {@link unescapeShellNewlines} and any the user typed — goes back to the
+ * `\n` escape the parser expects. Applied only after the raw text failed to
+ * parse, because between tokens a line break is legal syntax that this
+ * substitution would corrupt.
  */
 export function escapeShellNewlines(draftText: string): string {
   return draftText.replaceAll("\n", "\\n");
@@ -126,13 +128,19 @@ const CONSTRUCTOR_CALL = /^[A-Za-z_$][\w$]*\s*\(/;
  * a String — the editor pre-selects the whole quoted value, so typing a
  * replacement naturally produces unquoted text, which must stage instead of
  * being silently refused. Only text that reads as attempted-but-broken
- * syntax stays invalid. Line breaks the multiline editor allowed are
- * escaped for the parser and kept verbatim in the fallback String.
+ * syntax stays invalid. Line breaks the multiline editor allowed parse as
+ * typed — legal between the tokens of a multi-line object or array — with
+ * an escaped retry for the one place they are not legal, inside a string
+ * literal; in the fallback String they stay verbatim.
  */
 export function parseValueDraft(
   draftText: string,
 ): ParsedShellValue | undefined {
-  const parsed = parseShellValue(escapeShellNewlines(draftText));
+  let parsed = parseShellValue(draftText);
+
+  if (!parsed && draftText.includes("\n")) {
+    parsed = parseShellValue(escapeShellNewlines(draftText));
+  }
 
   if (parsed) return parsed;
 

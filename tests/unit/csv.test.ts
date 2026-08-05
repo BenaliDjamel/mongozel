@@ -1,13 +1,18 @@
 import { describe, it, expect } from "vitest";
 
-import { collectCsvRow, csvHeaderLine, csvRowLine } from "~~/server/utils/csv";
+import {
+  collectCsvRow,
+  createCsvColumns,
+  csvHeaderLine,
+  csvRowLine,
+} from "~~/server/utils/csv";
 
 /**
  * The same collect-then-render composition the export endpoint streams,
  * joined into one string so every expectation can pin the full output.
  */
 function documentsToCsv(documents: Record<string, unknown>[]): string {
-  const columns: string[] = [];
+  const columns = createCsvColumns();
   const rows = documents.map((document) => collectCsvRow(document, columns));
 
   const lines = [csvHeaderLine(columns)];
@@ -204,6 +209,34 @@ describe("csv entry points", () => {
       const csv = documentsToCsv([{ "a,b": 1, 'q"k': 2, "l\nk": 3 }]);
 
       expect(csv).toBe(['"a,b","q""k","l\nk"', "1,2,3"].join("\n"));
+    });
+  });
+
+  describe("formula-injection mitigation", () => {
+    it("prefixes a string starting with = with an apostrophe", () => {
+      const csv = documentsToCsv([{ link: '=HYPERLINK("http://evil.test","click")' }]);
+
+      expect(csv).toBe(
+        ["link", '"\'=HYPERLINK(""http://evil.test"",""click"")"'].join("\n"),
+      );
+    });
+
+    it("prefixes strings starting with + - and @", () => {
+      const csv = documentsToCsv([{ plus: "+1", minus: "-cmd", at: "@sum" }]);
+
+      expect(csv).toBe(["plus,minus,at", "'+1,'-cmd,'@sum"].join("\n"));
+    });
+
+    it("leaves a negative number untouched while prefixing the same text stored as a string", () => {
+      const csv = documentsToCsv([{ delta: -5, deltaText: "-5" }]);
+
+      expect(csv).toBe(["delta,deltaText", "-5,'-5"].join("\n"));
+    });
+
+    it("leaves a string untouched when the trigger character is not in first position", () => {
+      const csv = documentsToCsv([{ note: "a=b" }]);
+
+      expect(csv).toBe(["note", "a=b"].join("\n"));
     });
   });
 });
