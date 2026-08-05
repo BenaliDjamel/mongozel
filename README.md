@@ -82,6 +82,10 @@ docker run -p 27017:27017 mongo
 
 (The compose `with-mongodb` profile above only serves the containerized app — its MongoDB has no host port mapping, so a dev server running on the host cannot reach it.)
 
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) maps the codebase, explains the architecture rules (the zod wire contract, `defineMongoHandler`, the client API surface, the URI-secrecy invariant), and describes the verification gate and testing policy. Start there before opening a pull request.
+
 ## Releasing
 
 Releases are cut from the *Publish* GitHub Actions workflow (manual dispatch, pick a patch/minor/major bump). It runs the checks, bumps and tags the version, publishes `mongozel` to npm, and pushes the Docker image to GHCR as `:latest` and `:<version>`. It needs a repository secret `NPM_TOKEN` (npm automation token); GHCR authentication is built in.
