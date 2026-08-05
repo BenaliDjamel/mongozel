@@ -4,6 +4,7 @@ import type { UpdateResult } from "#shared/api/types";
 export default defineMongoHandler({
   schema: updateDocumentSchema,
   failure: "Could not update the document.",
+  write: true,
   run: async ({ client, body }): Promise<UpdateResult> => {
     const collection = client.db(body.db).collection(body.collection);
 

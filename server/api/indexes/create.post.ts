@@ -14,6 +14,7 @@ const DIRECTION_BY_TYPE: Record<IndexFieldType, IndexDirection> = {
 export default defineMongoHandler({
   schema: createIndexSchema,
   failure: "Could not create the index.",
+  write: true,
   // createIndex waits for the build to finish; a long build on a big
   // collection is allowed to take long, so this operation opts out of the
   // client-level time budget below.
