@@ -12,7 +12,9 @@ const props = defineProps<{
 }>();
 
 const { sortedConnections } = useConnections();
-const { open: openConnection } = useConnectionLauncher();
+// Switching goes straight there: the target workspace reports its own
+// connection failure, with the retry next to it.
+const { open: openConnection } = useConnectionOpener();
 
 const activeConnection = computed(() =>
   sortedConnections.value.find(

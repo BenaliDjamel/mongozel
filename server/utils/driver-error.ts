@@ -31,7 +31,7 @@ export function driverErrorToHttpError(
     return createError({
       statusCode: 502,
       statusMessage: "Could not reach the cluster.",
-      message,
+      message: collapseRepeatedReasons(message),
     });
   }
 
@@ -56,4 +56,30 @@ export function driverErrorToHttpError(
     statusMessage: context.failure,
     message,
   });
+}
+
+/** The trailing "<host>:<port>" of one attempt, IPv6 addresses included. */
+const ADDRESS_SUFFIX = /\s+\S+:\d+$/;
+
+/**
+ * A host that resolves to several addresses fails once per address, and the
+ * driver joins those attempts into one message: "localhost" alone reports
+ * ECONNREFUSED twice, for ::1 and for 127.0.0.1. Reasons that differ only by
+ * address collapse to the first attempt; genuinely different ones (a replica
+ * set where one member refused and another timed out) all survive.
+ */
+function collapseRepeatedReasons(message: string): string {
+  const seenReasons = new Set<string>();
+
+  const attempts = message.split(/,\s+/).filter((attempt) => {
+    const reason = attempt.replace(ADDRESS_SUFFIX, "");
+
+    if (seenReasons.has(reason)) return false;
+
+    seenReasons.add(reason);
+
+    return true;
+  });
+
+  return attempts.join(", ");
 }

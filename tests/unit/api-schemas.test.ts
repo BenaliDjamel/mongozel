@@ -2,6 +2,7 @@ import { ObjectId } from "bson";
 import { describe, expect, it } from "vitest";
 import { aggregatePreviewSchema } from "#shared/api/schemas/aggregate";
 import { loginRequestSchema } from "#shared/api/schemas/auth";
+import { testConnectionSchema } from "#shared/api/schemas/connection";
 import { databasesRequestSchema } from "#shared/api/schemas/databases";
 import {
   deleteDocumentSchema,
@@ -298,6 +299,21 @@ describe("dropIndexSchema", () => {
   });
 });
 
+describe("testConnectionSchema", () => {
+  it("takes a connection string on its own, trimmed", () => {
+    expect(testConnectionSchema.parse({ uri: `  ${TARGET.uri}  ` }).uri).toBe(TARGET.uri);
+    expect(testConnectionSchema.parse({ uri: "mongodb+srv://user:pass@c0.example.net" }).uri).toBe(
+      "mongodb+srv://user:pass@c0.example.net",
+    );
+  });
+
+  it("rejects a string that is not a mongodb connection string", () => {
+    expect(testConnectionSchema.safeParse({ uri: "http://localhost:27017" }).success).toBe(false);
+    expect(testConnectionSchema.safeParse({ uri: "localhost:27017" }).success).toBe(false);
+    expect(testConnectionSchema.safeParse({}).success).toBe(false);
+  });
+});
+
 // The schemas are strict: an unknown key is a client bug (say, `projection`
 // where the contract says `project`) that a stripping schema would silently
 // swallow, applying defaults instead of surfacing the mistake.
@@ -314,6 +330,9 @@ describe("unknown request keys", () => {
     ).toBe(false);
     expect(
       databasesRequestSchema.safeParse({ uri: TARGET.uri, listAll: true }).success,
+    ).toBe(false);
+    expect(
+      testConnectionSchema.safeParse({ uri: TARGET.uri, timeoutMs: 2000 }).success,
     ).toBe(false);
     expect(
       loginRequestSchema.safeParse({ password: "secret", remember: true }).success,

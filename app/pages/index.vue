@@ -5,8 +5,9 @@ useHead({
 
 const { sortedConnections, remove } = useConnections();
 
-// The connection page does the actual connecting and reports errors there.
-const { uri, uriError, open: openConnection, saveAndOpen } =
+// Connecting checks the cluster before leaving the page; each saved row runs
+// its own check, so this only owns the new-connection field.
+const { uri, uriError, testing, testOutcome, testConnection, saveAndOpen } =
   useConnectionLauncher();
 </script>
 
@@ -29,7 +30,7 @@ const { uri, uriError, open: openConnection, saveAndOpen } =
 
       <ul v-if="sortedConnections.length" class="mt-3 space-y-3">
         <ConnectionRow v-for="connection in sortedConnections" :key="connection.id" :connection="connection"
-          @connect="openConnection(connection.id)" @remove="remove(connection.id)" />
+          @remove="remove(connection.id)" />
       </ul>
 
       <EmptyState v-else icon="i-lucide-database-zap" title="No recent connections"
@@ -42,12 +43,20 @@ const { uri, uriError, open: openConnection, saveAndOpen } =
         New connection
       </h2>
 
-      <form class="mt-3 flex items-start gap-2.5" @submit.prevent="saveAndOpen">
-        <UFormField :error="uriError" class="flex-1">
-          <UInput v-model="uri" size="xl" placeholder="mongodb+srv://user:pass@cluster0.example.net"
-            aria-label="Connection string" :ui="{ base: 'font-mono' }" class="w-full" />
-        </UFormField>
-        <UButton type="submit" size="xl" label="Connect" />
+      <form class="mt-3" @submit.prevent="saveAndOpen">
+        <div class="flex items-start gap-2.5">
+          <UFormField :error="uriError" class="flex-1">
+            <UInput v-model="uri" size="xl" placeholder="mongodb+srv://user:pass@cluster0.example.net"
+              aria-label="Connection string" :ui="{ base: 'font-mono' }" class="w-full" />
+          </UFormField>
+          <!-- Connect checks the cluster too; Test is the check on its own,
+               for a string you are not ready to save yet. -->
+          <UButton type="button" size="xl" color="neutral" variant="subtle" label="Test" :disabled="testing"
+            title="Check the cluster without saving this connection" @click="testConnection" />
+          <UButton type="submit" size="xl" label="Connect" :disabled="testing" />
+        </div>
+
+        <ConnectionTestResult :testing="testing" :outcome="testOutcome" class="mt-2.5" />
       </form>
     </section>
   </main>

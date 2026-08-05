@@ -22,6 +22,44 @@ describe("driverErrorToHttpError", () => {
     expect(error.message).toBe("driver detail");
   });
 
+  it("collapses one reason repeated per resolved address", () => {
+    const error = driverErrorToHttpError(
+      syntheticDriverError(
+        { name: "MongoServerSelectionError" },
+        "connect ECONNREFUSED ::1:27017, connect ECONNREFUSED 127.0.0.1:27017",
+      ),
+      CONTEXT,
+    );
+
+    expect(error.message).toBe("connect ECONNREFUSED ::1:27017");
+  });
+
+  it("keeps reasons that differ, one per replica-set member", () => {
+    const error = driverErrorToHttpError(
+      syntheticDriverError(
+        { name: "MongoServerSelectionError" },
+        "connect ECONNREFUSED 10.0.0.1:27017, connect ETIMEDOUT 10.0.0.2:27017",
+      ),
+      CONTEXT,
+    );
+
+    expect(error.message).toBe(
+      "connect ECONNREFUSED 10.0.0.1:27017, connect ETIMEDOUT 10.0.0.2:27017",
+    );
+  });
+
+  it("leaves a message that carries no addresses alone", () => {
+    const error = driverErrorToHttpError(
+      syntheticDriverError(
+        { name: "MongoServerSelectionError" },
+        "Server selection timed out after 5000 ms",
+      ),
+      CONTEXT,
+    );
+
+    expect(error.message).toBe("Server selection timed out after 5000 ms");
+  });
+
   it("maps every MongoNetwork* error name to 502", () => {
     for (const name of ["MongoNetworkError", "MongoNetworkTimeoutError"]) {
       const error = driverErrorToHttpError(syntheticDriverError({ name }), CONTEXT);

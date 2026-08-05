@@ -38,19 +38,36 @@ const {
 
 const databases = computed(() => cluster.value.databases);
 
+// Reconnecting is manual: nothing re-drives the fetch after a failed connect,
+// and a cluster that refused or timed out is usually back after an action
+// taken elsewhere (starting mongod, fixing the network, whitelisting an IP).
+const reconnecting = ref(false);
+
+async function reconnect() {
+  reconnecting.value = true;
+
+  try {
+    await refreshDatabases();
+  } finally {
+    reconnecting.value = false;
+  }
+}
+
 /** Health for the status bar and the sidebar switcher: what the databases
  * fetch actually reports, not a hardcoded green — an unreachable cluster
  * must not show as connected. */
 const connectionHealth = computed(() => {
+  // Status before error: a retry keeps the previous failure until it resolves,
+  // and an in-flight attempt must not still read as "Disconnected".
+  if (databasesStatus.value !== "success" && databasesStatus.value !== "error") {
+    return { dotClass: "bg-ink-600 animate-pulse", label: "Connecting" };
+  }
+
   if (databasesError.value) {
     return { dotClass: "bg-error", label: "Disconnected" };
   }
 
-  if (databasesStatus.value === "success") {
-    return { dotClass: "bg-success", label: "Connected" };
-  }
-
-  return { dotClass: "bg-ink-600 animate-pulse", label: "Connecting" };
+  return { dotClass: "bg-success", label: "Connected" };
 });
 
 // Connections live in localStorage, so an unknown id (stale link, cleared
@@ -131,9 +148,17 @@ const { style: sidebarStyle, separatorProps: sidebarSeparatorProps } =
              when switching connections matters most. -->
         <ConnectionSwitcher :connection-id="connection.id" :health="connectionHealth" class="shrink-0 px-2 pt-2" />
 
+        <!-- Stays put while a retry runs — the button's spinner is the
+             progress signal, and swapping in skeletons would unmount it. -->
         <div v-if="databasesError" class="p-3">
           <UAlert color="error" variant="subtle" icon="i-lucide-plug-zap" title="Could not reach the cluster"
-            :description="fetchErrorMessage(databasesError)" />
+            :description="fetchErrorMessage(databasesError)"
+            :ui="{ actions: 'mt-2.5' }">
+            <template #actions>
+              <UButton color="error" variant="soft" size="xs" icon="i-lucide-rotate-cw" label="Retry"
+                :loading="reconnecting" @click="reconnect" />
+            </template>
+          </UAlert>
         </div>
         <div v-else-if="databasesStatus === 'pending'" role="status" aria-label="Loading collections"
           class="space-y-2 p-3">

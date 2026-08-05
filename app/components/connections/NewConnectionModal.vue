@@ -3,7 +3,8 @@
 // home page takes, opened as soon as it is saved.
 const open = defineModel<boolean>("open", { required: true });
 
-const { uri, uriError, saveAndOpen, reset } = useConnectionLauncher();
+const { uri, uriError, testing, testOutcome, testConnection, saveAndOpen, reset } =
+  useConnectionLauncher();
 
 const uriInput = useTemplateRef("uriInput");
 
@@ -40,13 +41,20 @@ function close() {
           <UInput ref="uriInput" v-model="uri" placeholder="mongodb+srv://user:pass@cluster0.example.net"
             aria-label="Connection string" :ui="{ base: 'font-mono' }" class="mt-1 w-full" />
         </UFormField>
+
+        <ConnectionTestResult :testing="testing" :outcome="testOutcome" class="mt-2.5" />
       </form>
     </template>
 
     <template #footer>
-      <div class="flex w-full justify-end gap-2">
+      <div class="flex w-full items-center gap-2">
+        <UButton color="neutral" variant="ghost" icon="i-lucide-plug" label="Test" :disabled="testing"
+          title="Check the cluster without saving this connection" @click="testConnection" />
+
+        <span class="flex-1" />
+
         <UButton color="neutral" variant="subtle" label="Cancel" @click="close" />
-        <UButton type="submit" :form="formId" label="Connect" />
+        <UButton type="submit" :form="formId" label="Connect" :disabled="testing" />
       </div>
     </template>
   </UModal>

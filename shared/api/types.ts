@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { aggregatePreviewSchema, stageInputSchema } from "./schemas/aggregate";
 import type { loginRequestSchema } from "./schemas/auth";
+import type { testConnectionSchema } from "./schemas/connection";
 import type { databasesRequestSchema } from "./schemas/databases";
 import type {
   deleteDocumentSchema,
@@ -21,6 +22,8 @@ import type {
 // transforms apply. The handlers see z.output; only the schemas know both.
 
 export type LoginRequest = z.input<typeof loginRequestSchema>;
+
+export type TestConnectionRequest = z.input<typeof testConnectionSchema>;
 
 export type DatabasesRequest = z.input<typeof databasesRequestSchema>;
 
@@ -67,6 +70,11 @@ export interface AuthSessionInfo {
   authenticated: boolean;
   /** True when MONGOZEL_READONLY disables write endpoints instance-wide. */
   readOnly: boolean;
+}
+
+export interface TestConnectionResult {
+  /** Server version, e.g. "7.0.5"; empty when the cluster withholds buildInfo. */
+  serverVersion: string;
 }
 
 export interface CollectionInfo {
