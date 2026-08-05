@@ -14,6 +14,7 @@ The same rules also live in [CLAUDE.md](CLAUDE.md), addressed to AI assistants. 
 - `server/` — the Nitro backend.
   - `api/` — HTTP handlers: `documents/`, `indexes/`, `auth/`, `databases.post.ts`, `health.get.ts`.
   - `middleware/` — the `MONGOZEL_PASSWORD` session gate.
+  - `plugins/` — Nitro lifecycle hooks, such as closing idle MongoDB clients.
   - `utils/` — `defineMongoHandler`, driver-error mapping, connection pooling, CSV/EJSON helpers.
 - `shared/` — code both sides use.
   - `api/schemas/` — the zod wire schemas, and `api/types.ts` which exports the contract types.
@@ -42,9 +43,11 @@ Two rules keep the contract honest:
 
 `server/utils/define-mongo-handler.ts` is the spine of every Mongo endpoint: it validates the body against the schema *before* connecting, connects, runs your handler, and maps driver rejections to HTTP errors via `server/utils/driver-error.ts`. Errors you author with `createError` (404s, guards) pass through untouched. Endpoints are POST throughout, because the connection string may carry credentials and must not appear in URLs.
 
+A mutating endpoint must declare `write: true`, which makes the handler refuse with 403 before validating or connecting when the instance runs with `MONGOZEL_READONLY` set.
+
 ### The client API surface is `useDocumentsApi`
 
-On the client, every endpoint URL and request body lives in `app/composables/useDocumentsApi.ts` — components express intent (`insertDocument(text)`), the composable owns the wire. The target (connection, database, collection) comes from `useCollectionContext()`, provided by `pages/connections/[id].vue` — never from props. Write methods refuse when read-only mode is on; that is the one enforcement point.
+On the client, every endpoint URL and request body lives in `app/composables/useDocumentsApi.ts` — components express intent (`insertDocument(text)`), the composable owns the wire. The target (connection, database, collection) comes from `useCollectionContext()`, provided by `pages/connections/[id].vue` — never from props. Write methods refuse when the user's read-only preference is on; that preference is a per-browser seatbelt, and the composable is its one enforcement point. Instance-wide read-only is a separate, server-side control (`MONGOZEL_READONLY`).
 
 ### State and secrecy invariants
 
@@ -83,7 +86,7 @@ CI (`.github/workflows/ci.yml`) runs exactly this command on every pull request 
 
 Pure logic gets unit tests in `tests/unit/`, in a file named after the module it covers (`app/utils/format.ts` ↔ `tests/unit/format.test.ts`, `server/utils/driver-error.ts` ↔ `tests/unit/driver-error.test.ts`). Tests run in a plain Node environment (`vitest.config.ts`), which is why testable logic must live in `app/utils/`, `server/utils/`, or `shared/utils/` — not inside components.
 
-Server API handlers, Vue components, and end-to-end flows are currently *not* covered by automated tests. Until they are, keep handlers and components thin and push everything decidable into pure modules where a unit test can reach it.
+Server API handlers, Vue components, and end-to-end flows have little to no automated coverage. Until they do, keep handlers and components thin and push everything decidable into pure modules where a unit test can reach it.
 
 ## Pull requests
 

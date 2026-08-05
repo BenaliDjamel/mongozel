@@ -51,6 +51,7 @@ Everything is configured through environment variables (the CLI flags above are 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `MONGOZEL_PASSWORD` | *(empty)* | When set, the whole app sits behind a login page; sessions last 7 days. When empty, there is no authentication. |
+| `MONGOZEL_READONLY` | *(empty)* | When set to any non-empty value, the server rejects every write operation (document inserts, updates, deletes; index creates and drops) with 403. Reads, aggregations, and exports keep working. |
 | `PORT` / `NITRO_PORT` | `3000` | Port the server listens on. |
 | `HOST` / `NITRO_HOST` | *(all interfaces)* | Address the server binds to. |
 
@@ -64,13 +65,22 @@ Everything is configured through environment variables (the CLI flags above are 
 
 ## Local development
 
-Requires Node.js 20+:
+Requires Node.js 22.19+ / 24.11+ (CI and Docker run 24):
 
 ```bash
 npm install
 npm run dev    # http://localhost:3000
+npm test       # unit tests only — the fast inner loop
 npm run check  # typecheck + unit tests + schema-boundary guard
 ```
+
+For a throwaway MongoDB to point the app at, run one and connect to `mongodb://localhost:27017` from the UI:
+
+```bash
+docker run -p 27017:27017 mongo
+```
+
+(The compose `with-mongodb` profile above only serves the containerized app — its MongoDB has no host port mapping, so a dev server running on the host cannot reach it.)
 
 ## Contributing
 

@@ -1,0 +1,23 @@
+# Dependabot understands SHA-pinned `uses:` references and keeps the
+# trailing `# vX.Y.Z` comment in sync when it bumps them.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types:
+          - minor
+          - patch

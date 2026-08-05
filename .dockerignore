@@ -12,3 +12,7 @@ tests
 .dockerignore
 Dockerfile
 docker-compose.yml
+
+# Local env files — nuxt build loads .env, so local values would skew the image
+.env
+.env.*

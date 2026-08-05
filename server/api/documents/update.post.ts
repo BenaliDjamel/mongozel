@@ -4,9 +4,8 @@ import type { UpdateResult } from "#shared/api/types";
 export default defineMongoHandler({
   schema: updateDocumentSchema,
   failure: "Could not update the document.",
+  write: true,
   run: async ({ client, body }): Promise<UpdateResult> => {
-    const replacement = parseShellObjectOrBadRequest(body.document, "document");
-
     const collection = client.db(body.db).collection(body.collection);
 
     // The client edits in relaxed EJSON, which collapsed Int32/Long/Double
@@ -26,7 +25,7 @@ export default defineMongoHandler({
       });
     }
 
-    const typedReplacement = withStoredBsonTypes(replacement, stored) as Record<
+    const typedReplacement = withStoredBsonTypes(body.document, stored) as Record<
       string,
       unknown
     >;

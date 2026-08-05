@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "type": "module",
   "private": true,
+  "engines": {
+    "node": "^22.19.0 || ^24.11.0 || >=26.0.0"
+  },
   "scripts": {
     "build": "nuxt build",
     "package:npm": "node scripts/prepare-npm-package.mjs",
@@ -17,6 +20,7 @@
     "@fontsource/ibm-plex-sans": "^5.3.0",
     "@nuxt/ui": "^4.9.0",
     "@tailwindcss/vite": "^4.3.2",
+    "bson": "^7.3.1",
     "mongodb": "^7.5.0",
     "mongodb-query-parser": "^4.7.14",
     "nuxt": "^4.5.1",
@@ -27,7 +31,7 @@
   },
   "devDependencies": {
     "@iconify-json/lucide": "^1.2.117",
-    "@types/node": "^26.1.1",
+    "@types/node": "^24.13.3",
     "vitest": "^4.1.10",
     "vue-tsc": "^3.3.7"
   }

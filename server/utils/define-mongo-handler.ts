@@ -17,6 +17,8 @@ interface MongoHandlerOptions<Schema extends ZodType<{ uri: string }>, Result> {
   failure: string;
   /** Detail shown when the operation hits a server-side time budget (504). */
   timeoutMessage?: string;
+  /** Marks a mutating endpoint — refused with 403 when MONGOZEL_READONLY is set. */
+  write?: true;
   run: (context: MongoHandlerContext<z.output<Schema>>) => Promise<Result>;
 }
 
@@ -31,6 +33,17 @@ export function defineMongoHandler<
   Result,
 >(options: MongoHandlerOptions<Schema, Result>) {
   return defineEventHandler(async (event): Promise<Result> => {
+    // Instance-wide policy, not a request problem: refuse mutations before
+    // reading the body or opening a connection.
+    if (options.write && isInstanceReadOnly()) {
+      throw createError({
+        statusCode: 403,
+        statusMessage: "Read-only instance.",
+        message:
+          "This Mongozel instance is read-only — write operations are disabled.",
+      });
+    }
+
     const body = await readValidatedBody(event, (raw) => {
       const result = options.schema.safeParse(raw ?? {});
 

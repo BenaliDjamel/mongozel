@@ -10,7 +10,7 @@ import { collectionRequestSchema } from "./collection";
 const SAMPLE_SIZE_MAX = 50;
 const STAGE_COUNT_MAX = 100;
 
-export const stageInputSchema = z.object({
+export const stageInputSchema = z.strictObject({
   /** Stage operator name, e.g. "$match". */
   operator: z.string(),
   /** Shell-syntax text of the operator's value. */

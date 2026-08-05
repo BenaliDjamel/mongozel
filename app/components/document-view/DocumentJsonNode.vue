@@ -1,45 +1,48 @@
 <script setup lang="ts">
-const props = withDefaults(
-  defineProps<{
-    /** Property name; absent for the root document and array elements. */
-    name?: string;
-    /** Relaxed-EJSON value ({$oid}, {$date}, plain object/array, scalar). */
-    value: unknown;
-    /** Dot path from the document root; "" for the root itself. */
-    path: string;
-    depth?: number;
-    /** Last entry of its container — no trailing comma. */
-    last?: boolean;
-    /** Only the root starts open; everything nested starts collapsed. */
-    defaultExpanded?: boolean;
-  }>(),
-  { name: undefined, depth: 0, last: true, defaultExpanded: false },
-);
+const {
+  name,
+  value,
+  depth = 0,
+  last = true,
+  defaultExpanded = false,
+} = defineProps<{
+  /** Property name; absent for the root document and array elements. */
+  name?: string;
+  /** Relaxed-EJSON value ({$oid}, {$date}, plain object/array, scalar). */
+  value: unknown;
+  /** Dot path from the document root; "" for the root itself. */
+  path: string;
+  depth?: number;
+  /** Last entry of its container — no trailing comma. */
+  last?: boolean;
+  /** Only the root starts open; everything nested starts collapsed. */
+  defaultExpanded?: boolean;
+}>();
 
-const expanded = useDocumentTreeExpansion(() => props.defaultExpanded);
+const expanded = useDocumentTreeExpansion(() => defaultExpanded);
 
 const entryCount = computed(() => {
-  if (!isExpandableEjson(props.value)) return 0;
+  if (!isExpandableEjson(value)) return 0;
 
-  return Array.isArray(props.value)
-    ? props.value.length
-    : Object.keys(props.value as object).length;
+  return Array.isArray(value)
+    ? value.length
+    : Object.keys(value as object).length;
 });
 
 /** Empty containers render inline as {} / [] instead of toggling. */
 const expandable = computed(() => entryCount.value > 0);
 
-const isArray = computed(() => Array.isArray(props.value));
+const isArray = computed(() => Array.isArray(value));
 const openBracket = computed(() => (isArray.value ? "[" : "{"));
 const closeBracket = computed(() => (isArray.value ? "]" : "}"));
 
 /** JSON-quoted key, with its separator: `"name": `. */
 const keyText = computed(() =>
-  props.name === undefined ? undefined : `${JSON.stringify(props.name)}: `,
+  name === undefined ? undefined : `${JSON.stringify(name)}: `,
 );
 
 const leaf = computed(() =>
-  expandable.value ? undefined : displayEjsonJsonLeaf(props.value),
+  expandable.value ? undefined : displayEjsonJsonLeaf(value),
 );
 
 const summary = computed(() =>
@@ -47,7 +50,7 @@ const summary = computed(() =>
 );
 
 const childEntries = computed(() =>
-  expanded.value && expandable.value ? ejsonChildEntries(props.value) : [],
+  expanded.value && expandable.value ? ejsonChildEntries(value) : [],
 );
 </script>
 

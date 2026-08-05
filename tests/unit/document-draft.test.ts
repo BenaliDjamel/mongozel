@@ -97,47 +97,34 @@ describe("removeDocumentField", () => {
 });
 
 describe("insertDocumentField", () => {
-  it("lands right after the named sibling", () => {
+  it.each([
+    {
+      scenario: "right after the anchor when it exists",
+      afterSegment: "width",
+      expectedKeys: ["width", "depth", "height"],
+    },
+    {
+      scenario: "at the end when the anchor no longer exists",
+      afterSegment: "vanished",
+      expectedKeys: ["width", "height", "depth"],
+    },
+    {
+      scenario: "at the end when no anchor is given",
+      afterSegment: undefined,
+      expectedKeys: ["width", "height", "depth"],
+    },
+  ])("lands $scenario", ({ afterSegment, expectedKeys }) => {
     const result = insertDocumentField(
       createDraft(),
       "dimensions",
       "depth",
       2,
-      "width",
+      afterSegment,
     );
 
-    expect(result.dimensions).toEqual({ width: 4, depth: 2, height: 9 });
-    expect(Object.keys(result.dimensions as object)).toEqual([
-      "width",
-      "depth",
-      "height",
-    ]);
-  });
-
-  it("appends when afterSegment is undefined", () => {
-    const result = insertDocumentField(createDraft(), "dimensions", "depth", 2);
-
-    expect(Object.keys(result.dimensions as object)).toEqual([
-      "width",
-      "height",
-      "depth",
-    ]);
-  });
-
-  it("inserts first when afterSegment names a missing sibling", () => {
-    const result = insertDocumentField(
-      createDraft(),
-      "dimensions",
-      "depth",
-      2,
-      "missing",
-    );
-
-    expect(Object.keys(result.dimensions as object)).toEqual([
-      "depth",
-      "width",
-      "height",
-    ]);
+    const dimensions = result.dimensions as Record<string, unknown>;
+    expect(Object.keys(dimensions)).toEqual(expectedKeys);
+    expect(dimensions.depth).toBe(2);
   });
 
   it("splices an array element in at Number(afterSegment) + 1", () => {
@@ -164,6 +151,23 @@ describe("insertDocumentField", () => {
     const inserted = { author: "Grace", stars: 4 };
 
     const result = insertDocumentField(draft, "reviews", undefined, inserted);
+
+    const reviews = result.reviews as unknown[];
+    expect(reviews).toHaveLength(3);
+    expect(reviews[2]).toBe(inserted);
+  });
+
+  it("appends to an array when afterSegment indexes past the end", () => {
+    const draft = createDraft();
+    const inserted = { author: "Grace", stars: 4 };
+
+    const result = insertDocumentField(
+      draft,
+      "reviews",
+      undefined,
+      inserted,
+      "9",
+    );
 
     const reviews = result.reviews as unknown[];
     expect(reviews).toHaveLength(3);

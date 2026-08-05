@@ -6,7 +6,7 @@ import { collectionRequestSchema } from "./collection";
 /** MongoDB's compound-index limit. */
 const INDEX_FIELD_COUNT_MAX = 32;
 
-const indexFieldSchema = z.object({
+const indexFieldSchema = z.strictObject({
   field: z.string().trim().min(1, "Every index field needs a name."),
   type: z.enum(INDEX_FIELD_TYPES, "Unknown index field type."),
 });
