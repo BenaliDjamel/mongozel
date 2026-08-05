@@ -27,7 +27,6 @@ export function useAllSavedQueries() {
 /**
  * Saved queries of one collection, backed by a single cross-collection
  * store — saved filters and pipelines survive reloads and reconnects.
- * Render consumers inside <ClientOnly>; the server render sees an empty list.
  */
 export function useSavedQueries(db: () => string, collection: () => string) {
   const { items, persist } = usePersistedList(

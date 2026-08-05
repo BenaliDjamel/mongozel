@@ -136,10 +136,7 @@ async function jumpToStage(index: number) {
     <div class="mb-4 flex flex-wrap items-start gap-3">
       <AggregationPipelineSummary v-if="stages.length" :stages="stages" @select="jumpToStage" />
 
-      <!-- Saved pipelines live in localStorage, invisible to the server render. -->
-      <ClientOnly>
-        <SavedAggregations :stages="stages" class="ml-auto" @apply="loadSavedStages" />
-      </ClientOnly>
+      <SavedAggregations :stages="stages" class="ml-auto" @apply="loadSavedStages" />
     </div>
 
     <section class="rounded-lg border border-default bg-elevated/60">

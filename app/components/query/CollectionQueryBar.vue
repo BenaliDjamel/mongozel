@@ -179,10 +179,7 @@ function handleQueryKeydown(event: KeyboardEvent) {
         :color="optionsActive || optionsOpen ? 'primary' : 'neutral'" variant="outline" :aria-expanded="optionsOpen"
         :aria-controls="optionsId" title="Projection and sort options" @click="toggleOptions" />
 
-      <!-- Saved queries live in localStorage, invisible to the server render. -->
-      <ClientOnly>
-        <SavedFindQueries :query="normalizedQuery || undefined" @apply="applySavedQuery" />
-      </ClientOnly>
+      <SavedFindQueries :query="normalizedQuery || undefined" @apply="applySavedQuery" />
     </div>
 
     <div v-if="optionsOpen" :id="optionsId"
