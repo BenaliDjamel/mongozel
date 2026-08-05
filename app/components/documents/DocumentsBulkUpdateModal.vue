@@ -2,8 +2,9 @@
 const props = defineProps<{
   /** Active shell-syntax filter; "" targets every document. */
   filter: string;
-  /** How many documents the filter currently matches. */
-  matchedTotal: number;
+  /** How many documents the filter currently matches; null when the server
+   * could not count them. */
+  matchedTotal: number | null;
   /** Known field paths of the collection; autocomplete inside the operators. */
   fieldPaths: string[];
 }>();
@@ -29,7 +30,9 @@ watch(open, (isOpen) => {
 });
 
 const matchedCountText = computed(() =>
-  formatCount(props.matchedTotal, "document"),
+  props.matchedTotal === null
+    ? "the matching documents"
+    : formatCount(props.matchedTotal, "document"),
 );
 
 const normalizedUpdate = computed(() => normalizeQueryFilter(updateText.value));
