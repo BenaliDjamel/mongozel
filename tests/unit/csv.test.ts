@@ -1,10 +1,30 @@
 import { describe, it, expect } from "vitest";
 
-import { documentsToCsv } from "~~/server/utils/csv";
+import {
+  collectCsvRow,
+  createCsvColumns,
+  csvHeaderLine,
+  csvRowLine,
+} from "~~/server/utils/csv";
 
-// Characterization tests: these pin the current behavior of documentsToCsv
-// exactly, quirks included, so a later refactor can be verified against it.
-describe("documentsToCsv", () => {
+/**
+ * The same collect-then-render composition the export endpoint streams,
+ * joined into one string so every expectation can pin the full output.
+ */
+function documentsToCsv(documents: Record<string, unknown>[]): string {
+  const columns = createCsvColumns();
+  const rows = documents.map((document) => collectCsvRow(document, columns));
+
+  const lines = [csvHeaderLine(columns)];
+
+  for (const row of rows) lines.push(csvRowLine(columns, row));
+
+  return lines.join("\n");
+}
+
+// Characterization tests: these pin the CSV entry points' behavior exactly,
+// quirks included, so a later refactor can be verified against it.
+describe("csv entry points", () => {
   describe("basic shape", () => {
     it("returns an empty string for an empty document list", () => {
       expect(documentsToCsv([])).toBe("");

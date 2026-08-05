@@ -3,52 +3,74 @@ import {
   isEjsonWrapperDocument,
 } from "#shared/utils/ejson-introspect";
 
-/**
+/*
  * CSV for relaxed-EJSON documents: one column per leaf dot-path, columns in
  * first-seen order across all documents. Nested plain objects flatten into
  * dot paths; arrays and BSON wrappers become one cell (ObjectId its hex,
  * dates their ISO text, the rest JSON) so a row never changes the columns.
+ *
+ * Collection and rendering are separate entry points because the export
+ * endpoint streams: it collects every row (columns are only complete once
+ * all documents have been seen), then writes the lines incrementally.
  */
-export function documentsToCsv(documents: Record<string, unknown>[]): string {
-  const columns: string[] = [];
-  const seenColumns = new Set<string>();
-  const rows: Map<string, string>[] = [];
 
-  for (const document of documents) {
-    const row = new Map<string, string>();
-
-    collectLeafCells(document, "", row, columns, seenColumns);
-    rows.push(row);
-  }
-
-  const lines = [columns.map(escapeCsvCell).join(",")];
-
-  for (const row of rows) {
-    lines.push(columns.map((column) => escapeCsvCell(row.get(column) ?? "")).join(","));
-  }
-
-  return lines.join("\n");
+/**
+ * The columns discovered so far. `names` carries the first-seen order the
+ * header needs; `seen` answers membership in constant time, so a wide export
+ * never rescans `names` once per cell. They travel together because either
+ * one alone would drift out of sync with the other.
+ */
+export interface CsvColumns {
+  names: string[];
+  seen: Set<string>;
 }
 
-/** `columns` keeps first-seen order; `seenColumns` makes membership O(1). */
+export function createCsvColumns(): CsvColumns {
+  return { names: [], seen: new Set() };
+}
+
+/** One document's leaf cells keyed by column, appending newly seen columns. */
+export function collectCsvRow(
+  document: Record<string, unknown>,
+  columns: CsvColumns,
+): Map<string, string> {
+  const row = new Map<string, string>();
+
+  collectLeafCells(document, "", row, columns);
+
+  return row;
+}
+
+export function csvHeaderLine(columns: CsvColumns): string {
+  return columns.names.map(escapeCsvCell).join(",");
+}
+
+export function csvRowLine(
+  columns: CsvColumns,
+  row: Map<string, string>,
+): string {
+  return columns.names
+    .map((column) => escapeCsvCell(row.get(column) ?? ""))
+    .join(",");
+}
+
 function collectLeafCells(
   container: Record<string, unknown>,
   prefix: string,
   row: Map<string, string>,
-  columns: string[],
-  seenColumns: Set<string>,
+  columns: CsvColumns,
 ) {
   for (const [key, value] of Object.entries(container)) {
     const path = prefix ? `${prefix}.${key}` : key;
 
     if (isPlainDocument(value)) {
-      collectLeafCells(value as Record<string, unknown>, path, row, columns, seenColumns);
+      collectLeafCells(value as Record<string, unknown>, path, row, columns);
       continue;
     }
 
-    if (!seenColumns.has(path)) {
-      seenColumns.add(path);
-      columns.push(path);
+    if (!columns.seen.has(path)) {
+      columns.seen.add(path);
+      columns.names.push(path);
     }
 
     row.set(path, cellText(value));
