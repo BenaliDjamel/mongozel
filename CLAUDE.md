@@ -2,6 +2,8 @@
 
 A MongoDB GUI (Compass-style) built with Nuxt 4, Vue 3, Nuxt UI 4, and Tailwind CSS 4.
 
+Human contributors read the same architecture and workflow rules in `CONTRIBUTING.md` — the two files must stay in sync when either changes.
+
 ## Code standards
 
 Apply these to every change, unprompted — not only when asked:

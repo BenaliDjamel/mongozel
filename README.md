@@ -72,6 +72,10 @@ npm run dev    # http://localhost:3000
 npm run check  # typecheck + unit tests + schema-boundary guard
 ```
 
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) maps the codebase, explains the architecture rules (the zod wire contract, `defineMongoHandler`, the client API surface, the URI-secrecy invariant), and describes the verification gate and testing policy. Start there before opening a pull request.
+
 ## Releasing
 
 Releases are cut from the *Publish* GitHub Actions workflow (manual dispatch, pick a patch/minor/major bump). It runs the checks, bumps and tags the version, publishes `mongozel` to npm, and pushes the Docker image to GHCR as `:latest` and `:<version>`. It needs a repository secret `NPM_TOKEN` (npm automation token); GHCR authentication is built in.
