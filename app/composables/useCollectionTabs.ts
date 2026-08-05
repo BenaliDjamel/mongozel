@@ -8,6 +8,7 @@ import {
   withoutTab,
   withoutUnpinnedTabs,
 } from "~/utils/collection-tabs";
+import { firstQueryValue } from "~/utils/route-query";
 
 export interface SelectedCollection {
   db: DatabaseInfo;
@@ -26,9 +27,9 @@ export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
   const route = useRoute();
   const router = useRouter();
 
-  const selectedDb = computed(() => (route.query.db as string) || undefined);
-  const selectedCollection = computed(
-    () => (route.query.collection as string) || undefined,
+  const selectedDb = computed(() => firstQueryValue(route.query.db));
+  const selectedCollection = computed(() =>
+    firstQueryValue(route.query.collection),
   );
 
   /** The query selection resolved against real cluster contents, if it exists. */
