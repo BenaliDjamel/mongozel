@@ -26,6 +26,13 @@ mongozel --password change-me
 
 ### Using the Docker image
 
+Fastest way to try Mongozel with nothing installed but Docker: clone the repo
+and run the compose profile that ships a MongoDB to play with — see
+[Using docker compose](#using-docker-compose) below, then connect to
+`mongodb://mongodb:27017` from the UI.
+
+Already have a MongoDB? Run the image directly:
+
 ```bash
 docker run -d --name mongozel -p 3000:3000 \
   --add-host=host.docker.internal:host-gateway \
