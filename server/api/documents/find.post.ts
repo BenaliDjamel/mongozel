@@ -2,6 +2,14 @@ import type { Sort } from "mongodb";
 import { findDocumentsSchema } from "#shared/api/schemas/documents";
 import type { DocumentsPage } from "#shared/api/types";
 
+// The total only decorates the range text, yet the response waits for it: a
+// filtered count over a large collection can cost more than the page it
+// annotates. Past this budget the count resolves as unknown instead of
+// holding the documents back. timeoutMS, not maxTimeMS — with CSOT on the
+// client, the driver overwrites an explicit maxTimeMS when it sends the
+// command.
+const COUNT_TIMEOUT_MS = 5_000;
+
 export default defineMongoHandler({
   schema: findDocumentsSchema,
   failure: "Could not run the query.",
@@ -27,12 +35,15 @@ export default defineMongoHandler({
     }
 
     // A count can fail while the page itself loads — views reject
-    // estimatedDocumentCount, roles can lack the count action. Report the
-    // total as unknown (null), not a fake 0 that would freeze pagination.
+    // estimatedDocumentCount, roles can lack the count action, the budget
+    // above can run out. Report the total as unknown (null), not a fake 0
+    // that would freeze pagination.
     const [documents, total] = await Promise.all([
       findPage(),
       body.filter
-        ? collection.countDocuments(filter).catch(() => null)
+        ? collection
+            .countDocuments(filter, { timeoutMS: COUNT_TIMEOUT_MS })
+            .catch(() => null)
         : collection.estimatedDocumentCount().catch(() => null),
     ]);
 

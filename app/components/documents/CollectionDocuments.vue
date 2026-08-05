@@ -152,10 +152,34 @@ const { data, status, error, refresh } = await useFetch("/api/documents/find", {
     ctx.cause === "refresh:manual" ? undefined : nuxtApp.payload.data[key],
 });
 
-// Grow the known fields with every page of documents that arrives.
+// Mounting a full page of cards at once freezes the tab — at 500 documents
+// the field trees add up to thousands of component instances. Cards mount in
+// chunks instead: the next chunk when the sentinel under the list nears the
+// viewport, so documents the user never scrolls to are never mounted.
+const REVEAL_CHUNK_SIZE = 50;
+
+const revealSentinel = useTemplateRef<HTMLElement>("revealSentinel");
+
+const {
+  revealedCount,
+  done: revealDone,
+  reset: resetReveal,
+} = useProgressiveReveal(revealSentinel, {
+  itemCount: () => data.value.documents.length,
+  chunkSize: REVEAL_CHUNK_SIZE,
+});
+
+const visibleDocuments = computed(() =>
+  data.value.documents.slice(0, revealedCount.value),
+);
+
+// Each page of documents that arrives restarts the reveal and grows the
+// known fields.
 watch(
   () => data.value.documents,
   (documents) => {
+    resetReveal();
+
     const samples = new Map(knownFieldSamples.value);
 
     for (const document of documents) collectFieldSamples(document, "", samples);
@@ -376,13 +400,17 @@ function documentKey(document: Record<string, unknown>, index: number): string {
           @click="openInsertModal()" />
       </EmptyState>
 
-      <ul v-else class="space-y-3">
-        <li v-for="(document, index) in data.documents" :key="documentKey(document, index)">
-          <DocumentCard :document="document" :field-paths="queryFieldPaths"
-            @clone="openInsertModal(document)" @delete="documentToDelete = document"
-            @updated="refresh()" @add-to-query="addFieldToQuery" />
-        </li>
-      </ul>
+      <template v-else>
+        <ul class="space-y-3">
+          <li v-for="(document, index) in visibleDocuments" :key="documentKey(document, index)">
+            <DocumentCard :document="document" :field-paths="queryFieldPaths"
+              @clone="openInsertModal(document)" @delete="documentToDelete = document"
+              @updated="refresh()" @add-to-query="addFieldToQuery" />
+          </li>
+        </ul>
+
+        <div v-if="!revealDone" ref="revealSentinel" class="h-px" aria-hidden="true" />
+      </template>
 
       <DocumentInsertModal v-model:open="insertModalOpen" :source-document="insertModalState?.source"
         :fields="queryFields" @saved="refresh()" />
