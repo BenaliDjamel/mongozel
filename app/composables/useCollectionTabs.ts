@@ -1,8 +1,8 @@
 import type { CollectionInfo, DatabaseInfo } from "#shared/api/types";
 import type { CollectionTab } from "~/utils/collection-tabs";
 import {
+  activeTabWasClosed,
   findTabIndex,
-  isSameTab,
   tabAfterClose,
   withPinToggled,
   withoutTab,
@@ -102,10 +102,7 @@ export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
     const activeTab = tabs.value.find(isActive);
     tabs.value = withoutUnpinnedTabs(tabs.value);
 
-    const activeSurvived =
-      activeTab && tabs.value.some((tab) => isSameTab(tab, activeTab));
-
-    if (!activeSurvived) activate(tabs.value[0]);
+    if (activeTabWasClosed(tabs.value, activeTab)) activate(tabs.value[0]);
   }
 
   return {
