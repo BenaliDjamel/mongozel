@@ -128,6 +128,29 @@ export function documentIdentityKey(
   return String(fallback);
 }
 
+/**
+ * Hex of an ObjectId value that can be followed to the document it
+ * references — undefined for every other value and for the root _id,
+ * which would only lead back to the document it identifies. Both tree
+ * renderers decide the follow-reference affordance through this.
+ */
+export function followableObjectId(
+  path: string,
+  value: unknown,
+): string | undefined {
+  if (path === "_id") return undefined;
+
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return undefined;
+  }
+
+  if (bsonTypeOf(value) !== "$oid") return undefined;
+
+  const hex = (value as { $oid: unknown }).$oid;
+
+  return typeof hex === "string" ? hex : undefined;
+}
+
 /** Compass-like display for one relaxed-EJSON value. */
 export function displayEjsonValue(value: unknown): EjsonDisplay {
   if (value === null) return { text: "null", colorClass: styles.null };

@@ -15,6 +15,10 @@ const { uri, db, collection } = useCollectionContext();
 
 const documentsApi = useDocumentsApi();
 
+// The stage previews render document trees whose ObjectId leaves carry a
+// follow button; this panel owns the one lookup/picker instance behind them.
+provideFollowReference();
+
 const createPipelineStage = createPipelineStageFactory();
 
 const stages = ref<PipelineStage[]>([createPipelineStage()]);
@@ -40,7 +44,7 @@ function loadSavedStages(savedStages: SavedAggregationStage[]) {
   }));
 }
 
-const { handoff: savedQueryHandoff, takeAggregation } = useSavedQueryHandoff();
+const { handoff: queryHandoff, takeAggregation } = useQueryHandoff();
 
 // A pipeline picked in the sidebar's "My queries": load it as soon as this
 // component shows its collection — whether this panel was just mounted, its
@@ -48,7 +52,7 @@ const { handoff: savedQueryHandoff, takeAggregation } = useSavedQueryHandoff();
 // change). Registered after the reset watcher, so a collection switch resets
 // first and the handed-over pipeline lands on a clean slate.
 watch(
-  [db, collection, savedQueryHandoff],
+  [db, collection, queryHandoff],
   () => {
     const handed = takeAggregation(db.value, collection.value);
 
@@ -190,5 +194,7 @@ async function jumpToStage(index: number) {
         Learn more about aggregation pipeline stages
       </a>
     </p>
+
+    <FollowReferencePicker />
   </div>
 </template>

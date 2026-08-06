@@ -20,6 +20,7 @@ import type {
   dropIndexSchema,
   listIndexesSchema,
 } from "./schemas/indexes";
+import type { locateIdSchema } from "./schemas/locate-id";
 
 // Request types are what the CLIENT sends — z.input, before defaults and
 // transforms apply. The handlers see z.output; only the schemas know both.
@@ -47,6 +48,8 @@ export type DeleteManyRequest = z.input<typeof deleteManySchema>;
 // The export endpoint answers with raw file text — JSON or CSV per `format` —
 // so it has no response interface in the block below.
 export type ExportDocumentsRequest = z.input<typeof exportDocumentsSchema>;
+
+export type LocateIdRequest = z.input<typeof locateIdSchema>;
 
 /** One pipeline stage as the client sends it: operator plus value text. */
 export type AggregationStageInput = z.input<typeof stageInputSchema>;
@@ -135,6 +138,11 @@ export interface DeleteManyResult {
 
 export interface AggregatePreviewResult {
   documents: Record<string, unknown>[];
+}
+
+export interface LocateIdResult {
+  /** Collections in the database holding a document with the given _id. */
+  collections: string[];
 }
 
 export interface IndexKeyPart {

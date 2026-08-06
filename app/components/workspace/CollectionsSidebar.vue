@@ -57,7 +57,7 @@ watch(
 );
 
 const { savedQueries } = useAllSavedQueries();
-const { send: sendSavedQuery } = useSavedQueryHandoff();
+const { send: sendSavedQuery } = useQueryHandoff();
 
 /**
  * Saved queries whose collection exists in this cluster; ones saved on

@@ -12,6 +12,7 @@ import {
   updateManySchema,
 } from "#shared/api/schemas/documents";
 import { createIndexSchema, dropIndexSchema } from "#shared/api/schemas/indexes";
+import { locateIdSchema } from "#shared/api/schemas/locate-id";
 
 const TARGET = { uri: "mongodb://localhost:27017", db: "shop", collection: "orders" };
 
@@ -325,6 +326,48 @@ describe("disconnectSchema", () => {
   });
 });
 
+describe("locateIdSchema", () => {
+  const hex = "65f0a1b2c3d4e5f6a7b8c9d0";
+
+  it("turns the hex text into a real ObjectId during validation", () => {
+    const parsed = locateIdSchema.parse({
+      uri: TARGET.uri,
+      db: TARGET.db,
+      objectId: `  ${hex}  `,
+    });
+
+    expect(parsed.objectId).toEqual(new ObjectId(hex));
+  });
+
+  it("accepts uppercase hex", () => {
+    const parsed = locateIdSchema.parse({
+      uri: TARGET.uri,
+      db: TARGET.db,
+      objectId: hex.toUpperCase(),
+    });
+
+    expect(parsed.objectId).toEqual(new ObjectId(hex));
+  });
+
+  it("rejects anything that is not 24 hex characters", () => {
+    const base = { uri: TARGET.uri, db: TARGET.db };
+
+    expect(locateIdSchema.safeParse({ ...base, objectId: hex.slice(1) }).success).toBe(false);
+    expect(locateIdSchema.safeParse({ ...base, objectId: `${hex}ab` }).success).toBe(false);
+    expect(locateIdSchema.safeParse({ ...base, objectId: `ObjectId('${hex}')` }).success).toBe(
+      false,
+    );
+    expect(locateIdSchema.safeParse({ ...base }).success).toBe(false);
+  });
+
+  it("requires the target database", () => {
+    expect(locateIdSchema.safeParse({ uri: TARGET.uri, objectId: hex }).success).toBe(false);
+    expect(locateIdSchema.safeParse({ uri: TARGET.uri, db: "", objectId: hex }).success).toBe(
+      false,
+    );
+  });
+});
+
 // The schemas are strict: an unknown key is a client bug (say, `projection`
 // where the contract says `project`) that a stripping schema would silently
 // swallow, applying defaults instead of surfacing the mistake.
@@ -341,6 +384,14 @@ describe("unknown request keys", () => {
     ).toBe(false);
     expect(
       databasesRequestSchema.safeParse({ uri: TARGET.uri, listAll: true }).success,
+    ).toBe(false);
+    expect(
+      locateIdSchema.safeParse({
+        uri: TARGET.uri,
+        db: TARGET.db,
+        objectId: "65f0a1b2c3d4e5f6a7b8c9d0",
+        collection: TARGET.collection,
+      }).success,
     ).toBe(false);
     expect(
       testConnectionSchema.safeParse({ uri: TARGET.uri, timeoutMs: 2000 }).success,

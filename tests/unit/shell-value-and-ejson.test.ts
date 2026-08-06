@@ -13,6 +13,7 @@ import {
   displayEjsonJsonLeaf,
   displayEjsonValue,
   documentIdentityKey,
+  followableObjectId,
   LONG_VALUE_LENGTH,
 } from "~/utils/ejson";
 
@@ -255,6 +256,29 @@ describe("collectFieldSamples", () => {
     const result = collectFieldSamples({ a: 1 }, "", accumulator);
 
     expect(result).toBe(accumulator);
+  });
+});
+
+describe("followableObjectId", () => {
+  const hex = "65f0a1b2c3d4e5f6a7b8c9d0";
+
+  it("returns the hex of an ObjectId value anywhere but the root _id", () => {
+    expect(followableObjectId("userId", { $oid: hex })).toBe(hex);
+    expect(followableObjectId("owner._id", { $oid: hex })).toBe(hex);
+    expect(followableObjectId("refs.0", { $oid: hex })).toBe(hex);
+  });
+
+  it("refuses the root _id — following it would lead back to its own document", () => {
+    expect(followableObjectId("_id", { $oid: hex })).toBeUndefined();
+  });
+
+  it("refuses everything that is not an ObjectId wrapper", () => {
+    expect(followableObjectId("name", hex)).toBeUndefined();
+    expect(followableObjectId("when", { $date: "2026-01-01T00:00:00Z" })).toBeUndefined();
+    expect(followableObjectId("meta", { oid: hex })).toBeUndefined();
+    expect(followableObjectId("list", [{ $oid: hex }])).toBeUndefined();
+    expect(followableObjectId("gone", null)).toBeUndefined();
+    expect(followableObjectId("odd", { $oid: 42 })).toBeUndefined();
   });
 });
 

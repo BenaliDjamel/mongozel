@@ -2,6 +2,7 @@
 const {
   name,
   value,
+  path,
   depth = 0,
   last = true,
   defaultExpanded = false,
@@ -52,6 +53,8 @@ const summary = computed(() =>
 const childEntries = computed(() =>
   expanded.value && expandable.value ? ejsonChildEntries(value) : [],
 );
+
+const referencedObjectId = computed(() => followableObjectId(path, value));
 </script>
 
 <template>
@@ -61,7 +64,8 @@ const childEntries = computed(() =>
     :style="{ paddingLeft: `${depth}rem` }">
     <span class="size-3.5 shrink-0" aria-hidden="true" />
     <span class="break-all whitespace-pre-wrap"><span v-if="keyText" class="text-doc-key">{{ keyText
-        }}</span><span :class="leaf?.colorClass">{{ leaf?.text }}</span><template v-if="!last">,</template></span>
+        }}</span><span :class="leaf?.colorClass">{{ leaf?.text }}</span><template v-if="!last">,</template><FollowReferenceButton
+        v-if="referencedObjectId" :object-id="referencedObjectId" :field-name="name" /></span>
   </div>
 
   <div v-else :data-field-path="path">

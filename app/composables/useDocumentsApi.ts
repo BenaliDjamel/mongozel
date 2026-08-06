@@ -14,6 +14,8 @@ import type {
   InsertDocumentRequest,
   InsertResult,
   ListIndexesRequest,
+  LocateIdRequest,
+  LocateIdResult,
   UpdateDocumentRequest,
   UpdateManyRequest,
   UpdateManyResult,
@@ -37,10 +39,17 @@ export function useDocumentsApi() {
   const { uri, db, collection } = useCollectionContext();
   const { settings } = useSettings();
 
-  function target() {
+  /** Target of the database-level endpoints, mirroring databaseRequestSchema. */
+  function databaseTarget() {
     return {
       uri: uri.value,
       db: db.value,
+    };
+  }
+
+  function target() {
+    return {
+      ...databaseTarget(),
       collection: collection.value,
     };
   }
@@ -162,6 +171,18 @@ export function useDocumentsApi() {
     });
   }
 
+  /** Which collections of the current database hold a document with this
+   * _id — database-wide on purpose: a reference can point anywhere. */
+  async function locateObjectId(objectIdHex: string): Promise<LocateIdResult> {
+    return await $fetch("/api/documents/locate-id", {
+      method: "POST",
+      body: {
+        ...databaseTarget(),
+        objectId: objectIdHex,
+      } satisfies LocateIdRequest,
+    });
+  }
+
   function listIndexesBody(): ListIndexesRequest {
     return target();
   }
@@ -196,6 +217,7 @@ export function useDocumentsApi() {
     exportDocuments,
     aggregatePreviewBody,
     aggregatePreview,
+    locateObjectId,
     listIndexesBody,
     createIndex,
     dropIndex,

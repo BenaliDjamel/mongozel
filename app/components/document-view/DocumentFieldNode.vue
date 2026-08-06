@@ -62,6 +62,8 @@ const childEntries = computed(() =>
   expanded.value && expandable.value ? ejsonChildEntries(value) : [],
 );
 
+const referencedObjectId = computed(() => followableObjectId(path, value));
+
 function toggle() {
   expanded.value = !expanded.value;
 }
@@ -400,7 +402,8 @@ const pendingInChildren = computed(() => {
             @click="fullValueShown = !fullValueShown">
             <UIcon :name="fullValueShown ? 'i-lucide-chevron-up' : 'i-lucide-ellipsis'" class="size-3"
               aria-hidden="true" />
-          </button></span>
+          </button><FollowReferenceButton v-if="referencedObjectId" :object-id="referencedObjectId"
+            :field-name="name" /></span>
         <DocumentEditTrigger v-else-if="valueEditable" ref="valueButton"
           :class="[display.colorClass, 'min-w-0 text-left break-all whitespace-pre-wrap']"
           :title="`Edit ${name} value`" @click="startValueEdit">{{ valueText }}</DocumentEditTrigger>

@@ -6,6 +6,10 @@ const { connectionId, uri, db, collection } = useCollectionContext();
 
 const documentsApi = useDocumentsApi();
 
+// Every ObjectId leaf in the cards below renders a follow button; this
+// panel owns the one lookup/picker/navigation instance behind them all.
+provideFollowReference();
+
 const { pageSize, view } = useDocumentsViewPreferences();
 const page = ref(1);
 
@@ -76,15 +80,16 @@ function runFind() {
   page.value = 1;
 }
 
-const { handoff: savedQueryHandoff, takeFindQuery } = useSavedQueryHandoff();
+const { handoff: queryHandoff, takeFindQuery } = useQueryHandoff();
 
-// A query picked in the sidebar's "My queries": load and run it as soon
-// as this component shows its collection — whether that tab was just
-// opened (mount), switched to (prop change), or is already active
-// (handoff change). Registered after the reset watcher, so a collection
-// switch resets first and the handed-over query lands on a clean slate.
+// A query handed to this collection — picked in the sidebar's "My queries"
+// or sent by a followed reference: load and run it as soon as this
+// component shows its collection — whether that tab was just opened
+// (mount), switched to (prop change), or is already active (handoff
+// change). Registered after the reset watcher, so a collection switch
+// resets first and the handed-over query lands on a clean slate.
 watch(
-  [db, collection, savedQueryHandoff],
+  [db, collection, queryHandoff],
   () => {
     const handed = takeFindQuery(db.value, collection.value);
 
@@ -439,6 +444,8 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 
       <DocumentsBulkDeleteModal v-model:open="bulkDeleteOpen" :filter="activeFilter" :matched-total="data.total"
         @changed="refresh()" />
+
+      <FollowReferencePicker />
     </template>
   </div>
 </template>

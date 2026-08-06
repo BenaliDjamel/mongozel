@@ -22,15 +22,19 @@ const namespaceNameSchema = z
   .regex(/^[^\u0000-\u001f]+$/, "Names cannot contain control characters.");
 
 /**
- * Base of every document endpoint: connection plus target collection.
+ * Base of every database-level endpoint: connection plus target database.
  *
  * Strict on purpose, and `.extend()` carries the strictness into every
  * derived request schema: an unknown key is a client bug (say, a field
  * rename) that `z.object` would silently strip, applying defaults instead
  * of surfacing the mistake.
  */
-export const collectionRequestSchema = z.strictObject({
+export const databaseRequestSchema = z.strictObject({
   uri: mongoUriSchema,
   db: namespaceNameSchema,
+});
+
+/** Base of every document endpoint: connection plus target collection. */
+export const collectionRequestSchema = databaseRequestSchema.extend({
   collection: namespaceNameSchema,
 });

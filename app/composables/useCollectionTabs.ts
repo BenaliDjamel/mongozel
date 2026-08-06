@@ -30,6 +30,22 @@ export function clearCollectionTabs(connectionId: string) {
 }
 
 /**
+ * The one place that knows how a collection selection is written to the URL.
+ * Everything that opens a collection — the sidebar, the tab strip, a followed
+ * reference — goes through this, so the ?db/?collection contract has a single
+ * owner.
+ */
+export function useCollectionNavigation() {
+  const router = useRouter();
+
+  function openCollection(db: string, collection: string) {
+    router.replace({ query: { db, collection } });
+  }
+
+  return { openCollection };
+}
+
+/**
  * URL-driven collection selection and open tabs for one connection page.
  *
  * The ?db/?collection query is the source of truth: whatever collection it points at
@@ -40,6 +56,7 @@ export function clearCollectionTabs(connectionId: string) {
 export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
   const route = useRoute();
   const router = useRouter();
+  const { openCollection } = useCollectionNavigation();
 
   const selectedDb = computed(() => firstQueryValue(route.query.db));
   const selectedCollection = computed(() =>
@@ -82,16 +99,12 @@ export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
     );
   }
 
-  function openTab(db: string, collection: string) {
-    router.replace({ query: { db, collection } });
-  }
-
   function clearSelection() {
     router.replace({ query: {} });
   }
 
   function activate(tab: CollectionTab | undefined) {
-    if (tab) openTab(tab.db, tab.collection);
+    if (tab) openCollection(tab.db, tab.collection);
     else clearSelection();
   }
 
@@ -122,7 +135,7 @@ export function useCollectionTabs(getDatabases: () => DatabaseInfo[]) {
     selectedCollection,
     selected,
     tabs,
-    openTab,
+    openTab: openCollection,
     togglePin,
     closeTab,
     closeAllTabs,
