@@ -1,17 +1,8 @@
+import type { CollectionTarget } from "~/utils/collection-target";
+
 export type CollectionView = "documents" | "aggregations" | "indexes";
 
-/** The collection a view selection belongs to. */
-export interface CollectionViewTarget {
-  connectionId: string;
-  db: string;
-  collection: string;
-}
-
 const DEFAULT_VIEW: CollectionView = "documents";
-
-function targetKey(target: CollectionViewTarget): string {
-  return `${target.connectionId}/${target.db}/${target.collection}`;
-}
 
 /**
  * Which view each open collection is showing — Documents, Aggregations or
@@ -28,17 +19,17 @@ export function useCollectionViews() {
   );
 
   /** One collection's selected view, writable and following a live target. */
-  function viewFor(target: MaybeRefOrGetter<CollectionViewTarget>) {
+  function viewFor(target: MaybeRefOrGetter<CollectionTarget>) {
     return computed<CollectionView>({
-      get: () => views.value[targetKey(toValue(target))] ?? DEFAULT_VIEW,
+      get: () => views.value[collectionTargetKey(toValue(target))] ?? DEFAULT_VIEW,
       set: (view) => {
-        views.value[targetKey(toValue(target))] = view;
+        views.value[collectionTargetKey(toValue(target))] = view;
       },
     });
   }
 
-  function setView(target: CollectionViewTarget, view: CollectionView) {
-    views.value[targetKey(target)] = view;
+  function setView(target: CollectionTarget, view: CollectionView) {
+    views.value[collectionTargetKey(target)] = view;
   }
 
   return { viewFor, setView };

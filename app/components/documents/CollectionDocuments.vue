@@ -24,15 +24,15 @@ watch(
   { flush: "sync" },
 );
 
-/** What the query bar shows; only becomes effective when Find runs. */
-const queryText = ref("");
-const projectText = ref("");
-const sortText = ref("");
-
-/** The filter and options the current results were fetched with. */
-const activeFilter = ref("");
-const activeProject = ref("");
-const activeSort = ref("");
+// The query bar's drafts and active query live in a per-collection store,
+// not local refs: one component instance serves all tabs, and switching
+// away (a tab click, a followed reference) must not wipe what was typed
+// or the results it produced.
+const queryState = useCollectionQueryState().stateFor(() => ({
+  connectionId: connectionId.value,
+  db: db.value,
+  collection: collection.value,
+}));
 
 /** Every field path seen in this collection so far, with a sample value:
  * feeds the query bar's autocomplete and field picker. */
@@ -41,7 +41,9 @@ const knownFieldSamples = ref(new Map<string, unknown>());
 const { settings, defaultSortText } = useSettings();
 
 /** What find actually sorts by: an explicit sort wins over the default. */
-const effectiveSort = computed(() => activeSort.value || defaultSortText.value);
+const effectiveSort = computed(
+  () => queryState.value.activeSort || defaultSortText.value,
+);
 
 // Expand/collapse-all across every document card; each card relays the
 // command into its own field tree and keeps its per-card toggle in sync.
@@ -60,13 +62,15 @@ function toggleExpandAllDocuments() {
   allDocumentsExpanded.value = !allDocumentsExpanded.value;
 }
 
-// Every collection starts fresh: the query state resets like the Reset
-// button's, plus no known fields and no expand-all regime. The uri is part
-// of the key — two clusters can share a db/collection name.
+// Switching collections resets what is per-page and per-sample — reading
+// starts at page 1, and another collection's fields must not feed this
+// one's autocomplete. The query state deliberately survives the switch:
+// it lives in the per-collection store above. The uri is part of the key —
+// two clusters can share a db/collection name.
 watch(
   [uri, db, collection],
   () => {
-    resetQuery();
+    page.value = 1;
     knownFieldSamples.value = new Map();
     allDocumentsExpanded.value = false;
     resetDocumentExpansion();
@@ -74,9 +78,9 @@ watch(
 );
 
 function runFind() {
-  activeFilter.value = queryText.value.trim();
-  activeProject.value = projectText.value.trim();
-  activeSort.value = sortText.value.trim();
+  queryState.value.activeFilter = queryState.value.queryText.trim();
+  queryState.value.activeProject = queryState.value.projectText.trim();
+  queryState.value.activeSort = queryState.value.sortText.trim();
   page.value = 1;
 }
 
@@ -86,8 +90,8 @@ const { handoff: queryHandoff, takeFindQuery } = useQueryHandoff();
 // or sent by a followed reference: load and run it as soon as this
 // component shows its collection — whether that tab was just opened
 // (mount), switched to (prop change), or is already active (handoff
-// change). Registered after the reset watcher, so a collection switch
-// resets first and the handed-over query lands on a clean slate.
+// change). It overwrites whatever query the collection had stored: the
+// user asked for this one.
 watch(
   [db, collection, queryHandoff],
   () => {
@@ -95,27 +99,22 @@ watch(
 
     if (!handed) return;
 
-    queryText.value = handed.text;
+    queryState.value.queryText = handed.text;
     runFind();
   },
   { immediate: true },
 );
 
 function resetQuery() {
-  queryText.value = "";
-  projectText.value = "";
-  sortText.value = "";
-  activeFilter.value = "";
-  activeProject.value = "";
-  activeSort.value = "";
+  Object.assign(queryState.value, emptyCollectionQueryState());
   page.value = 1;
 }
 
 /** The context menu's "add field to query": append an equality clause for
  * the clicked field into the bar, ready to adjust or run. */
 function addFieldToQuery(path: string, value: unknown) {
-  queryText.value = insertQueryValueClause(
-    queryText.value,
+  queryState.value.queryText = insertQueryValueClause(
+    queryState.value.queryText,
     path,
     valueToShellText(value),
   );
@@ -128,7 +127,7 @@ function addFieldToQuery(path: string, value: unknown) {
 // and must not sit in the payload cache.
 const cacheKey = computed(
   () =>
-    `documents:${connectionId.value}:${fnv1aHash(uri.value).toString(16)}:${db.value}/${collection.value}?${activeFilter.value}|${activeProject.value}|${effectiveSort.value}#${page.value}x${pageSize.value}`,
+    `documents:${connectionId.value}:${fnv1aHash(uri.value).toString(16)}:${db.value}/${collection.value}?${queryState.value.activeFilter}|${queryState.value.activeProject}|${effectiveSort.value}#${page.value}x${pageSize.value}`,
 );
 
 // The body is reactive: paging, filtering or switching collections refetches.
@@ -138,8 +137,8 @@ const { data, status, error, refresh } = await useFetch("/api/documents/find", {
   body: computed<FindDocumentsRequest>(() =>
     documentsApi.findDocumentsBody(
       {
-        filter: activeFilter.value,
-        project: activeProject.value,
+        filter: queryState.value.activeFilter,
+        project: queryState.value.activeProject,
         sort: effectiveSort.value,
       },
       {
@@ -299,8 +298,8 @@ const toast = useToast();
 const { pending: exporting, run: exportDocuments } = useApiMutation(
   (format: "json" | "csv") =>
     documentsApi.exportDocuments(format, {
-      filter: activeFilter.value,
-      project: activeProject.value,
+      filter: queryState.value.activeFilter,
+      project: queryState.value.activeProject,
       sort: effectiveSort.value,
     }),
   {
@@ -348,7 +347,7 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 <template>
   <div ref="panelRoot" class="scroll-mt-6">
     <!-- Above the error alert so a rejected query can still be corrected. -->
-    <CollectionQueryBar v-model="queryText" v-model:project="projectText" v-model:sort="sortText"
+    <CollectionQueryBar v-model="queryState.queryText" v-model:project="queryState.projectText" v-model:sort="queryState.sortText"
       :fields="queryFields" class="mb-1" @find="runFind" @reset="resetQuery" />
 
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-file-x" title="Could not load documents"
@@ -405,10 +404,10 @@ function documentKey(document: Record<string, unknown>, index: number): string {
       </div>
 
       <EmptyState v-else-if="!data.documents.length"
-        :title="activeFilter ? 'No documents match this query' : 'This collection has no documents'"
-        :description="activeFilter || settings.readOnly ? undefined : 'Insert your first document to see it here.'"
+        :title="queryState.activeFilter ? 'No documents match this query' : 'This collection has no documents'"
+        :description="queryState.activeFilter || settings.readOnly ? undefined : 'Insert your first document to see it here.'"
         class="rounded-lg border border-dashed border-default px-6 py-16">
-        <UButton v-if="!activeFilter && !settings.readOnly" icon="i-lucide-plus" label="Insert document"
+        <UButton v-if="!queryState.activeFilter && !settings.readOnly" icon="i-lucide-plus" label="Insert document"
           @click="openInsertModal()" />
       </EmptyState>
 
@@ -439,10 +438,10 @@ function documentKey(document: Record<string, unknown>, index: number): string {
 
       <DocumentDeleteModal v-model:open="deleteModalOpen" :document="documentToDelete" @changed="refresh()" />
 
-      <DocumentsBulkUpdateModal v-model:open="bulkUpdateOpen" :filter="activeFilter" :matched-total="data.total"
+      <DocumentsBulkUpdateModal v-model:open="bulkUpdateOpen" :filter="queryState.activeFilter" :matched-total="data.total"
         :field-paths="queryFieldPaths" @changed="refresh()" />
 
-      <DocumentsBulkDeleteModal v-model:open="bulkDeleteOpen" :filter="activeFilter" :matched-total="data.total"
+      <DocumentsBulkDeleteModal v-model:open="bulkDeleteOpen" :filter="queryState.activeFilter" :matched-total="data.total"
         @changed="refresh()" />
 
       <FollowReferencePicker />
